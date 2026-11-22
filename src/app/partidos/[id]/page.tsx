@@ -100,6 +100,7 @@ export default function MatchPage() {
 
   const goals = match.events.filter((event) => event.type === "goal");
   const substitutions = match.events.filter((event) => event.type === "substitution");
+  const dismissals = match.events.filter((event) => event.type === "red");
   const mvp = match.events.find((event) => event.type === "mvp");
   const mvpPlayer = mvp ? playerFor(mvp.player) : undefined;
   const substitutionIn = new Map(substitutions.map((event) => [playerFor(event.player)?.id || event.player, event.minute]));
@@ -116,6 +117,10 @@ export default function MatchPage() {
   const starterId = (name: string) => match.starters.find((reference) => normalize(playerName(reference)) === normalize(name) || normalize(reference) === normalize(name));
   const preferredFormation = match.id === "liga-2026-27-atletico-jabalis"
     ? [["Baroffi"], ["Ortiz", "Juanjo", "Jare"], ["Sergio", "Molina"], ["Dani", "Mauro", "Juanma", "Dan"], ["Javi"]]
+    : match.id === "liga-2026-27-estrella-coja"
+    ? [["Ortiz"], ["Ivan", "Juanjo", "Martin"], ["Molina", "Sergio"], ["Dani", "Mauro", "Rey", "Dan"], ["Baroffi"]]
+    : match.id === "liga-2026-27-boston-turradores"
+    ? [["Baroffi"], ["Moreno", "Padri", "Martin"], ["Juanma", "Molina"], ["Ivan", "Mauro", "Rey", "Dan"], ["Javi"]]
     : match.id === "liga-2026-27-aula"
     ? [["Juanjo"], ["Moreno", "Baroffi", "Ortiz"], ["Sergio", "Molina"], ["Dani", "Mauro", "Juanma", "Martin"], ["Javi"]]
     : [["Juanjo"], ["Ortiz", "Sergio", "Jare"], ["Izan", "Molina"], ["Dani", "Mauro", "Rey", "Dan"], ["Javi"]];
@@ -187,6 +192,7 @@ export default function MatchPage() {
         const ownGoal = normalize(goal.player).includes("golenpropiapuerta");
         return <div key={`${goal.player}-${index}`}><strong className={ownGoal ? "own-goal-name" : undefined}>{ownGoal ? playerName(goal.player) : <><GoalIcon />{playerName(goal.player)}</>}</strong><span>{ownGoal ? "Autogol" : "Gol"}</span>{goal.relatedPlayer ? <small><AssistIcon />Asistencia: {playerName(goal.relatedPlayer)}</small> : null}</div>;
       })}</div>
+      {dismissals.length ? <div className="match-discipline"><strong>Expulsiones</strong>{dismissals.map((event, index) => <span key={`${event.player}-${index}`}>{playerName(event.player)} · {event.minute}'{event.detail ? ` · ${event.detail}` : ""}</span>)}</div> : null}
     </section>
     {mvp ? <section className="match-detail-card match-mvp-spotlight">
       <div><span className="section-label">JUGADOR DEL PARTIDO</span><h2>MVP: {playerName(mvp.player)}</h2><p>{mvpPlayer?.alias || "Partido enorme de principio a fin."}</p></div>

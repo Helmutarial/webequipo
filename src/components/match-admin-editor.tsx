@@ -24,7 +24,7 @@ const blankMatch = (): Match => ({
   events: [],
 });
 
-const eventLabels = { goal: "Gol", substitution: "Cambio", yellow: "Tarjeta", mvp: "MVP" };
+const eventLabels = { goal: "Gol", substitution: "Cambio", yellow: "Tarjeta amarilla", red: "Expulsión", mvp: "MVP" };
 
 export default function MatchAdminEditor({ players }: { players: Player[] }) {
   const { matches, saveMatch, createMatch, deleteMatch } = useMatches();

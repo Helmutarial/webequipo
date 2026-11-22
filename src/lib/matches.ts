@@ -1,6 +1,6 @@
 export type MatchEvent = {
   minute: number;
-  type: "goal" | "substitution" | "yellow" | "mvp";
+  type: "goal" | "substitution" | "yellow" | "red" | "mvp";
   player: string;
   relatedPlayer?: string;
   detail?: string;

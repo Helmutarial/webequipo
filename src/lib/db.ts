@@ -402,8 +402,8 @@ async function initializeDatabase() {
     const roster = await database.all<{ id: string; name: string; alias: string }[]>("SELECT id,name,alias FROM players");
     const playerId = (name: string) => roster.find((player) => player.name.toLocaleLowerCase("es-ES") === name.toLocaleLowerCase("es-ES") || player.alias.toLocaleLowerCase("es-ES") === name.toLocaleLowerCase("es-ES"))?.id || name.toLowerCase();
     const events = JSON.stringify([
-      { minute: 0, type: "goal", player: playerId("Mauro"), detail: "Aldapan Gora" },
-      { minute: 0, type: "goal", player: playerId("Juanjo"), detail: "Aldapan Gora" },
+      { minute: 0, type: "goal", player: playerId("Mauro"), relatedPlayer: playerId("Sergio"), detail: "Aldapan Gora" },
+      { minute: 0, type: "goal", player: playerId("Juanjo"), relatedPlayer: playerId("Dani"), detail: "Aldapan Gora" },
       { minute: 55, type: "substitution", player: playerId("Izan"), relatedPlayer: playerId("Sergio") },
       { minute: 55, type: "substitution", player: playerId("Moreno"), relatedPlayer: playerId("Ortiz") },
       { minute: 60, type: "substitution", player: playerId("Rey"), relatedPlayer: playerId("Molina") },
@@ -414,6 +414,74 @@ async function initializeDatabase() {
     await database.run("UPDATE official_matches SET homeScore=2, awayScore=0, status='F' WHERE season='2026/27' AND jornada=3 AND homeTeam='ALDAPAN GORA FC' AND awayTeam='ATLETICO JABALIS'");
     await database.run("INSERT OR REPLACE INTO official_sync (season,synced_at,source_url) VALUES ('2026/27',datetime('now'),'Resultados registrados manualmente por el club')");
     await database.run("INSERT OR REPLACE INTO app_meta (key,value) VALUES ('league_result_jabalies_20261108_v1','1')");
+  }
+  const jabaliesAssistsRepair = await database.get<{ value: string }>("SELECT value FROM app_meta WHERE key='league_result_jabalies_assists_20261122_v1'");
+  if (!jabaliesAssistsRepair) {
+    const roster = await database.all<{ id: string; name: string; alias: string }[]>("SELECT id,name,alias FROM players");
+    const playerId = (name: string) => roster.find((player) => player.name.toLocaleLowerCase("es-ES") === name.toLocaleLowerCase("es-ES") || player.alias.toLocaleLowerCase("es-ES") === name.toLocaleLowerCase("es-ES"))?.id || name.toLowerCase();
+    const match = await database.get<{ events: string }>("SELECT events FROM matches WHERE id='liga-2026-27-atletico-jabalis'");
+    if (match) {
+      const events = JSON.parse(match.events) as Array<{ type: string; player: string; relatedPlayer?: string }>;
+      const mauroGoal = events.find((event) => event.type === "goal" && event.player === playerId("Mauro"));
+      const juanjoGoal = events.find((event) => event.type === "goal" && event.player === playerId("Juanjo"));
+      if (mauroGoal) mauroGoal.relatedPlayer = playerId("Sergio");
+      if (juanjoGoal) juanjoGoal.relatedPlayer = playerId("Dani");
+      await database.run("UPDATE matches SET events=?, updated_at=datetime('now') WHERE id='liga-2026-27-atletico-jabalis'", JSON.stringify(events));
+    }
+    await database.run("INSERT OR REPLACE INTO app_meta (key,value) VALUES ('league_result_jabalies_assists_20261122_v1','1')");
+  }
+  const publishedJ3J4Results = await database.get<{ value: string }>("SELECT value FROM app_meta WHERE key='official_results_published_j3_j4_20261122_v1'");
+  if (!publishedJ3J4Results) {
+    // Marcadores ya publicados por el Ayuntamiento. El resultado del Aldapan se registra aparte por el club.
+    const results = [
+      [3, "Dragones de Lavapiés B", "MAKAKOS FC", 6, 3],
+      [3, "E F TEJAR", "BOSTON TURRADORES", 1, 6],
+      [3, "Asociación Alacrán 1997", "ESTRELLA COJA F.C", 4, 2],
+      [3, "Avila FC", "AULA C.F.", 1, 2],
+      [4, "A.C.D.M C.A.M.", "E F TEJAR", 3, 3],
+      [4, "TATO F.C.", "Dragones de Lavapiés B", 5, 3],
+      [4, "ATLETICO JABALIS", "Avila FC", 0, 3],
+      [4, "AULA C.F.", "ESCUELA DE HORTALEZA", 2, 0],
+      [4, "BOSTON TURRADORES", "Asociación Alacrán 1997", 1, 2],
+    ] as const;
+    for (const [jornada, homeTeam, awayTeam, homeScore, awayScore] of results) {
+      await database.run("UPDATE official_matches SET homeScore=?, awayScore=?, status='F' WHERE season='2026/27' AND jornada=? AND homeTeam=? AND awayTeam=?", homeScore, awayScore, jornada, homeTeam, awayTeam);
+    }
+    await database.run("INSERT OR REPLACE INTO official_sync (season,synced_at,source_url) VALUES ('2026/27',datetime('now'),'Resultados publicados por el Ayuntamiento de Madrid')");
+    await database.run("INSERT OR REPLACE INTO app_meta (key,value) VALUES ('official_results_published_j3_j4_20261122_v1','1')");
+  }
+  const estrellaCojaLeagueResult = await database.get<{ value: string }>("SELECT value FROM app_meta WHERE key='league_result_estrella_coja_20261122_v1'");
+  if (!estrellaCojaLeagueResult) {
+    // Resultado, alineación y eventos confirmados directamente por el club.
+    const roster = await database.all<{ id: string; name: string; alias: string }[]>("SELECT id,name,alias FROM players");
+    const playerId = (name: string) => roster.find((player) => player.name.toLocaleLowerCase("es-ES") === name.toLocaleLowerCase("es-ES") || player.alias.toLocaleLowerCase("es-ES") === name.toLocaleLowerCase("es-ES"))?.id || name.toLowerCase();
+    const events = JSON.stringify([
+      { minute: 20, type: "substitution", player: playerId("Pedro"), relatedPlayer: playerId("Juanjo"), detail: "Lesión de Juanjo" },
+      { minute: 30, type: "red", player: playerId("Martin"), detail: "Doble amarilla" },
+      { minute: 65, type: "substitution", player: playerId("Urko"), relatedPlayer: playerId("Mauro") },
+      { minute: 70, type: "red", player: playerId("Dan"), detail: "Expulsado" },
+    ]);
+    await database.run("UPDATE matches SET status='finished', homeScore=9, awayScore=0, starters=?, substitutes=?, events=?, updated_at=datetime('now') WHERE id=?", JSON.stringify(["Baroffi", "Dan", "Rey", "Mauro", "Dani", "Molina", "Sergio", "Martin", "Ivan", "Juanjo", "Ortiz"].map(playerId)), JSON.stringify(["Pedro", "Urko"].map(playerId)), events, "liga-2026-27-estrella-coja");
+    await database.run("UPDATE official_matches SET homeScore=9, awayScore=0, status='F' WHERE season='2026/27' AND jornada=4 AND homeTeam='ESTRELLA COJA F.C' AND awayTeam='ALDAPAN GORA FC'");
+    await database.run("INSERT OR REPLACE INTO official_sync (season,synced_at,source_url) VALUES ('2026/27',datetime('now'),'Resultado registrado por el club')");
+    await database.run("INSERT OR REPLACE INTO app_meta (key,value) VALUES ('league_result_estrella_coja_20261122_v1','1')");
+  }
+  const bostonLeagueResult = await database.get<{ value: string }>("SELECT value FROM app_meta WHERE key='league_result_boston_20261122_v1'");
+  if (!bostonLeagueResult) {
+    // Resultado y acta confirmados directamente por el club.
+    const roster = await database.all<{ id: string; name: string; alias: string }[]>("SELECT id,name,alias FROM players");
+    const playerId = (name: string) => roster.find((player) => player.name.toLocaleLowerCase("es-ES") === name.toLocaleLowerCase("es-ES") || player.alias.toLocaleLowerCase("es-ES") === name.toLocaleLowerCase("es-ES"))?.id || name.toLowerCase();
+    const events = JSON.stringify([
+      { minute: 40, type: "substitution", player: playerId("Dani"), relatedPlayer: playerId("Ivan") },
+      { minute: 55, type: "substitution", player: playerId("Jare"), relatedPlayer: playerId("Moreno") },
+      { minute: 55, type: "substitution", player: playerId("Sergio"), relatedPlayer: playerId("Martin") },
+      { minute: 65, type: "substitution", player: playerId("Urko"), relatedPlayer: playerId("Rey") },
+      { minute: 70, type: "substitution", player: playerId("Pedro"), relatedPlayer: playerId("Baroffi") },
+    ]);
+    await database.run("UPDATE matches SET status='finished', homeScore=0, awayScore=3, starters=?, substitutes=?, events=?, updated_at=datetime('now') WHERE id=?", JSON.stringify(["Javi", "Dan", "Mauro", "Rey", "Ivan", "Juanma", "Molina", "Martin", "Moreno", "Padri", "Baroffi"].map(playerId)), JSON.stringify(["Dani", "Jare", "Sergio", "Urko", "Pedro"].map(playerId)), events, "liga-2026-27-boston-turradores");
+    await database.run("UPDATE official_matches SET homeScore=0, awayScore=3, status='F' WHERE season='2026/27' AND jornada=5 AND homeTeam='ALDAPAN GORA FC' AND awayTeam='BOSTON TURRADORES'");
+    await database.run("INSERT OR REPLACE INTO official_sync (season,synced_at,source_url) VALUES ('2026/27',datetime('now'),'Resultado registrado por el club')");
+    await database.run("INSERT OR REPLACE INTO app_meta (key,value) VALUES ('league_result_boston_20261122_v1','1')");
   }
   // La clasificación siempre se recompone desde los marcadores registrados por el club.
   // Así no puede quedarse desfasada ni depender de una descarga externa.
