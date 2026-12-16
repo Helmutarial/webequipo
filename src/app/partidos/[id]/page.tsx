@@ -10,6 +10,7 @@ import { useAuth } from "@/components/auth-context";
 const roleByIndex = (index: number) => index === 0 ? "POR" : index < 5 ? "DEF" : index < 8 ? "MED" : "ATA";
 const formatDate = (date: string) => new Date(date).toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/gi, "").toLowerCase();
+const playerKey = (value: string) => normalize(value) === "jones" ? "dan" : normalize(value);
 const GoalIcon = () => <GiSoccerBall className="match-event-icon" aria-label="Gol" role="img" />;
 const AssistIcon = () => <GiSoccerKick className="match-event-icon assist" aria-label="Asistencia" role="img" />;
 
@@ -36,7 +37,10 @@ export default function MatchPage() {
   const [commentDraft, setCommentDraft] = useState("");
   const [playerCommentDraft, setPlayerCommentDraft] = useState("");
   const match = matches.find((item) => item.id === id);
-  const playerFor = (reference: string | undefined) => players.find((player) => player.id === reference || normalize(player.id) === normalize(reference || "") || normalize(player.id.split("-").at(-1) || "") === normalize(reference || ""));
+  const playerFor = (reference: string | undefined) => {
+    const key = playerKey(reference || "");
+    return players.find((player) => [player.id, player.id.split("-").at(-1) || "", player.name].some((value) => playerKey(value) === key));
+  };
   const playerName = (playerId: string) => playerFor(playerId)?.name || playerId;
 
   const loadReport = async () => {
@@ -116,16 +120,16 @@ export default function MatchPage() {
   }
   const starterId = (name: string) => match.starters.find((reference) => normalize(playerName(reference)) === normalize(name) || normalize(reference) === normalize(name));
   const preferredFormation = match.id === "liga-2026-27-atletico-jabalis"
-    ? [["juan-baroffi"], ["ortiz", "juanjo", "caspilla"], ["corisco", "molinpower"], ["dani", "mauro-m", "juanma", "Jones"], ["javi"]]
+    ? [["juan-baroffi"], ["ortiz", "juanjo", "caspilla"], ["corisco", "molinpower"], ["dani", "mauro-m", "juanma", "dan"], ["javi"]]
     : match.id === "liga-2026-27-estrella-coja"
-    ? [["ortiz"], ["ivan", "juanjo", "krepox"], ["molinpower", "corisco"], ["dani", "mauro-m", "rey", "Jones"], ["juan-baroffi"]]
+    ? [["ortiz"], ["ivan", "juanjo", "krepox"], ["molinpower", "corisco"], ["dani", "mauro-m", "rey", "dan"], ["juan-baroffi"]]
     : match.id === "liga-2026-27-boston-turradores"
-    ? [["juan-baroffi"], ["moreno", "padri", "krepox"], ["juanma", "molinpower"], ["ivan", "mauro-m", "rey", "Jones"], ["javi"]]
+    ? [["juan-baroffi"], ["moreno", "padri", "krepox"], ["juanma", "molinpower"], ["ivan", "mauro-m", "rey", "dan"], ["javi"]]
     : match.id === "liga-2026-27-aula"
     ? [["juanjo"], ["moreno", "juan-baroffi", "ortiz"], ["corisco", "molinpower"], ["dani", "mauro-m", "juanma", "krepox"], ["javi"]]
     : match.id === "liga-2026-27-acdm-cam"
-    ? [["juan-baroffi"], ["ortiz", "moreno", "krepox"], ["corisco", "molinpower"], ["Jones", "rey", "juanma", "dani"], ["eskuh"]]
-    : [["juanjo"], ["ortiz", "corisco", "caspilla"], ["izan", "molinpower"], ["dani", "mauro-m", "rey", "Jones"], ["javi"]];
+    ? [["juan-baroffi"], ["ortiz", "moreno", "krepox"], ["corisco", "molinpower"], ["dan", "rey", "juanma", "dani"], ["eskuh"]]
+    : [["juanjo"], ["ortiz", "corisco", "caspilla"], ["izan", "molinpower"], ["dani", "mauro-m", "rey", "dan"], ["javi"]];
   const placedStarters = preferredFormation.flat().map(starterId).filter((playerId): playerId is string => Boolean(playerId));
   const formation = [...preferredFormation.map((row) => row.map(starterId).filter((playerId): playerId is string => Boolean(playerId))), ...match.starters.filter((playerId) => !placedStarters.includes(playerId)).map((playerId) => [playerId])];
 
