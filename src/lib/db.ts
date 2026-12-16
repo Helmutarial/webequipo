@@ -542,10 +542,31 @@ async function initializeDatabase() {
   }
   const tejarLeagueResult = await database.get<{ value: string }>("SELECT value FROM app_meta WHERE key='league_result_tejar_20261216_v1'");
   if (!tejarLeagueResult) {
-    // Marcador publicado para el Aldapan. La ficha queda sin acta hasta recibirla del club.
-    await database.run("UPDATE matches SET status='finished', homeScore=1, awayScore=2, starters='[]', substitutes='[]', events='[]', updated_at=datetime('now') WHERE id='liga-2026-27-ef-tejar'");
-    await database.run("UPDATE official_matches SET homeScore=1, awayScore=2, status='F' WHERE season='2026/27' AND jornada=7 AND homeTeam='ALDAPAN GORA FC' AND awayTeam='E F TEJAR'");
+    // Marcador publicado para el Aldapan. El acta detallada se completa más abajo.
+    await database.run("UPDATE matches SET status='finished', homeScore=6, awayScore=4, starters='[]', substitutes='[]', events='[]', updated_at=datetime('now') WHERE id='liga-2026-27-ef-tejar'");
+    await database.run("UPDATE official_matches SET homeScore=6, awayScore=4, status='F' WHERE season='2026/27' AND jornada=7 AND homeTeam='ALDAPAN GORA FC' AND awayTeam='E F TEJAR'");
     await database.run("INSERT OR REPLACE INTO app_meta (key,value) VALUES ('league_result_tejar_20261216_v1','1')");
+  }
+  const tejarMatchActa = await database.get<{ value: string }>("SELECT value FROM app_meta WHERE key='league_acta_tejar_20261216_v1'");
+  if (!tejarMatchActa) {
+    const starters = JSON.stringify(["padri", "martin", "Jones", "mauro-m", "dani", "juanma", "molinpower", "corisco", "caspilla", "moreno", "ortiz"]);
+    const substitutes = JSON.stringify(["izan", "juan-baroffi", "urko", "fj-garcia"]);
+    const events = JSON.stringify([
+      { minute: 0, type: "goal", player: "juanma", relatedPlayer: "moreno", detail: "Aldapan Gora · minuto sin registrar" },
+      { minute: 0, type: "goal", player: "ortiz", relatedPlayer: "dani", detail: "Aldapan Gora · minuto sin registrar" },
+      { minute: 0, type: "goal", player: "ortiz", detail: "Aldapan Gora · minuto sin registrar" },
+      { minute: 0, type: "goal", player: "corisco", detail: "Aldapan Gora · minuto sin registrar" },
+      { minute: 0, type: "goal", player: "mauro-m", relatedPlayer: "dani", detail: "Aldapan Gora · minuto sin registrar" },
+      { minute: 0, type: "goal", player: "padri", detail: "Aldapan Gora · minuto sin registrar" },
+      { minute: 60, type: "substitution", player: "izan", relatedPlayer: "molinpower" },
+      { minute: 60, type: "substitution", player: "juan-baroffi", relatedPlayer: "moreno" },
+      { minute: 75, type: "substitution", player: "urko", relatedPlayer: "ortiz" },
+      { minute: 75, type: "substitution", player: "fj-garcia", relatedPlayer: "padri" },
+      { minute: 90, type: "mvp", player: "ortiz" },
+    ]);
+    await database.run("UPDATE matches SET status='finished', homeScore=6, awayScore=4, starters=?, substitutes=?, events=?, updated_at=datetime('now') WHERE id='liga-2026-27-ef-tejar'", starters, substitutes, events);
+    await database.run("UPDATE official_matches SET homeScore=6, awayScore=4, status='F' WHERE season='2026/27' AND jornada=7 AND homeTeam='ALDAPAN GORA FC' AND awayTeam='E F TEJAR'");
+    await database.run("INSERT OR REPLACE INTO app_meta (key,value) VALUES ('league_acta_tejar_20261216_v1','1')");
   }
   const alacranFriendlyResult = await database.get<{ value: string }>("SELECT value FROM app_meta WHERE key='friendly_result_alacran_20261011_v2'");
   if (!alacranFriendlyResult) {
