@@ -42,14 +42,14 @@ initialPlayers.find((player) => player.id === "caspilla")!.name = "Jare";
 initialPlayers.find((player) => player.id === "caspilla")!.alias = "Jare";
 initialPlayers.find((player) => player.id === "corisco")!.name = "Sergio";
 initialPlayers.find((player) => player.id === "corisco")!.alias = "Sergio";
-initialPlayers.find((player) => player.id === "krepox")!.name = "Martin";
-initialPlayers.find((player) => player.id === "krepox")!.alias = "Martin";
+initialPlayers.find((player) => player.id === "krepox")!.name = "Krepox";
+initialPlayers.find((player) => player.id === "krepox")!.alias = "Krepox";
 initialPlayers.push({ id: "dani", name: "Dani", alias: "Dani", number: 15, position: "Jugador", photo: "", goals: 0, assists: 0, appearances: 0, minutes: 0, starterAppearances: 0, substituteAppearances: 0, mvpCount: 0, bio: "Jugador del Aldapan Gora.", active: true });
 initialPlayers.push(
-  ...["Juanjo", "Padri", "Gerardo", "Carlos"].map((name) => ({ id: name.toLowerCase(), name, alias: name, number: 0, position: "Jugador", photo: "", goals: 0, assists: 0, appearances: 0, minutes: 0, starterAppearances: 0, substituteAppearances: 0, mvpCount: 0, bio: "Jugador del Aldapan Gora.", active: true })),
+  ...["Juanjo", "Padri", "Gerardo", "Carlos", "Martin"].map((name) => ({ id: name.toLowerCase(), name, alias: name, number: 0, position: "Jugador", photo: "", goals: 0, assists: 0, appearances: 0, minutes: 0, starterAppearances: 0, substituteAppearances: 0, mvpCount: 0, bio: "Jugador del Aldapan Gora.", active: true })),
 );
 
-const removedPlayerIds = new Set(["zuha", "beltran-jr", "joaquinho", "tono", "d-plaza", "juanorro", "luaces", "saul", "eskuh", "fj-garcia", "gerardo", "carlos"]);
+const removedPlayerIds = new Set(["zuha", "beltran-jr", "joaquinho", "tono", "d-plaza", "juanorro", "luaces", "saul", "fj-garcia", "gerardo", "carlos"]);
 for (let index = initialPlayers.length - 1; index >= 0; index--) if (removedPlayerIds.has(initialPlayers[index].id)) initialPlayers.splice(index, 1);
 
 const positionUpdates: Record<string, { name?: string; alias?: string; position: string }> = {

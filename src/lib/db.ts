@@ -17,6 +17,31 @@ export function getDatabase() {
   return databasePromise;
 }
 
+export async function rebuildOfficialStandings(database: Database, season = "2026/27") {
+  const officialResults = await database.all<{ homeTeam: string; awayTeam: string; homeScore: number | null; awayScore: number | null }[]>("SELECT homeTeam,awayTeam,homeScore,awayScore FROM official_matches WHERE season=?", season);
+  const table = new Map<string, { team: string; played: number; won: number; drawn: number; lost: number; goalsFor: number; goalsAgainst: number; points: number }>();
+  const addTeam = (team: string) => {
+    if (team !== "** DESCANSA **" && !table.has(team)) table.set(team, { team, played: 0, won: 0, drawn: 0, lost: 0, goalsFor: 0, goalsAgainst: 0, points: 0 });
+  };
+  for (const match of officialResults) {
+    addTeam(match.homeTeam); addTeam(match.awayTeam);
+    if (match.homeScore == null || match.awayScore == null || match.awayTeam === "** DESCANSA **") continue;
+    const home = table.get(match.homeTeam); const away = table.get(match.awayTeam);
+    if (!home || !away) continue;
+    home.played += 1; away.played += 1;
+    home.goalsFor += match.homeScore; home.goalsAgainst += match.awayScore;
+    away.goalsFor += match.awayScore; away.goalsAgainst += match.homeScore;
+    if (match.homeScore > match.awayScore) { home.won += 1; home.points += 3; away.lost += 1; }
+    else if (match.homeScore < match.awayScore) { away.won += 1; away.points += 3; home.lost += 1; }
+    else { home.drawn += 1; away.drawn += 1; home.points += 1; away.points += 1; }
+  }
+  const recalculatedStandings = [...table.values()].sort((a, b) => b.points - a.points || (b.goalsFor - b.goalsAgainst) - (a.goalsFor - a.goalsAgainst) || b.goalsFor - a.goalsFor || a.team.localeCompare(b.team, "es"));
+  await database.run("DELETE FROM official_standings WHERE season=?", season);
+  const insertStanding = await database.prepare("INSERT INTO official_standings (season,position,team,played,won,drawn,lost,goalsFor,goalsAgainst,points) VALUES (?,?,?,?,?,?,?,?,?,?)");
+  for (const [index, standing] of recalculatedStandings.entries()) await insertStanding.run(season, index + 1, standing.team, standing.played, standing.won, standing.drawn, standing.lost, standing.goalsFor, standing.goalsAgainst, standing.points);
+  await insertStanding.finalize();
+}
+
 async function initializeDatabase() {
   const dataDirectory = getDataDirectory();
   await fs.mkdir(dataDirectory, { recursive: true });
@@ -525,28 +550,7 @@ async function initializeDatabase() {
   // La clasificación siempre se recompone desde los marcadores registrados por el club.
   // Así no puede quedarse desfasada ni depender de una descarga externa.
   await database.run("UPDATE official_matches SET homeScore=3, awayScore=3, status='F' WHERE season='2026/27' AND jornada=1 AND homeTeam='ALDAPAN GORA FC' AND awayTeam='TATO F.C.' AND homeScore IS NULL");
-  const officialResults = await database.all<{ homeTeam: string; awayTeam: string; homeScore: number | null; awayScore: number | null }[]>("SELECT homeTeam,awayTeam,homeScore,awayScore FROM official_matches WHERE season='2026/27'");
-  const table = new Map<string, { team: string; played: number; won: number; drawn: number; lost: number; goalsFor: number; goalsAgainst: number; points: number }>();
-  const addTeam = (team: string) => {
-    if (team !== "** DESCANSA **" && !table.has(team)) table.set(team, { team, played: 0, won: 0, drawn: 0, lost: 0, goalsFor: 0, goalsAgainst: 0, points: 0 });
-  };
-  for (const match of officialResults) {
-    addTeam(match.homeTeam); addTeam(match.awayTeam);
-    if (match.homeScore == null || match.awayScore == null || match.awayTeam === "** DESCANSA **") continue;
-    const home = table.get(match.homeTeam); const away = table.get(match.awayTeam);
-    if (!home || !away) continue;
-    home.played += 1; away.played += 1;
-    home.goalsFor += match.homeScore; home.goalsAgainst += match.awayScore;
-    away.goalsFor += match.awayScore; away.goalsAgainst += match.homeScore;
-    if (match.homeScore > match.awayScore) { home.won += 1; home.points += 3; away.lost += 1; }
-    else if (match.homeScore < match.awayScore) { away.won += 1; away.points += 3; home.lost += 1; }
-    else { home.drawn += 1; away.drawn += 1; home.points += 1; away.points += 1; }
-  }
-  const recalculatedStandings = [...table.values()].sort((a, b) => b.points - a.points || (b.goalsFor - b.goalsAgainst) - (a.goalsFor - a.goalsAgainst) || b.goalsFor - a.goalsFor || a.team.localeCompare(b.team, "es"));
-  await database.run("DELETE FROM official_standings WHERE season='2026/27'");
-  const insertStanding = await database.prepare("INSERT INTO official_standings (season,position,team,played,won,drawn,lost,goalsFor,goalsAgainst,points) VALUES ('2026/27',?,?,?,?,?,?,?,?,?)");
-  for (const [index, standing] of recalculatedStandings.entries()) await insertStanding.run(index + 1, standing.team, standing.played, standing.won, standing.drawn, standing.lost, standing.goalsFor, standing.goalsAgainst, standing.points);
-  await insertStanding.finalize();
+  await rebuildOfficialStandings(database);
   const privateProfilesImported = await database.get<{ value: string }>("SELECT value FROM app_meta WHERE key='private_player_profiles_import_20261104_v1'");
   if (!privateProfilesImported) {
     const statement = await database.prepare("INSERT OR IGNORE INTO player_private_profiles (player_id,age,height_cm,weight_kg,dominant_foot,natural_position,secondary_positions,updated_at) VALUES (?,?,?,?,?,?,?,datetime('now'))");
@@ -877,6 +881,19 @@ async function initializeDatabase() {
     // La junta pidió sustituir las cuentas anteriores. Las cinco autorizadas se registran ellas mismas.
     await database.run("DELETE FROM users");
     await database.run("INSERT OR REPLACE INTO app_meta (key,value) VALUES ('board_admin_accounts_reset_20261104_v2','1')");
+  }
+  // Krepox figuraba públicamente como Martin. Conservamos su mismo ID, perfil,
+  // informes y minutos, y liberamos el nombre para el nuevo jugador Martin.
+  const squadIdentityUpdate = await database.get<{ value: string }>("SELECT value FROM app_meta WHERE key='squad_identity_update_eskuh_krepox_martin_20261216_v1'");
+  if (!squadIdentityUpdate) {
+    await database.run("UPDATE players SET name='Krepox', alias='Krepox', position='LD', photo='/player-portraits/krepox.png', updated_at=datetime('now') WHERE id='krepox'");
+    await database.run(
+      "INSERT INTO players (id,name,alias,number,position,photo,goals,assists,appearances,minutes,starterAppearances,substituteAppearances,mvpCount,bio,active,updated_at) VALUES ('eskuh','Eskuh','La Mosca de Orcasur',0,'POR','/player-portraits/eskuh-v3.png',0,0,0,0,0,0,0,'Jugador del Aldapan Gora.',1,datetime('now')) ON CONFLICT(id) DO UPDATE SET name=excluded.name,alias=excluded.alias,number=0,position=excluded.position,photo=excluded.photo,active=1,updated_at=datetime('now')",
+    );
+    await database.run(
+      "INSERT INTO players (id,name,alias,number,position,photo,goals,assists,appearances,minutes,starterAppearances,substituteAppearances,mvpCount,bio,active,updated_at) VALUES ('martin','Martin','Martin',0,'Jugador','',0,0,0,0,0,0,0,'Jugador del Aldapan Gora.',1,datetime('now')) ON CONFLICT(id) DO UPDATE SET name=excluded.name,alias=excluded.alias,number=0,active=1,updated_at=datetime('now')",
+    );
+    await database.run("INSERT OR REPLACE INTO app_meta (key,value) VALUES ('squad_identity_update_eskuh_krepox_martin_20261216_v1','1')");
   }
   return database;
 }

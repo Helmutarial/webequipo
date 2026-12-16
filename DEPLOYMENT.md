@@ -36,7 +36,7 @@ docker compose exec web node -e "fetch('http://127.0.0.1:3000/api/health').then(
 
 ## Sincronizar clasificación y jornadas oficiales
 
-La web utiliza los CSV públicos del Ayuntamiento de Madrid. Cada sincronización reemplaza la clasificación y las jornadas almacenadas por la versión más reciente disponible, por lo que incorpora automáticamente las correcciones oficiales.
+La web consulta los CSV públicos del Ayuntamiento de Madrid. Cada sincronización actualiza los resultados de los demás equipos y recalcula la clasificación. Los partidos del Aldapan nunca se sobrescriben: se registran desde el club.
 
 Antes de desplegar, añadir a `/opt/aldapan-gora/.env` una clave larga y privada:
 
