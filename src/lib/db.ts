@@ -895,5 +895,21 @@ async function initializeDatabase() {
     );
     await database.run("INSERT OR REPLACE INTO app_meta (key,value) VALUES ('squad_identity_update_eskuh_krepox_martin_20261216_v1','1')");
   }
+  const acdmMatchActa = await database.get<{ value: string }>("SELECT value FROM app_meta WHERE key='league_acta_acdm_20261129_v1'");
+  if (!acdmMatchActa) {
+    await database.run(
+      "INSERT INTO players (id,name,alias,number,position,photo,goals,assists,appearances,minutes,starterAppearances,substituteAppearances,mvpCount,bio,active,updated_at) VALUES ('plaza','Plaza','Plaza',0,'Jugador','',0,0,0,0,0,0,0,'Jugador del Aldapan Gora.',1,datetime('now')) ON CONFLICT(id) DO UPDATE SET name=excluded.name,alias=excluded.alias,number=0,active=1,updated_at=datetime('now')",
+    );
+    const starters = JSON.stringify(["eskuh", "Jones", "rey", "juanma", "dani", "corisco", "molinpower", "moreno", "krepox", "ortiz", "juan-baroffi"]);
+    const substitutes = JSON.stringify(["martin", "plaza"]);
+    const events = JSON.stringify([
+      { minute: 0, type: "goal", player: "moreno", detail: "Aldapan Gora · minuto sin registrar" },
+      { minute: 60, type: "substitution", player: "martin", relatedPlayer: "ortiz" },
+      { minute: 65, type: "substitution", player: "plaza", relatedPlayer: "dani" },
+      { minute: 90, type: "mvp", player: "moreno" },
+    ]);
+    await database.run("UPDATE matches SET starters=?, substitutes=?, events=?, updated_at=datetime('now') WHERE id='liga-2026-27-acdm-cam'", starters, substitutes, events);
+    await database.run("INSERT OR REPLACE INTO app_meta (key,value) VALUES ('league_acta_acdm_20261129_v1','1')");
+  }
   return database;
 }
