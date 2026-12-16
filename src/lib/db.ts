@@ -924,5 +924,16 @@ async function initializeDatabase() {
     );
     await database.run("INSERT OR REPLACE INTO app_meta (key,value) VALUES ('player_recovery_figa_20261216_v1','1')");
   }
+  const playerPhotoRepair = await database.get<{ value: string }>("SELECT value FROM app_meta WHERE key='player_photo_repair_juanma_dan_20261216_v1'");
+  if (!playerPhotoRepair) {
+    await database.run("UPDATE players SET photo='/player-portraits/juanma.png', updated_at=datetime('now') WHERE id='juanma' OR lower(name)='juanma'");
+    await database.run("UPDATE players SET photo='/player-portraits/dan.png', updated_at=datetime('now') WHERE id='Jones' OR lower(name)='dan'");
+    await database.run("INSERT OR REPLACE INTO app_meta (key,value) VALUES ('player_photo_repair_juanma_dan_20261216_v1','1')");
+  }
+  const martinPhotoApplied = await database.get<{ value: string }>("SELECT value FROM app_meta WHERE key='player_photo_martin_20261216_v1'");
+  if (!martinPhotoApplied) {
+    await database.run("UPDATE players SET photo='/player-portraits/martin-v2.png', number=0, updated_at=datetime('now') WHERE id='martin'");
+    await database.run("INSERT OR REPLACE INTO app_meta (key,value) VALUES ('player_photo_martin_20261216_v1','1')");
+  }
   return database;
 }

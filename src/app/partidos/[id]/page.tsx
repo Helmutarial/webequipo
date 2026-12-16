@@ -116,16 +116,16 @@ export default function MatchPage() {
   }
   const starterId = (name: string) => match.starters.find((reference) => normalize(playerName(reference)) === normalize(name) || normalize(reference) === normalize(name));
   const preferredFormation = match.id === "liga-2026-27-atletico-jabalis"
-    ? [["Baroffi"], ["Ortiz", "Juanjo", "Jare"], ["Sergio", "Molina"], ["Dani", "Mauro", "Juanma", "Dan"], ["Javi"]]
+    ? [["juan-baroffi"], ["ortiz", "juanjo", "caspilla"], ["corisco", "molinpower"], ["dani", "mauro-m", "juanma", "Jones"], ["javi"]]
     : match.id === "liga-2026-27-estrella-coja"
-    ? [["Ortiz"], ["Ivan", "Juanjo", "Martin"], ["Molina", "Sergio"], ["Dani", "Mauro", "Rey", "Dan"], ["Baroffi"]]
+    ? [["ortiz"], ["ivan", "juanjo", "krepox"], ["molinpower", "corisco"], ["dani", "mauro-m", "rey", "Jones"], ["juan-baroffi"]]
     : match.id === "liga-2026-27-boston-turradores"
-    ? [["Baroffi"], ["Moreno", "Padri", "Martin"], ["Juanma", "Molina"], ["Ivan", "Mauro", "Rey", "Dan"], ["Javi"]]
+    ? [["juan-baroffi"], ["moreno", "padri", "krepox"], ["juanma", "molinpower"], ["ivan", "mauro-m", "rey", "Jones"], ["javi"]]
     : match.id === "liga-2026-27-aula"
-    ? [["Juanjo"], ["Moreno", "Baroffi", "Ortiz"], ["Sergio", "Molina"], ["Dani", "Mauro", "Juanma", "Martin"], ["Javi"]]
+    ? [["juanjo"], ["moreno", "juan-baroffi", "ortiz"], ["corisco", "molinpower"], ["dani", "mauro-m", "juanma", "krepox"], ["javi"]]
     : match.id === "liga-2026-27-acdm-cam"
     ? [["juan-baroffi"], ["ortiz", "moreno", "krepox"], ["corisco", "molinpower"], ["dani", "juanma", "rey", "Jones"], ["eskuh"]]
-    : [["Juanjo"], ["Ortiz", "Sergio", "Jare"], ["Izan", "Molina"], ["Dani", "Mauro", "Rey", "Dan"], ["Javi"]];
+    : [["juanjo"], ["ortiz", "corisco", "caspilla"], ["izan", "molinpower"], ["dani", "mauro-m", "rey", "Jones"], ["javi"]];
   const placedStarters = preferredFormation.flat().map(starterId).filter((playerId): playerId is string => Boolean(playerId));
   const formation = [...preferredFormation.map((row) => row.map(starterId).filter((playerId): playerId is string => Boolean(playerId))), ...match.starters.filter((playerId) => !placedStarters.includes(playerId)).map((playerId) => [playerId])];
 
@@ -147,7 +147,7 @@ export default function MatchPage() {
             <i className="league-halfway" /><i className="league-circle" /><i className="league-box top" /><i className="league-box bottom" />
             <div className="league-formation">{formation.map((row, rowIndex) => <div className={`league-line league-line-${rowIndex}`} key={rowIndex}>{row.map((playerId) => {
               const player = playerFor(playerId); const marks = eventMarks.get(player?.id || playerId);
-              return <div className="league-player" key={playerId}>{player?.photo ? <img src={player.photo} alt={player.name} /> : <span className="league-player-placeholder">{playerName(playerId).slice(0, 1)}</span>}<b>{playerName(playerId)}</b>{player?.number ? <i>#{player.number}</i> : null}{marks?.goals || marks?.assists ? <span className="league-event-markers">{marks?.goals ? <em className="league-event goal"><GoalIcon />{marks.goals > 1 ? marks.goals : null}</em> : null}{marks?.assists ? <em className="league-event assist"><AssistIcon />{marks.assists > 1 ? marks.assists : null}</em> : null}</span> : null}{substitutionOut.has(player?.id || playerId) ? <small>CAM {substitutionOut.get(player?.id || playerId)}'</small> : null}</div>;
+              return <div className="league-player" key={playerId}>{player?.photo ? <img src={player.photo} alt={player.name} /> : <span className="league-player-placeholder">{playerName(playerId).slice(0, 1)}</span>}<span className="league-player-label">{player?.number ? <i>#{player.number}</i> : null}<b>{playerName(playerId)}</b></span>{marks?.goals || marks?.assists ? <span className="league-event-markers">{marks?.goals ? <em className="league-event goal"><GoalIcon />{marks.goals > 1 ? marks.goals : null}</em> : null}{marks?.assists ? <em className="league-event assist"><AssistIcon />{marks.assists > 1 ? marks.assists : null}</em> : null}</span> : null}{substitutionOut.has(player?.id || playerId) ? <small>CAM {substitutionOut.get(player?.id || playerId)}'</small> : null}</div>;
             })}</div>)}</div>
           </div>
         </div>
