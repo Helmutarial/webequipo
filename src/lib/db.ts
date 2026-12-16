@@ -930,6 +930,11 @@ async function initializeDatabase() {
     await database.run("UPDATE players SET photo='/player-portraits/dan.png', updated_at=datetime('now') WHERE id='Jones' OR lower(name)='dan'");
     await database.run("INSERT OR REPLACE INTO app_meta (key,value) VALUES ('player_photo_repair_juanma_dan_20261216_v2','1')");
   }
+  const plazaPhotoApplied = await database.get<{ value: string }>("SELECT value FROM app_meta WHERE key='player_photo_plaza_20261216_v1'");
+  if (!plazaPhotoApplied) {
+    await database.run("UPDATE players SET photo='/player-portraits/plaza-v1.png', updated_at=datetime('now') WHERE id='plaza' OR lower(name)='plaza'");
+    await database.run("INSERT OR REPLACE INTO app_meta (key,value) VALUES ('player_photo_plaza_20261216_v1','1')");
+  }
   const martinPhotoApplied = await database.get<{ value: string }>("SELECT value FROM app_meta WHERE key='player_photo_martin_20261216_v1'");
   if (!martinPhotoApplied) {
     await database.run("UPDATE players SET photo='/player-portraits/martin-v2.png', number=0, updated_at=datetime('now') WHERE id='martin'");
