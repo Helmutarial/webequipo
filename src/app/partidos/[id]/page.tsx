@@ -123,6 +123,8 @@ export default function MatchPage() {
     ? [["Baroffi"], ["Moreno", "Padri", "Martin"], ["Juanma", "Molina"], ["Ivan", "Mauro", "Rey", "Dan"], ["Javi"]]
     : match.id === "liga-2026-27-aula"
     ? [["Juanjo"], ["Moreno", "Baroffi", "Ortiz"], ["Sergio", "Molina"], ["Dani", "Mauro", "Juanma", "Martin"], ["Javi"]]
+    : match.id === "liga-2026-27-acdm-cam"
+    ? [["Baroffi"], ["Ortiz", "Moreno", "Krepox"], ["Sergio", "Molina"], ["Dani", "Juanma", "Rey", "Dan"], ["Eskuh"]]
     : [["Juanjo"], ["Ortiz", "Sergio", "Jare"], ["Izan", "Molina"], ["Dani", "Mauro", "Rey", "Dan"], ["Javi"]];
   const placedStarters = preferredFormation.flat().map(starterId).filter((playerId): playerId is string => Boolean(playerId));
   const formation = [...preferredFormation.map((row) => row.map(starterId).filter((playerId): playerId is string => Boolean(playerId))), ...match.starters.filter((playerId) => !placedStarters.includes(playerId)).map((playerId) => [playerId])];
