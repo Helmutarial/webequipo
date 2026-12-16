@@ -547,6 +547,12 @@ async function initializeDatabase() {
     await database.run("UPDATE official_matches SET homeScore=1, awayScore=2, status='F' WHERE season='2026/27' AND jornada=7 AND homeTeam='ALDAPAN GORA FC' AND awayTeam='E F TEJAR'");
     await database.run("INSERT OR REPLACE INTO app_meta (key,value) VALUES ('league_result_tejar_20261216_v1','1')");
   }
+  const alacranFriendlyResult = await database.get<{ value: string }>("SELECT value FROM app_meta WHERE key='friendly_result_alacran_20261011_v2'");
+  if (!alacranFriendlyResult) {
+    // El Aldapan fue visitante y ganó 2-3.
+    await database.run("UPDATE matches SET status='finished', homeScore=2, awayScore=3, updated_at=datetime('now') WHERE id='amistoso-alacran-2026-10-11'");
+    await database.run("INSERT OR REPLACE INTO app_meta (key,value) VALUES ('friendly_result_alacran_20261011_v2','1')");
+  }
   // La clasificación siempre se recompone desde los marcadores registrados por el club.
   // Así no puede quedarse desfasada ni depender de una descarga externa.
   await database.run("UPDATE official_matches SET homeScore=3, awayScore=3, status='F' WHERE season='2026/27' AND jornada=1 AND homeTeam='ALDAPAN GORA FC' AND awayTeam='TATO F.C.' AND homeScore IS NULL");
@@ -910,6 +916,13 @@ async function initializeDatabase() {
     ]);
     await database.run("UPDATE matches SET starters=?, substitutes=?, events=?, updated_at=datetime('now') WHERE id='liga-2026-27-acdm-cam'", starters, substitutes, events);
     await database.run("INSERT OR REPLACE INTO app_meta (key,value) VALUES ('league_acta_acdm_20261129_v1','1')");
+  }
+  const figaRecovery = await database.get<{ value: string }>("SELECT value FROM app_meta WHERE key='player_recovery_figa_20261216_v1'");
+  if (!figaRecovery) {
+    await database.run(
+      "INSERT INTO players (id,name,alias,number,position,photo,goals,assists,appearances,minutes,starterAppearances,substituteAppearances,mvpCount,bio,active,updated_at) VALUES ('fj-garcia','Figa','Figa',0,'DC','/player-portraits/figa-v2.png',0,0,0,0,0,0,0,'Jugador del Aldapan Gora.',1,datetime('now')) ON CONFLICT(id) DO UPDATE SET name=excluded.name,alias=excluded.alias,number=0,position=excluded.position,photo=excluded.photo,active=1,updated_at=datetime('now')",
+    );
+    await database.run("INSERT OR REPLACE INTO app_meta (key,value) VALUES ('player_recovery_figa_20261216_v1','1')");
   }
   return database;
 }
