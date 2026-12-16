@@ -483,6 +483,45 @@ async function initializeDatabase() {
     await database.run("INSERT OR REPLACE INTO official_sync (season,synced_at,source_url) VALUES ('2026/27',datetime('now'),'Resultado registrado por el club')");
     await database.run("INSERT OR REPLACE INTO app_meta (key,value) VALUES ('league_result_boston_20261122_v1','1')");
   }
+  const publishedJ5J7Results = await database.get<{ value: string }>("SELECT value FROM app_meta WHERE key='official_results_published_j5_j7_20261216_v1'");
+  if (!publishedJ5J7Results) {
+    // Resultados publicados en el archivo oficial del Ayuntamiento a 16 de diciembre.
+    const results = [
+      [5, "MAKAKOS FC", "TATO F.C.", 1, 5, "F"],
+      [5, "Asociación Alacrán 1997", "A.C.D.M C.A.M.", 2, 0, "F"],
+      [5, "Avila FC", "ESTRELLA COJA F.C", 1, 2, "F"],
+      [5, "ESCUELA DE HORTALEZA", "ATLETICO JABALIS", 2, 1, "F"],
+      [5, "Dragones de Lavapiés B", "AULA C.F.", 2, 5, "F"],
+      [6, "E F TEJAR", "Asociación Alacrán 1997", 3, 6, "F"],
+      [6, "AULA C.F.", "MAKAKOS FC", 0, 2, "F"],
+      [6, "ESTRELLA COJA F.C", "ESCUELA DE HORTALEZA", 2, 0, "F"],
+      [6, "ATLETICO JABALIS", "Dragones de Lavapiés B", 3, 2, "F"],
+      [6, "BOSTON TURRADORES", "Avila FC", 2, 2, "F"],
+      [7, "TATO F.C.", "AULA C.F.", 1, 2, "F"],
+      [7, "ESCUELA DE HORTALEZA", "BOSTON TURRADORES", 3, 0, "N"],
+      [7, "Dragones de Lavapiés B", "ESTRELLA COJA F.C", 1, 3, "F"],
+      [7, "MAKAKOS FC", "ATLETICO JABALIS", 5, 3, "F"],
+    ] as const;
+    for (const [jornada, homeTeam, awayTeam, homeScore, awayScore, status] of results) {
+      await database.run("UPDATE official_matches SET homeScore=?, awayScore=?, status=? WHERE season='2026/27' AND jornada=? AND homeTeam=? AND awayTeam=?", homeScore, awayScore, status, jornada, homeTeam, awayTeam);
+    }
+    await database.run("INSERT OR REPLACE INTO official_sync (season,synced_at,source_url) VALUES ('2026/27',datetime('now'),'Partidos publicados por el Ayuntamiento de Madrid')");
+    await database.run("INSERT OR REPLACE INTO app_meta (key,value) VALUES ('official_results_published_j5_j7_20261216_v1','1')");
+  }
+  const acdmLeagueResult = await database.get<{ value: string }>("SELECT value FROM app_meta WHERE key='league_result_acdm_20261216_v1'");
+  if (!acdmLeagueResult) {
+    // Marcador confirmado por el club. Aún no se han registrado goleadores ni acta.
+    await database.run("UPDATE matches SET status='finished', homeScore=2, awayScore=1, starters='[]', substitutes='[]', events='[]', updated_at=datetime('now') WHERE id='liga-2026-27-acdm-cam'");
+    await database.run("UPDATE official_matches SET homeScore=2, awayScore=1, status='F' WHERE season='2026/27' AND jornada=6 AND homeTeam='A.C.D.M C.A.M.' AND awayTeam='ALDAPAN GORA FC'");
+    await database.run("INSERT OR REPLACE INTO app_meta (key,value) VALUES ('league_result_acdm_20261216_v1','1')");
+  }
+  const tejarLeagueResult = await database.get<{ value: string }>("SELECT value FROM app_meta WHERE key='league_result_tejar_20261216_v1'");
+  if (!tejarLeagueResult) {
+    // Marcador publicado para el Aldapan. La ficha queda sin acta hasta recibirla del club.
+    await database.run("UPDATE matches SET status='finished', homeScore=1, awayScore=2, starters='[]', substitutes='[]', events='[]', updated_at=datetime('now') WHERE id='liga-2026-27-ef-tejar'");
+    await database.run("UPDATE official_matches SET homeScore=1, awayScore=2, status='F' WHERE season='2026/27' AND jornada=7 AND homeTeam='ALDAPAN GORA FC' AND awayTeam='E F TEJAR'");
+    await database.run("INSERT OR REPLACE INTO app_meta (key,value) VALUES ('league_result_tejar_20261216_v1','1')");
+  }
   // La clasificación siempre se recompone desde los marcadores registrados por el club.
   // Así no puede quedarse desfasada ni depender de una descarga externa.
   await database.run("UPDATE official_matches SET homeScore=3, awayScore=3, status='F' WHERE season='2026/27' AND jornada=1 AND homeTeam='ALDAPAN GORA FC' AND awayTeam='TATO F.C.' AND homeScore IS NULL");

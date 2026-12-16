@@ -18,7 +18,7 @@ function withRegisteredResult(fixture: OfficialMatch, matches: ReturnType<typeof
   const registered = matches.find((match) => getMatchSeason(match) === season && match.competition.startsWith("Liga") && match.status === "finished" && match.date.slice(0, 10) === fixture.date && normalize(match.opponent) === normalize(opponent));
   // Los marcadores del Aldapan solo proceden de los partidos registrados por el club.
   if (!registered || registered.homeScore === null || registered.awayScore === null) return aldapanHome || normalize(fixture.awayTeam).includes("ALDAPAN") ? { ...fixture, homeScore: null, awayScore: null } : fixture;
-  return { ...fixture, homeScore: registered.isHome !== false ? registered.homeScore : registered.awayScore, awayScore: registered.isHome !== false ? registered.awayScore : registered.homeScore, status: "F" };
+  return { ...fixture, homeScore: registered.homeScore, awayScore: registered.awayScore, status: "F" };
 }
 
 function registeredAldapanMatch(fixture: OfficialMatch, matches: ReturnType<typeof useMatches>["matches"], season: string) {

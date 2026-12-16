@@ -33,7 +33,7 @@ export default function CalendarPage() {
       <div>{monthMatches.map((match) => <Link className="calendar-match" href={`/partidos/${match.id}`} key={match.id}>
         <time>{formatDay(match.date)}<small>{formatTime(match.date)}</small></time>
         <div><span>{match.competition}</span><strong>{match.status === "bye" ? "Aldapan Gora · Descansa" : match.isHome !== false ? `Aldapan Gora vs ${match.opponent}` : `${match.opponent} vs Aldapan Gora`}</strong><small>{match.venue || "Sin partido"}</small></div>
-        <b>{match.status === "finished" ? match.isHome !== false ? `${match.homeScore} — ${match.awayScore}` : `${match.awayScore} — ${match.homeScore}` : match.status === "bye" ? "Descanso" : match.isHome !== false ? "Local" : "Visitante"}</b>
+        <b>{match.status === "finished" ? `${match.homeScore} — ${match.awayScore}` : match.status === "bye" ? "Descanso" : match.isHome !== false ? "Local" : "Visitante"}</b>
       </Link>)}</div>
     </section>)}</div>}
   </main>;
