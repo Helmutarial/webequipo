@@ -566,7 +566,7 @@ async function initializeDatabase() {
       { minute: 0, type: "goal", player: "juanma", relatedPlayer: "moreno", detail: "Aldapan Gora · minuto sin registrar" },
       { minute: 0, type: "goal", player: "ortiz", relatedPlayer: "dani", detail: "Aldapan Gora · minuto sin registrar" },
       { minute: 0, type: "goal", player: "ortiz", detail: "Aldapan Gora · minuto sin registrar" },
-      { minute: 0, type: "goal", player: "corisco", detail: "Aldapan Gora · minuto sin registrar" },
+      { minute: 0, type: "goal", player: "corisco", relatedPlayer: "molinpower", detail: "Aldapan Gora · minuto sin registrar" },
       { minute: 0, type: "goal", player: "mauro-m", relatedPlayer: "dani", detail: "Aldapan Gora · minuto sin registrar" },
       { minute: 0, type: "goal", player: "padri", detail: "Aldapan Gora · minuto sin registrar" },
       { minute: 60, type: "substitution", player: "izan", relatedPlayer: "molinpower" },
@@ -578,6 +578,17 @@ async function initializeDatabase() {
     await database.run("UPDATE matches SET status='finished', homeScore=6, awayScore=4, starters=?, substitutes=?, events=?, updated_at=datetime('now') WHERE id='liga-2026-27-ef-tejar'", starters, substitutes, events);
     await database.run("UPDATE official_matches SET homeScore=6, awayScore=4, status='F' WHERE season='2026/27' AND jornada=7 AND homeTeam='ALDAPAN GORA FC' AND awayTeam='E F TEJAR'");
     await database.run("INSERT OR REPLACE INTO app_meta (key,value) VALUES ('league_acta_tejar_20261216_v1','1')");
+  }
+  const tejarMolinaAssist = await database.get<{ value: string }>("SELECT value FROM app_meta WHERE key='league_assist_tejar_molina_sergio_20261217_v1'");
+  if (!tejarMolinaAssist) {
+    const tejar = await database.get<{ events: string }>("SELECT events FROM matches WHERE id='liga-2026-27-ef-tejar'");
+    if (tejar) {
+      const events = JSON.parse(tejar.events || "[]").map((event: { type?: string; player?: string; relatedPlayer?: string }) =>
+        event.type === "goal" && event.player === "corisco" ? { ...event, relatedPlayer: "molinpower" } : event,
+      );
+      await database.run("UPDATE matches SET events=?, updated_at=datetime('now') WHERE id='liga-2026-27-ef-tejar'", JSON.stringify(events));
+    }
+    await database.run("INSERT OR REPLACE INTO app_meta (key,value) VALUES ('league_assist_tejar_molina_sergio_20261217_v1','1')");
   }
   const alacranFriendlyResult = await database.get<{ value: string }>("SELECT value FROM app_meta WHERE key='friendly_result_alacran_20261011_v2'");
   if (!alacranFriendlyResult) {
