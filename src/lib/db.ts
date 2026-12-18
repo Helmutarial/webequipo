@@ -508,6 +508,17 @@ async function initializeDatabase() {
     await database.run("INSERT OR REPLACE INTO official_sync (season,synced_at,source_url) VALUES ('2026/27',datetime('now'),'Resultado registrado por el club')");
     await database.run("INSERT OR REPLACE INTO app_meta (key,value) VALUES ('league_result_boston_20261122_v1','1')");
   }
+  const bostonMvpRepair = await database.get<{ value: string }>("SELECT value FROM app_meta WHERE key='league_mvp_boston_dan_20261217_v1'");
+  if (!bostonMvpRepair) {
+    const boston = await database.get<{ events: string }>("SELECT events FROM matches WHERE id='liga-2026-27-boston-turradores'");
+    const dan = await database.get<{ id: string }>("SELECT id FROM players WHERE lower(name)='dan' OR lower(alias)='dan' OR id='Jones' LIMIT 1");
+    if (boston && dan) {
+      const events = JSON.parse(boston.events || "[]").filter((event: { type?: string }) => event.type !== "mvp");
+      events.push({ minute: 90, type: "mvp", player: dan.id });
+      await database.run("UPDATE matches SET events=?, updated_at=datetime('now') WHERE id='liga-2026-27-boston-turradores'", JSON.stringify(events));
+    }
+    await database.run("INSERT OR REPLACE INTO app_meta (key,value) VALUES ('league_mvp_boston_dan_20261217_v1','1')");
+  }
   const publishedJ5J7Results = await database.get<{ value: string }>("SELECT value FROM app_meta WHERE key='official_results_published_j5_j7_20261216_v1'");
   if (!publishedJ5J7Results) {
     // Resultados publicados en el archivo oficial del Ayuntamiento a 16 de diciembre.
