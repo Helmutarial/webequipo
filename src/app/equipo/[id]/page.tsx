@@ -23,7 +23,7 @@ export default function PlayerPage() {
   const [competition, setCompetition] = useState<CompetitionFilter>("league");
   const visibleSeason = seasons.includes(selectedSeason) ? selectedSeason : seasons[0];
   const scopedMatches = matches.filter((match) => getMatchSeason(match) === visibleSeason && (competition === "all" || competition === "league" && match.competition.startsWith("Liga") || competition === "friendly" && !match.competition.startsWith("Liga")));
-  const stats = player ? calculatePlayerStats(scopedMatches, [player.id]).get(player.id) : undefined;
+  const stats = player ? calculatePlayerStats(scopedMatches, players).get(player.id) : undefined;
   const [privateProfile, setPrivateProfile] = useState<{ age: number | null; heightCm: number | null; weightKg: number | null; dominantFoot: string; naturalPosition: string; secondaryPositions: string; analysis: string; keysToUse: string; cautions: string; tacticalFit: string; comments: { id: string; authorName: string; body: string; createdAt: string; authorPhoto?: string }[] } | null>(null);
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);

@@ -44,7 +44,7 @@ export async function GET() {
   const database = await getDatabase();
   const players = await database.all("SELECT id,name,alias,number,position,photo,goals,assists,appearances,minutes,starterAppearances,substituteAppearances,mvpCount,bio,active FROM players ORDER BY active DESC, CASE WHEN number = 0 THEN 999 ELSE number END ASC");
   const matches = (await database.all("SELECT * FROM matches")).map(parseMatch);
-  const matchStats = calculatePlayerStats(matches, players.map((player) => player.id), { season: "2026/27", leagueOnly: true });
+  const matchStats = calculatePlayerStats(matches, players, { season: "2026/27", leagueOnly: true });
   return NextResponse.json(players.map((player) => {
     const basePlayer = { ...player, active: Boolean(player.active) };
     const computed = matchStats.get(player.id);

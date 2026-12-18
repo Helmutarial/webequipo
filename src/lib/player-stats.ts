@@ -2,6 +2,7 @@ import { Match } from "@/lib/matches";
 import { Player } from "@/lib/team";
 
 type PlayerTotals = Pick<Player, "goals" | "assists" | "appearances" | "minutes" | "starterAppearances" | "substituteAppearances" | "mvpCount">;
+type PlayerReference = string | Pick<Player, "id" | "name" | "alias">;
 
 const emptyTotals = (): PlayerTotals => ({
   goals: 0,
@@ -14,27 +15,46 @@ const emptyTotals = (): PlayerTotals => ({
 });
 
 const simplifyPlayerReference = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/gi, "").toLowerCase();
+const canonicalPlayerReference = (value: string) => {
+  const normalized = simplifyPlayerReference(value);
+  if (["jones", "danieljones", "danjones"].includes(normalized)) return "dan";
+  if (normalized === "juamna") return "juanma";
+  return normalized;
+};
 
-function createPlayerResolver(playerIds: string[]) {
+function createPlayerResolver(players: PlayerReference[]) {
+  const playerIds = players.map((player) => typeof player === "string" ? player : player.id);
   const exactIds = new Set(playerIds);
-  const normalized = new Map(playerIds.map((id) => [simplifyPlayerReference(id), id]));
+  const normalized = new Map<string, string>();
   const suffixes = new Map<string, string[]>();
-  for (const id of playerIds) {
-    const suffix = simplifyPlayerReference(id.split("-").at(-1) || id);
-    suffixes.set(suffix, [...(suffixes.get(suffix) || []), id]);
+  const register = (reference: string, id: string) => {
+    const key = canonicalPlayerReference(reference);
+    if (!key) return;
+    if (!normalized.has(key)) normalized.set(key, id);
+    const suffix = canonicalPlayerReference(reference.split("-").at(-1) || reference);
+    suffixes.set(suffix, [...new Set([...(suffixes.get(suffix) || []), id])]);
+  };
+  for (const player of players) {
+    const id = typeof player === "string" ? player : player.id;
+    register(id, id);
+    if (typeof player !== "string") {
+      register(player.name, id);
+      register(player.alias, id);
+    }
   }
   return (reference: string | undefined) => {
     if (!reference) return undefined;
     if (exactIds.has(reference)) return reference;
-    const normalizedReference = simplifyPlayerReference(reference);
+    const normalizedReference = canonicalPlayerReference(reference);
     if (normalized.has(normalizedReference)) return normalized.get(normalizedReference);
     const candidates = suffixes.get(normalizedReference) || [];
     return candidates.length === 1 ? candidates[0] : undefined;
   };
 }
 
-export function calculatePlayerStats(matches: Match[], playerIds: string[], options: { season?: string; leagueOnly?: boolean } = {}) {
-  const resolvePlayer = createPlayerResolver(playerIds);
+export function calculatePlayerStats(matches: Match[], players: PlayerReference[], options: { season?: string; leagueOnly?: boolean } = {}) {
+  const playerIds = players.map((player) => typeof player === "string" ? player : player.id);
+  const resolvePlayer = createPlayerResolver(players);
   const totals = new Map<string, PlayerTotals>();
   for (const playerId of playerIds) totals.set(playerId, emptyTotals());
 
@@ -79,8 +99,8 @@ export function calculatePlayerStats(matches: Match[], playerIds: string[], opti
   return totals;
 }
 
-export function calculateMatchMinutes(match: Match, playerIds: string[]) {
-  const resolvePlayer = createPlayerResolver(playerIds);
+export function calculateMatchMinutes(match: Match, players: PlayerReference[]) {
+  const resolvePlayer = createPlayerResolver(players);
   const duration = match.duration || 90;
   const substitutions = match.events.filter((event) => event.type === "substitution");
   const enteringMinutes = new Map(substitutions.map((event) => [resolvePlayer(event.player), event.minute]).filter(([playerId]) => Boolean(playerId)) as [string, number][]);

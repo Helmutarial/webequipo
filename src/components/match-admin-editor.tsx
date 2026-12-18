@@ -103,7 +103,7 @@ export default function MatchAdminEditor({ players }: { players: Player[] }) {
   const liveHomeGoals = selected?.events.filter((event) => event.type === "goal" && playerIds.has(event.player)).length ?? 0;
   const liveAwayGoals = selected?.events.filter((event) => event.type === "goal" && !playerIds.has(event.player)).length ?? 0;
   const usedSubstitutes = selected?.events.filter((event) => event.type === "substitution").length ?? 0;
-  const selectedMinutes = selected ? calculateMatchMinutes(selected, players.map((player) => player.id)) : [];
+  const selectedMinutes = selected ? calculateMatchMinutes(selected, players) : [];
   const selectedPlayerOptions = selected ? [...new Set([...selected.starters, ...selected.substitutes])] : [];
   const syncScoreFromEvents = () => setSelected((current) => {
     if (!current) return current;
