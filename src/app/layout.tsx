@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./club.css";
+import { ClubNav } from "@/components/club-nav";
 import SiteNav from "@/components/site-nav";
 import { AuthProvider } from "@/components/auth-context";
 import { TeamProvider } from "@/components/team-context";
@@ -19,7 +21,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="es">
-      <body><AuthProvider><TeamProvider><NewsProvider><MatchesProvider><UsersProvider><SiteNav />{children}</UsersProvider></MatchesProvider></NewsProvider></TeamProvider></AuthProvider></body>
+      <body><AuthProvider><TeamProvider><NewsProvider><MatchesProvider><UsersProvider><SiteNav />{children}<ClubNav /></UsersProvider></MatchesProvider></NewsProvider></TeamProvider></AuthProvider></body>
     </html>
   );
 }

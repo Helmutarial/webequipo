@@ -22,7 +22,7 @@ const canonicalPlayerReference = (value: string) => {
   return normalized;
 };
 
-function createPlayerResolver(players: PlayerReference[]) {
+export function createPlayerResolver(players: PlayerReference[]) {
   const playerIds = players.map((player) => typeof player === "string" ? player : player.id);
   const exactIds = new Set(playerIds);
   const normalized = new Map<string, string>();

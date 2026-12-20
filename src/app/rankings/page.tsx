@@ -4,12 +4,14 @@ import { useMemo, useState } from "react";
 import SeasonNav from "@/components/season-nav";
 import { useMatches } from "@/components/matches-context";
 import { useTeam } from "@/components/team-context";
-import { calculatePlayerStats } from "@/lib/player-stats";
+import Link from "next/link";
+import { squadStats } from "@/lib/squad-stats";
 import { getMatchSeason, getSeasons } from "@/lib/season-utils";
 
 const rankingConfig = [
   { key: "goals", label: "Máximo goleador", unit: "goles" },
   { key: "assists", label: "Asistencias", unit: "asis." },
+  { key: "contributions", label: "Goles + asistencias", unit: "G+A" },
   { key: "minutes", label: "Más minutos", unit: "min" },
   { key: "appearances", label: "Partidos jugados", unit: "PJ" },
   { key: "starterAppearances", label: "Titularidades", unit: "tit." },
@@ -22,26 +24,68 @@ export default function RankingsPage() {
   const seasons = useMemo(() => getSeasons(matches), [matches]);
   const [selectedSeason, setSelectedSeason] = useState("2026/27");
   const visibleSeason = seasons.includes(selectedSeason) ? selectedSeason : seasons[0];
-  const seasonMatches = matches.filter((match) => getMatchSeason(match) === visibleSeason);
-  const activePlayers = players.filter((player) => player.active);
-  const totals = calculatePlayerStats(seasonMatches, activePlayers, { season: visibleSeason, leagueOnly: true });
-  const rankedPlayers = activePlayers.map((player) => ({ player, stats: totals.get(player.id) ?? player }));
-
-  return <main className="content-page shell">
-    <div className="page-intro">
-      <div><span className="section-label">TEMPORADA {visibleSeason}</span><h1>Rankings<span>.</span></h1><p>Goles, asistencias, minutos y presencia en el campo.</p></div>
-      <label className="season-selector">Temporada<select value={visibleSeason} onChange={(event) => setSelectedSeason(event.target.value)}>{seasons.map((season) => <option value={season} key={season}>{season}</option>)}</select></label>
-    </div>
+  const [view,setView] = useState("Podio");
+  const [metric,setMetric] = useState(0);
+  const [more,setMore] = useState(false);
+  const { individuals, pairs, lineup } = useMemo(() => squadStats(matches.filter(m=>getMatchSeason(m)===visibleSeason), players), [matches,players,visibleSeason]);
+  const { key, unit } = rankingConfig[metric];
+  const rows = individuals.filter(r=>r[key]>0).sort((a,b)=>b[key]-a[key] || b.minutes-a.minutes);
+  const goals = Math.max(0,...individuals.map(r=>r.goals));
+  const assists = Math.max(0,...individuals.map(r=>r.assists));
+  const rank = (value:number) => rows.findIndex(r=>r[key]===value)+1;
+  const participating = individuals.filter(r=>r.played).sort((a,b)=>b.wins/b.played - a.wins/a.played || b.played-a.played);
+  return <main className="content-page shell rounds-page rankings">
+    <div className="page-intro"><div><span className="section-label">Liga · Aldapan Gora</span><h1>Rankings<span>.</span></h1></div>
+      <label className="season-selector">Temporada<select value={visibleSeason} onChange={e=>setSelectedSeason(e.target.value)}>
+        {seasons.map(season=><option key={season}>{season}</option>)}</select></label></div>
     <SeasonNav />
-    <div className="rankings-grid">{rankingConfig.map((ranking) => {
-      const rows = [...rankedPlayers].sort((a, b) => b.stats[ranking.key] - a.stats[ranking.key]).slice(0, 8);
-      return <section className="ranking-card" key={ranking.key}>
-        <div className="detail-card-heading"><h2>{ranking.label}</h2><span>{ranking.unit}</span></div>
-        <div className="ranking-list">{rows.map(({ player, stats }, index) => <div className={index === 0 ? "ranking-row leader" : "ranking-row"} key={player.id}>
-          <b>{index + 1}</b><span>{player.photo ? <img src={player.photo} alt="" /> : player.name.slice(0, 1)}</span><strong>{player.name}</strong><i>{stats[ranking.key]}</i>
-        </div>)}</div>
-      </section>;
-    })}</div>
+    <div className="club-switch">{["Podio","Once ideal","Parejas","Rachas"].map(label=>
+      <button key={label} aria-pressed={view===label} onClick={()=>setView(label)}>{label}</button>)}</div>
+    <section className="club-box">
+      {view==="Podio" && <>
+        <select aria-label="Clasificación individual" value={metric} onChange={e=>setMetric(Number(e.target.value))}>
+          {rankingConfig.map((item,i)=><option value={i} key={item.key}>{item.label}</option>)}
+        </select>
+        <div className="podium">{rows.slice(0,3).map((r,i)=>
+          <Link className={"place place-"+i} key={r.player.id} href={"/equipo/"+r.player.id}>
+            <span>{rank(r[key])}º</span>
+            {r.player.photo ? <img src={r.player.photo} alt=""/> : <i>{r.player.name[0]}</i>}
+            <strong>{r.player.name}</strong><b>{r[key]} {unit}</b>
+          </Link>)}</div>
+        {!rows.length && <p>Sin registros para esta categoría.</p>}
+        {rows.map(r=><Link className="club-row" key={r.player.id} href={"/equipo/"+r.player.id}>
+          <span>{rank(r[key])}º · {r.player.name}
+          {goals>0 && r.goals===goals && <small>Goleador</small>}
+          {assists>0 && r.assists===assists && <small>Asistente</small>}</span><b>{r[key]}</b>
+        </Link>)}
+      </>}
+      {view==="Once ideal" && <>
+        <h2>Once ideal · 4-2-3-1</h2>
+        {lineup.flat().length===11 ? <div className="ideal-pitch">{lineup.map((line,i)=><div key={i}>
+          {line.map(r=><Link href={"/equipo/"+r.player.id} key={r.player.id}>
+            {r.player.photo ? <img src={r.player.photo} alt=""/> : <i>{r.player.name[0]}</i>}
+            <strong>{r.player.name}</strong>
+          </Link>)}</div>)}</div> : <p>Faltan jugadores con minutos en alguna posición para completar el once.</p>}
+        <p>Selección orientativa por posición. Un punto por cada 90 minutos, gol o asistencia y dos por MVP. Los minutos desempatan.</p>
+      </>}
+      {view==="Parejas" && <>
+        <h2>Minutos juntos</h2><p>Solo cuenta el tiempo que coincidieron sobre el campo.</p>
+        {!pairs.length && <p>Sin minutos compartidos registrados.</p>}
+        {pairs.slice(0,more ? pairs.length : 10).map((pair,i)=><div className="club-row" key={i}>
+          <span>{pair.names}<small>{pair.games} PJ</small></span><b>{pair.minutes}′</b></div>)}
+        {pairs.length>10 && <button className="club-action" onClick={()=>setMore(!more)}>{more?"Ver menos":"Ver todas las parejas"}</button>}
+      </>}
+      {view==="Rachas" && <>
+        <h2>Victorias y rachas</h2>
+        <p>Victorias del equipo en partidos con minutos. Las rachas cuentan apariciones consecutivas con gol o asistencia.</p>
+        <div className="run-line"><span>Jugador</span><span>Victorias</span><span>Gol</span><span>Asist.</span></div>
+        {!participating.length && <p>Sin participaciones registradas.</p>}
+        {participating.map(r=><Link className="run-line" href={"/equipo/"+r.player.id} key={r.player.id}>
+          <strong>{r.player.name}</strong><span>{Math.round(100*r.wins/r.played)}% · {r.wins}/{r.played}</span>
+          <span>{r.goalsRun}/{r.bestGoals}</span><span>{r.assistsRun}/{r.bestAssists}</span></Link>)}
+        <p>Gol y asistencia muestran la racha actual / mejor racha.</p>
+      </>}
+    </section>
   </main>;
 }
 

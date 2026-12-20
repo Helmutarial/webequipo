@@ -53,6 +53,10 @@ function Matchdays() {
   const isClubFixture = (fixture: OfficialMatch) => [fixture.homeTeam, fixture.awayTeam].some(team => normalize(team).includes("ALDAPAN"));
   const latest = fixtures.filter(fixture => isClubFixture(fixture) && fixture.homeScore != null && fixture.awayScore != null)
     .sort((a, b) => b.date.localeCompare(a.date))[0];
+  const next = fixtures.filter(fixture => isClubFixture(fixture) && fixture.homeScore == null && fixture.time &&
+    new Date(fixture.date + "T" + fixture.time).getTime() >= Date.now() &&
+    registeredAldapanMatch(fixture, matches, visibleSeason)?.status === "upcoming")
+    .sort((a, b) => a.date.localeCompare(b.date))[0];
   const day = picked !== null && days.includes(picked) ? picked : latest?.jornada ?? days[0];
   const index = days.indexOf(day);
   const dayMatches = [...(matchdays[day] ?? [])].sort((a, b) => Number(isClubFixture(b)) - Number(isClubFixture(a)));
@@ -71,9 +75,20 @@ function Matchdays() {
             {days.map(number => <option key={number} value={number}>Jornada {number}</option>)}
           </select>
           <button type="button" disabled={index === days.length - 1} onClick={() => setPicked(days[index + 1])} aria-label="Jornada siguiente">→</button>
+          {(latest || next) && <div className="round-shortcuts">
+            {latest && <button type="button" aria-pressed={day === latest.jornada} onClick={() => setPicked(latest.jornada)}>Último resultado</button>}
+            {next && <button type="button" aria-pressed={day === next.jornada} onClick={() => setPicked(next.jornada)}>Próximo partido</button>}
+          </div>}
         </nav>
         {dayMatches.map(match => {
           const detail = registeredAldapanMatch(match, matches, visibleSeason);
+          if (detail?.status === "bye" || [match.homeTeam, match.awayTeam].some(team => normalize(team) === "DESCANSA")) {
+            const resting = normalize(match.homeTeam) === "DESCANSA" ? match.awayTeam : match.homeTeam;
+            return <div key={resting} className="round-rest">
+              <span>Descansa · {isClubFixture(match) ? "Aldapan Gora" : resting}</span>
+              <time dateTime={match.date}>{formatDate(match.date, "")}</time>
+            </div>;
+          }
           const margin = match.homeScore == null || match.awayScore == null ? null :
             (match.homeScore - match.awayScore) * (normalize(match.homeTeam).includes("ALDAPAN") ? 1 : -1);
           const result = margin === null ? null : margin > 0 ? "Victoria" : margin < 0 ? "Derrota" : "Empate";

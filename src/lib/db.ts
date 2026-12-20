@@ -1017,5 +1017,24 @@ async function initializeDatabase() {
     await database.run("UPDATE players SET photo='/player-portraits/martin-v2.png', number=0, updated_at=datetime('now') WHERE id='martin'");
     await database.run("INSERT OR REPLACE INTO app_meta (key,value) VALUES ('player_photo_martin_20261216_v1','1')");
   }
+  await database.exec(`
+    CREATE TABLE IF NOT EXISTS match_responses (
+      match_id TEXT NOT NULL REFERENCES matches(id) ON DELETE CASCADE,
+      player_id TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+      availability TEXT NOT NULL DEFAULT 'Pendiente',
+      called INTEGER NOT NULL DEFAULT 0,
+      confirmation TEXT NOT NULL DEFAULT 'Pendiente',
+      PRIMARY KEY(match_id, player_id)
+    );
+    CREATE TABLE IF NOT EXISTS response_links (
+      match_id TEXT NOT NULL REFERENCES matches(id) ON DELETE CASCADE,
+      player_id TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+      digest TEXT NOT NULL UNIQUE, PRIMARY KEY(match_id, player_id)
+    );
+    CREATE TABLE IF NOT EXISTS squad_absences (
+      id INTEGER PRIMARY KEY, player_id TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+      kind TEXT NOT NULL, since TEXT NOT NULL, until_date TEXT, note TEXT NOT NULL
+    );
+  `);
   return database;
 }

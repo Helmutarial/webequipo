@@ -1,0 +1,87 @@
+@media (prefers-reduced-motion:no-preference) {
+  main, .club-box, .league-trend { animation:club-enter .18s ease-out; }
+  @keyframes club-enter { from { opacity:.55; translate:0 3px; } }
+}
+.club-dock { display:none; }
+.install-app { color:var(--gold-light); font-size:14px; cursor:pointer; max-width:330px; }
+button.install-app { display:flex; gap:6px; align-items:center; }
+.club-box,.league-tools { margin:12px auto; padding:16px; border:1px solid var(--line); background:var(--surface); border-radius:9px; }
+.club-box { max-width:860px; }
+.club-box h2 { font-size:22px; margin:4px 0 12px; }
+.club-box p { color:#b8bbc2; font-size:13px; margin:10px 0; line-height:1.5; }
+.club-switch,.points-gap,.club-row,.sim-table li,.room form { display:flex; align-items:center; gap:6px; }
+.club-switch { margin:10px auto; max-width:860px; }
+.club-switch button,.club-action,.squad-link,.club-box select,.club-box input { min-width:0; border-radius:5px; background:var(--black); border:1px solid #41454f; color:var(--cream); min-height:44px; padding:8px; font-size:14px; }
+.club-box select { width:100%; color-scheme:dark; }
+.club-switch button,.club-action,.squad-link { font-weight:700; cursor:pointer; flex:1; text-align:center; }
+.club-action,.squad-link,.club-switch button[aria-pressed=true] { color:var(--black); background:var(--gold-light); border-color:transparent; }
+.squad-link { display:block; margin:12px auto; max-width:680px; }
+.club-row,.run-line,.sim-table li,.room article { border-top:1px solid var(--line); padding:12px 0; font-size:14px; justify-content:space-between; }
+.club-row b,.gold,.room b,.room small,.room [role=status] { color:var(--gold-light); }
+.club-row small { margin-left:6px; display:inline-block; padding:3px 6px; font-size:11px; color:var(--gold-light); background:#b49a6a18; border-radius:4px; }
+.run-line { display:grid; grid-template-columns:1.3fr 1fr .6fr .6fr; text-align:center; gap:2px; }
+.run-line>:first-child { text-align:left; }
+.podium { display:flex; justify-content:center; align-items:end; gap:6px; margin:20px auto; }
+.place { width:32%; display:grid; position:relative; justify-items:center; gap:5px; background:linear-gradient(transparent,#25282d); padding:0 3px 12px; border-bottom:3px solid #aeb8c5; }
+.place-0 { order:1; border-color:var(--gold-light); background:linear-gradient(transparent,#393125); padding-bottom:30px; }
+.place-2 { order:2; border-color:#cd936c; }
+.place span { color:var(--gold-light); font-weight:700; }
+.place img,.place i,.ideal-pitch img,.ideal-pitch i { width:clamp(54px,15vw,100px); aspect-ratio:1; object-fit:cover; background:var(--black); color:var(--gold-light); font:700 28px 'Space Grotesk'; border-radius:50%; display:grid; place-items:center; }
+.place strong { text-align:center; font-size:14px; overflow-wrap:anywhere; }
+.place b { color:var(--gold-light); font-size:13px; }
+.ideal-pitch { padding:14px 0; background:linear-gradient(transparent 49.8%,#ffffff45 50%,transparent 50.2%),repeating-linear-gradient(#304d3b 0 10%,#365540 10% 20%); border:1px solid #779580; display:grid; gap:14px; }
+.ideal-pitch>div { display:flex; justify-content:space-evenly; }
+.ideal-pitch a { width:24%; display:flex; align-items:center; flex-direction:column; text-align:center; font-size:12px; }
+.ideal-pitch img,.ideal-pitch i { width:clamp(42px,12vw,64px); border:1px solid #ece6d4; }
+.ideal-pitch strong { background:#0b0c0fea; padding:3px 5px; border-radius:4px; }
+.points-gap { justify-content:center; gap:14px; }
+.points-gap>div { flex:1; display:grid; gap:4px; text-align:center; font-size:12px; }
+.points-gap b,.league-trend b { color:var(--gold-light); }
+.league-tools .club-box { background:var(--black); margin-bottom:0; }
+.league-trend { display:grid; grid-template-columns:repeat(auto-fit,minmax(28px,1fr)); gap:5px; }
+.league-trend div { display:flex; flex-direction:column; justify-content:end; align-items:center; height:120px; gap:5px; font-size:12px; }
+.league-trend i { width:70%; max-width:36px; border-radius:4px 4px 0 0; background:linear-gradient(var(--gold-light),#625334); }
+.simulator select { flex:1; }
+.sim-row { display:grid; grid-template-columns:1fr 40px 40px 1fr; gap:5px; align-items:center; padding:6px 0; font-size:12px; }
+.sim-row span:first-child { text-align:right; }
+.sim-row input { text-align:center; padding:1px; background:var(--surface); }
+.sim-table { padding:0; }
+.sim-table li b { white-space:nowrap; }
+.room label { display:grid; color:#c2c4cb; font-size:12px; gap:4px; min-width:0; }
+.room input { color-scheme:dark; }
+.room .absence,.attendance { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:end; gap:10px; margin-bottom:14px; }
+.attendance { grid-template-columns:1fr 1fr 1fr 1fr; align-items:center; }
+.room label.call { display:flex; align-items:center; font-size:14px; }
+.room input[type=checkbox] { width:20px; accent-color:var(--gold); }
+.room p { overflow-wrap:anywhere; }
+.room button:disabled { opacity:.6; }
+.response-links { grid-column:1/-1; display:flex; gap:16px; }
+.response-links button { color:var(--gold-light); font-size:12px; min-height:36px; cursor:pointer; }
+.room>input { width:100%; }
+.room [role=status]:not(:empty) { position:sticky; top:0; z-index:1; padding:10px; background:var(--black); }
+@media(max-width:760px) {
+  .league-page .page-intro p { display:none; }
+  .league-page .page-intro h1 { font-size:28px; }
+  .league-page .season-selector select { min-width:95px; padding:8px; }
+  .league-page .season-summary { grid-template-columns:repeat(4,1fr); margin:10px 0; gap:4px; }
+  .league-page .season-summary div { padding:8px 3px; text-align:center; }
+  .league-page .season-summary strong { font-size:18px; }
+  .league-page .season-summary span { letter-spacing:0; color:#b8bbc2; }
+  .rounds-page .section-tabs { gap:3px; }
+  .rounds-page .section-tabs a { flex:1 1 auto; font-size:10px; letter-spacing:0; padding:12px 2px; text-transform:none; }
+  .rankings .ideal-pitch { gap:6px; padding:6px 0; }
+  .rankings .ideal-pitch strong { font-size:11px; }
+  .rankings .ideal-pitch img,.rankings .ideal-pitch i { width:42px; }
+  body { padding-bottom:calc(68px + env(safe-area-inset-bottom)); }
+  .club-dock { display:flex; position:fixed; bottom:0; left:0; width:100%; z-index:40; padding:4px 0 calc(4px + env(safe-area-inset-bottom)); border-top:1px solid #363940; background:#101216; }
+  .club-dock a { flex:1; display:grid; justify-items:center; gap:4px; padding:6px 0; font-size:11px; color:#b8bcc4; }
+  .club-dock a[aria-current] { color:var(--gold-light); background:#b49a6a10; border-radius:6px; }
+  .club-box,.league-tools { padding:10px; }
+  .club-switch button { padding:5px 2px; font-size:12px; }
+  .run-line,.place strong { font-size:12px; }
+  .attendance { grid-template-columns:1fr 1fr; }
+  .points-gap { gap:6px; align-items:stretch; }
+  .points-gap>div { align-content:space-between; font-size:11px; }
+  .league-tools .club-box { margin-inline:-6px; }
+  .sim-row span { overflow-wrap:anywhere; }
+}
