@@ -1,0 +1,20 @@
+.setup.shell{max-width:620px;padding-block:26px 116px}
+.setup h1{font-size:clamp(28px,6.8vw,46px);letter-spacing:-.045em;line-height:1.08;margin:6px 0 18px}
+.setup h1 span,.setup svg,.setup a{color:var(--gold-light)}
+.setup a{display:inline-block;font-size:14px;font-weight:700;padding-block:10px}
+.setup>section{padding:16px;background:var(--surface);border:1px solid var(--line);border-radius:10px;margin-bottom:12px}
+.setup h2,.setup li,.setup-install{display:flex;align-items:center;gap:12px}
+.setup h2{font-size:19px;line-height:1.25;margin:0}
+.setup svg{flex:none;width:20px;height:20px}
+.setup p,.setup li{font-size:14px;line-height:1.45;color:#d7d9de}
+.setup p{margin:10px 0 0}
+.setup b{color:white}
+.setup-tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--black);padding:3px;margin-top:14px;border-radius:7px}
+.setup button{cursor:pointer;min-height:44px;font-weight:700;font-size:14px;border-radius:5px}
+.setup-tabs button[aria-pressed=true]{color:var(--black);background:var(--gold-light)}
+.setup-install{color:var(--gold-light);margin-top:8px}
+.setup ol{list-style:none;padding:0;margin:6px 0 0}
+.setup li{padding:9px 0;border-bottom:1px solid var(--line)}
+.setup .setup-note{color:var(--gold-light)}
+.setup .setup-alerts>div{position:static;width:100%;padding:0;border:0;box-shadow:none}
+.setup :focus-visible{outline:2px solid var(--gold-light);outline-offset:3px}

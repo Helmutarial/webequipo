@@ -58,5 +58,8 @@ export async function POST(request:Request) {
   const calls=await db.get(`SELECT 1 FROM push_calls c WHERE c.endpoint=? AND (
     EXISTS(SELECT 1 FROM response_links WHERE match_id=c.match_id AND player_id=c.player AND digest=c.permission)
     OR (c.match_id='' AND EXISTS(SELECT 1 FROM users WHERE id=c.permission AND playerId=c.player AND status='APPROVED')))`,endpoint);
-  return Response.json({news:action==="save"?input.news:!!existing?.news,calls:!!calls});
+  const session=calls && await getRequestSession();
+  const personal=session && await db.get(`SELECT 1 FROM push_calls c JOIN users u ON u.id=c.permission AND u.playerId=c.player
+    WHERE c.endpoint=? AND c.match_id='' AND u.email=? AND u.status='APPROVED'`,endpoint,session.email);
+  return Response.json({news:action==="save"?input.news:!!existing?.news,calls:!!calls,personal:!!personal});
 }

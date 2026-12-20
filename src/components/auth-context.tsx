@@ -12,7 +12,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const login = async (email: string, password: string) => {
     if (password.length < 4) return { ok: false, message: "La contrasena debe tener al menos 4 caracteres." };
     const response = await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password }) });
-    if (!response.ok) return { ok: false, message: "Correo o contrasena incorrectos." };
+    if (!response.ok) return { ok: false, message: response.status===403?"Tu cuenta aún no está aprobada. Consulta con la junta.":"Correo o contraseña incorrectos." };
     const data = await response.json();
     setSession(data.session);
     return { ok: true, message: "" };

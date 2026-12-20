@@ -2,6 +2,8 @@ import { getDatabase } from "@/lib/db";
 import { getRequestSession, isAdminRequest } from "@/lib/auth";
 import { createHash, randomBytes } from "node:crypto";
 import { calculateMatchMinutes } from "@/lib/player-stats";
+import { after } from "next/server";
+import { mvpDevices, sendAlerts } from "@/lib/push";
 
 const fail=(status=400)=>Response.json({error:"Operación no disponible"},{status});
 const digest=(token:string)=>createHash("sha256").update(token).digest("hex");
@@ -16,7 +18,7 @@ async function context(game:string, token:string) {
   const user=token ? await db.get("SELECT voter FROM mvp_links WHERE game=? AND digest=?",game,digest(token)) :
     session && await db.get("SELECT playerId AS voter FROM users WHERE email=? AND status='APPROVED'",session.email);
   const voter=eligible.includes(user?.voter)?user.voter:null;
-  return {db,voter,eligible};
+  return {db,voter,eligible,opponent:match.opponent};
 }
 
 export async function GET(req:Request) {
@@ -52,7 +54,17 @@ export async function POST(req:Request) {
     if(!result.changes) return fail(409);
   } else {
     if(!await isAdminRequest()) return fail(403);
-    if(action==="open" && eligible.length) await db.run("INSERT OR IGNORE INTO mvp_polls(game) VALUES(?)",game);
+    if(action==="open" && eligible.length) {
+      const devices=await mvpDevices(eligible);
+      const opened=await db.run("INSERT OR IGNORE INTO mvp_polls(game) VALUES(?)",game);
+      if(!opened.changes) return fail(409);
+      after(()=>sendAlerts({
+        title:"Vota al MVP · Aldapan Gora",
+        body:"¿Quién fue el mejor contra "+info.opponent+"? Toca para votar.",
+        tag:"mvp-"+game,path:"/partidos/"+encodeURIComponent(game)+"?vista=mvp"
+      },devices,14400));
+      return Response.json({ok:true,recipients:new Set(devices.map(d=>d.player)).size});
+    }
     else if(action==="close") await db.run("UPDATE mvp_polls SET closed=1 WHERE game=?",game);
     else if(action==="link" && eligible.includes(player)){
       const token=randomBytes(32).toString("hex");

@@ -6,24 +6,24 @@ import { boardAdminForEmail } from "@/lib/team";
 const normalizeEmail = (email: string) => email.trim().toLowerCase();
 
 export async function POST(request: NextRequest) {
-  const body = await request.json();
-  const email = normalizeEmail(String(body.email || ""));
-  const password = String(body.password || "");
-  const boardAccount = boardAdminForEmail(email);
-
-  if (!email || password.length < 8) return NextResponse.json({ error: "Introduce uno de los correos de la junta y una contraseña de al menos 8 caracteres." }, { status: 400 });
-  if (!boardAccount) return NextResponse.json({ error: "Este correo no pertenece a una cuenta autorizada de la junta." }, { status: 403 });
-
-  const database = await getDatabase();
-  const player = await database.get<{ id: string; name: string }>("SELECT id,name FROM players WHERE id=? AND active=1", boardAccount.playerId);
-  if (!player) return NextResponse.json({ error: "Jugador no encontrado." }, { status: 400 });
-
-  const existing = await database.get("SELECT id FROM users WHERE email=?", email);
-  if (existing) return NextResponse.json({ error: "Esta cuenta ya está creada. Inicia sesión con tu contraseña." }, { status: 409 });
-
-  const id = crypto.randomUUID();
-  await database.run("INSERT INTO users (id,email,passwordHash,name,playerId,role,status,created_at,updated_at,approved_at) VALUES (?,?,?,?,?,'ADMIN','APPROVED',datetime('now'),datetime('now'),datetime('now'))", id, email, hashPassword(password), boardAccount.name, player.id);
-
-  return NextResponse.json({ ok: true });
+  if (!request.headers.get("content-type")?.startsWith("application/json")) return NextResponse.json({}, {status:400});
+  const body = await request.json().catch(()=>null);
+  const email = normalizeEmail(String(body?.email || ""));
+  const password = String(body?.password || "");
+  const playerId = String(body?.playerId || "");
+  const fail=(error:string)=>NextResponse.json({error},{status:400});
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length>254 || password.length<8 || password.length>128)
+    return fail("Revisa el correo y usa una contraseña de 8 a 128 caracteres.");
+  const db = await getDatabase();
+  const player = await db.get("SELECT id,name FROM players WHERE id=? AND active=1",playerId);
+  if (!player) return fail("Elige tu nombre en la plantilla.");
+  const board = boardAdminForEmail(email);
+  if(board && board.playerId!==player.id) return fail("El correo y la ficha no coinciden. Consulta con la junta.");
+  const result=await db.run(`INSERT OR IGNORE INTO users (id,email,passwordHash,name,playerId,role,status,created_at,updated_at)
+    SELECT ?,?,?,?,?,?,'PENDING',datetime('now'),datetime('now')
+    WHERE NOT EXISTS (SELECT 1 FROM users WHERE playerId=? AND status='APPROVED')`,
+    crypto.randomUUID(),email,hashPassword(password),player.name,player.id,board?"ADMIN":"USER",player.id);
+  if(!result.changes)return fail("Ya existe una cuenta o solicitud. Prueba a iniciar sesión o consulta con la junta.");
+  return NextResponse.json({ok:true});
 }
 

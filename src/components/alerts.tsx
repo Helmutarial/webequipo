@@ -1,6 +1,7 @@
 "use client";
 
 import { Bell } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useAuth } from "./auth-context";
 
@@ -11,11 +12,12 @@ async function post(subscription: PushSubscription, action:string, options = {})
   return response.json();
 }
 
-export function Alerts() {
+export function Alerts({inline=false}:{inline?:boolean}) {
   const {session}=useAuth();
   const [news,setNews]=useState(true);
   const [calls,setCalls]=useState(false);
   const [active,setActive]=useState(false);
+  const [saved,setSaved]=useState({news:false,personal:false});
   const [linked,setLinked]=useState(false);
   const [link,setLink]=useState("");
   const [message,setMessage]=useState("");
@@ -31,8 +33,9 @@ export function Alerts() {
     }
     navigator.serviceWorker.register("/club-sw.js").then(()=>navigator.serviceWorker.ready)
       .then(reg=>reg.pushManager.getSubscription()).then(async sub=>{
-        if(!sub) return;
+        if(!sub || Notification.permission!=="granted") return;
         const state=await post(sub,"status");
+        setSaved(state);
         setNews(state.news);setCalls(state.calls);setLinked(state.calls);setActive(state.news||state.calls);
       }).catch(()=>setMessage("No se pudo consultar la configuración. Vuelve a abrir la app.")).finally(()=>setBusy(false));
   },[]);
@@ -52,14 +55,14 @@ export function Alerts() {
       let sub=await reg.pushManager.getSubscription();
       if(stop) {
         if(sub) {await post(sub,"stop");await sub.unsubscribe();}
-        setActive(false);setLinked(false);setCalls(false);setNews(true);setMessage("Avisos desactivados en este dispositivo.");return;
+        setSaved({news:false,personal:false});setActive(false);setLinked(false);setCalls(false);setNews(true);setMessage("Avisos desactivados en este dispositivo.");return;
       }
       if(!sub) {
         const {publicKey}=await (await fetch("/api/push")).json();
         const key=Uint8Array.from(atob(publicKey.replace(/-/g,"+").replace(/_/g,"/")+"="),c=>c.charCodeAt(0));
         sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
       }
-      await post(sub,"save",{news,calls,token,match});
+      setSaved(await post(sub,"save",{news,calls,token,match}));
       setActive(true);setLinked(calls);setLink("");setMessage("Avisos guardados en este dispositivo.");
     } catch(error) {
       setMessage(error instanceof Error && !(error instanceof TypeError || error instanceof DOMException) ? error.message : "No se pudo activar. Revisa el permiso de notificaciones y el enlace.");
@@ -81,12 +84,13 @@ export function Alerts() {
     } catch {setMessage(remote?"El servidor no pudo enviar la prueba. Vuelve a activar los avisos.":"Revisa el permiso de notificaciones del móvil.");}
     finally {setBusy(false);}
   }
-  return <details className="alert-settings">
-    <summary><Bell size={16}/> Avisos {active && "✓"}</summary>
-    <div>{blocked ? <p>{blocked}</p> : <>
-      <strong>Notificaciones en este móvil</strong>
+  const panel=<div>{blocked ? <p>{blocked}</p> : <>
+      {inline ? <p role="status">{busy?"Comprobando avisos…":active?
+        [saved.news && "Noticias",saved.personal && "Convocatorias y MVP", linked && !saved.personal && "Convocatorias por enlace u otra cuenta"].filter(Boolean).join(" · ")+" ✓":
+        "Elige los avisos y acepta el permiso del móvil."}</p> : <strong>Notificaciones en este móvil</strong>}
       <label><input type="checkbox" checked={news} onChange={e=>setNews(e.target.checked)}/> Noticias del club</label>
-      <label><input type="checkbox" checked={calls} onChange={e=>setCalls(e.target.checked)}/> Mis convocatorias</label>
+      <label><input type="checkbox" checked={calls} onChange={e=>setCalls(e.target.checked)}/> Convocatorias y MVP</label>
+      {calls && <p>Para recibir avisos de MVP, guarda los cambios con tu cuenta de jugador. Solo te avisaremos si has jugado.</p>}
       {calls && (!session?.playerId || linked) && <>
         <p>{session?.playerId ? "Tu cuenta cubre tus convocatorias." : "Cada enlace solo cubre su partido. Pégalo antes de que te convoquen."}</p>
         <input type="password" autoComplete="off" aria-label="Enlace privado" placeholder={linked?"Añadir otro enlace privado":"Enlace privado de Vestuario"} value={link} onChange={e=>setLink(e.target.value)}/>
@@ -97,6 +101,10 @@ export function Alerts() {
         <button disabled={busy} onClick={()=>test(false)}>Prueba local</button><button disabled={busy} onClick={()=>save(true)}>Desactivar</button>
       </>}
       <p role="status">{message}</p>
-    </>}</div>
+    </>}{!inline && <Link className="text-link" href="/instalar">Guía de instalación y avisos →</Link>}</div>;
+  if(inline)return <section className="alert-settings setup-alerts">{panel}</section>;
+  return <details className="alert-settings">
+    <summary><Bell size={16}/> Avisos {active && "✓"}</summary>
+    {panel}
   </details>;
 }

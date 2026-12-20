@@ -38,15 +38,11 @@ export default function AdminPage() {
   const isNewsEditor = session?.role === "NEWS_EDITOR";
 
   useEffect(() => {
-    if (!session) router.replace("/iniciar-sesion");
-    else {
-      if (session.role === "NEWS_EDITOR") {
-        setSection("news");
-        setSelectedNews(blankNews());
-      }
+    if (session && !isAdmin) router.replace("/");
+    if (isAdmin) {
       void refresh(true);
     }
-  }, [router, session]);
+  }, [router, session,isAdmin]);
 
   useEffect(() => {
     if (!selected?.id || !isAdmin) {
@@ -64,7 +60,7 @@ export default function AdminPage() {
     }).catch(() => setProfileStatus("No se ha podido cargar la ficha interna."));
   }, [selected?.id, isAdmin]);
 
-  if (!session) return null;
+  if (!isAdmin || !session) return <main className="shell"><a className="text-link" href="/iniciar-sesion">Iniciar sesión · Junta</a></main>;
 
   const save = async () => {
     if (isAdmin && selected) {

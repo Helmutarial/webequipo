@@ -98,6 +98,10 @@ button.install-app { display:flex; gap:6px; align-items:center; }
 .alert-settings button { font-size:13px; font-weight:700; color:var(--gold-light); min-height:44px; width:50%; cursor:pointer; }
 .alert-settings button:first-of-type { background:var(--gold-light); color:var(--black); width:100%; margin-top:10px; border-radius:4px; }
 .alert-settings button:disabled { opacity:.55; }
+.auth-page .auth-card label,.auth-page .auth-note,.auth-page .auth-card>p {font-size:14px;color:#cccdd2}
+.auth-page .auth-card :is(select,input){background:var(--black);color:white;border:1px solid var(--line);font-size:16px;padding:12px;width:100%;min-width:0}
+.auth-page .auth-note a {color:var(--gold-light);font-weight:bold}
+@media(max-width:600px){.auth-page{padding:18px 16px 110px;align-items:start;grid-template-columns:minmax(0,1fr)}.auth-page .auth-card{padding:20px}.auth-page .auth-card h1{font-size:36px;letter-spacing:-1px}}
 @media(max-width:440px) {
   .club-heading h1 { font-size:28px; }
   .club-heading .section-label { letter-spacing:1px; }

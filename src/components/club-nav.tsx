@@ -36,7 +36,7 @@ export function InstallApp() {
       window.removeEventListener("appinstalled", done);
     };
   }, []);
-  if (installed) return null;
+  if (installed) return <Link className="install-app" href="/instalar">Configurar avisos</Link>;
   return install ? <button className="install-app" onClick={() => { void install.prompt(); setInstall(undefined); }}><Download size={16}/> Instalar Aldapan</button> :
-    <details className="install-app"><summary>Añadir al inicio</summary><p>En iPhone, abre Compartir en Safari y elige «Añadir a pantalla de inicio». En Android, abre el menú del navegador y busca «Instalar aplicación» o «Añadir a pantalla de inicio».</p></details>;
+    <Link className="install-app" href="/instalar">Instalar la app</Link>;
 }

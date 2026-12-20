@@ -193,6 +193,7 @@ export default function MatchPage() {
       )}
     </nav>
     {tab === "Resumen" && <>
+    {view==="mvp" && <Poll key={match.id} game={match} admin={isAdmin}/>}
     <section className="match-detail-card match-summary-card">
       <div className="detail-card-heading"><h2>Resumen del partido</h2>
         {match.status === "finished" && <span>{pendingGoals ? "Goleadores pendientes" : goals.length === 1 ? "1 gol" : `${goals.length} goles`}</span>}
@@ -248,7 +249,7 @@ export default function MatchPage() {
         </aside>
       : <p className="muted">Sin cambios registrados.</p>)}
     </>}
-    {match.status==="finished" && tab==="Resumen" && <Poll key={match.id} game={match} admin={isAdmin}/>}
+    {match.status==="finished" && tab==="Resumen" && view!=="mvp" && <Poll key={match.id} game={match} admin={isAdmin}/>}
     {isAdmin && match.status === "finished" ? <section className="match-detail-card private-match-report">
       <div className="private-player-head"><div><span className="section-label">JUNTA · INFORME PRIVADO</span><h2>Análisis del partido</h2></div><button className="admin-edit-button" type="button" onClick={() => setEditingReport((value) => !value)}>{editingReport ? "Cancelar" : "Editar informe"}</button></div>
       {editingReport ? <div className="private-report-editor">{([

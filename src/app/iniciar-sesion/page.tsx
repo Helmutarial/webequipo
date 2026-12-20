@@ -1,41 +1,43 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth-context";
 
 export default function LoginPage() {
   const router = useRouter();
   const { login, session } = useAuth();
-  const [email, setEmail] = useState("pedrojiblanco@gmail.com");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
 
-  if (session) {
-    router.replace("/equipo");
-    return null;
-  }
+  useEffect(()=>{
+    if(!session)return;
+    const query=new URLSearchParams(window.location.search);
+    const game=query.get("mvp");
+    router.replace(game ? "/partidos/"+encodeURIComponent(game)+"?vista=mvp" : query.has("instalar")?"/instalar":"/equipo");
+  },[session,router]);
+  if(session)return null;
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const result = await login(email, password);
-    if (result.ok) router.push("/equipo");
-    else setError(result.message);
+    if (!result.ok) setError(result.message);
   };
 
   return <main className="auth-page">
     <div className="auth-card">
-      <span className="section-label">ÁREA DE JUNTA</span>
-      <h1>Iniciar sesion<span>.</span></h1>
-      <p>Accede para gestionar el contenido autorizado del equipo.</p>
+      <span className="section-label">ALDAPAN GORA</span>
+      <h1>Iniciar sesión<span>.</span></h1>
+      <p>Accede con tu cuenta del equipo.</p>
       <form onSubmit={submit}>
-        <label>Correo electronico<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} /></label>
-        <label>Contrasena<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} /></label>
+        <label>Correo electrónico<input type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} /></label>
+        <label>Contraseña<input type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} /></label>
         {error && <small className="form-error">{error}</small>}
         <button className="primary-button" type="submit">Entrar ↗</button>
       </form>
-      <small className="auth-note">¿Eres jugador y no tienes cuenta? <Link href="/crear-cuenta">Crear cuenta</Link></small>
+      <small className="auth-note">¿Aún no tienes cuenta? <Link href="/crear-cuenta">Crear cuenta</Link></small>
     </div>
   </main>;
 }

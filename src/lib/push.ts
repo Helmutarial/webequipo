@@ -29,6 +29,17 @@ export async function testDevice(subscription:webpush.PushSubscription) {
     vapidDetails:{subject:"https://aldapangora.es",...await keys()},timeout:7000,TTL:120
   });
 }
+type Device = {endpoint:string; subscription:string};
+
+export async function mvpDevices(players:string[]) {
+  const db=await getDatabase();
+  return db.all<(Device & {player:string})[]>(`
+    SELECT d.endpoint,d.subscription,c.player FROM push_devices d
+    JOIN push_calls c ON c.endpoint=d.endpoint AND c.match_id=''
+    JOIN users u ON u.id=c.permission AND u.playerId=c.player AND u.status='APPROVED'
+    WHERE c.player IN (SELECT value FROM json_each(?))`,JSON.stringify(players));
+}
+
 export async function notify(alert: Alert, call?: {match:string;player:string}) {
   const db=await getDatabase();
   const rows=call ? await db.all<{endpoint:string; subscription:string}[]>(`
@@ -38,14 +49,19 @@ export async function notify(alert: Alert, call?: {match:string;player:string}) 
       OR (c.match_id='' AND EXISTS(SELECT 1 FROM users WHERE id=c.permission AND playerId=c.player AND status='APPROVED'))
     )`,call.player,call.match) :
     await db.all<{endpoint:string; subscription:string}[]>("SELECT endpoint,subscription FROM push_devices WHERE news=1");
+  return sendAlerts(alert,rows,call?14400:86400);
+}
+
+export async function sendAlerts(alert:Alert,rows:Device[],TTL:number) {
   if (!rows.length) return;
+  const db=await getDatabase();
   const vapidDetails={subject:"https://aldapangora.es",...await keys()};
   for (let i=0;i<rows.length;i+=10) {
     await Promise.all(rows.slice(i,i+10).map(async row=>{
       try {
         const subscription=JSON.parse(row.subscription);
         if (!validSubscription(subscription)) return;
-        await webpush.sendNotification(subscription,JSON.stringify(alert),{vapidDetails,timeout:7000,TTL:call?14400:86400});
+        await webpush.sendNotification(subscription,JSON.stringify(alert),{vapidDetails,timeout:7000,TTL});
       } catch(error) {
         const status=(error as {statusCode?:number}).statusCode;
         if(status===404 || status===410) {
