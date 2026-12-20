@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
+import { notifyBoard,validSubscription } from "@/lib/push";
 import { getDatabase } from "@/lib/db";
 import { hashPassword } from "@/lib/auth";
 import { boardAdminForEmail } from "@/lib/team";
@@ -19,11 +20,15 @@ export async function POST(request: NextRequest) {
   if (!player) return fail("Elige tu nombre en la plantilla.");
   const board = boardAdminForEmail(email);
   if(board && board.playerId!==player.id) return fail("El correo y la ficha no coinciden. Consulta con la junta.");
-  const result=await db.run(`INSERT OR IGNORE INTO users (id,email,passwordHash,name,playerId,role,status,created_at,updated_at)
-    SELECT ?,?,?,?,?,?,'PENDING',datetime('now'),datetime('now')
+  const id=crypto.randomUUID();
+  const sub=body?.subscription;
+  const push=validSubscription(sub)?JSON.stringify({endpoint:sub.endpoint,keys:{auth:sub.keys.auth,p256dh:sub.keys.p256dh}}):null;
+  const result=await db.run(`INSERT OR IGNORE INTO users (id,email,passwordHash,name,playerId,role,status,created_at,updated_at,approval_push)
+    SELECT ?,?,?,?,?,?,'PENDING',datetime('now'),datetime('now'),?
     WHERE NOT EXISTS (SELECT 1 FROM users WHERE playerId=? AND status='APPROVED')`,
-    crypto.randomUUID(),email,hashPassword(password),player.name,player.id,board?"ADMIN":"USER",player.id);
+    id,email,hashPassword(password),player.name,player.id,board?"ADMIN":"USER",push,player.id);
   if(!result.changes)return fail("Ya existe una cuenta o solicitud. Prueba a iniciar sesión o consulta con la junta.");
-  return NextResponse.json({ok:true});
+  after(()=>notifyBoard(id,player.name));
+  return NextResponse.json({ok:true,alert:!!push});
 }
 

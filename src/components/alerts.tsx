@@ -12,6 +12,16 @@ async function post(subscription: PushSubscription, action:string, options = {})
   return response.json();
 }
 
+export async function subscribeDevice(){
+  await navigator.serviceWorker.register("/club-sw.js");
+  const reg=await navigator.serviceWorker.ready;
+  const existing=await reg.pushManager.getSubscription();
+  if(existing)return existing;
+  const {publicKey}=await (await fetch("/api/push")).json();
+  const key=Uint8Array.from(atob(publicKey.replace(/-/g,"+").replace(/_/g,"/")+"="),c=>c.charCodeAt(0));
+  return reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
+}
+
 export function Alerts({inline=false}:{inline?:boolean}) {
   const {session}=useAuth();
   const [news,setNews]=useState(true);
@@ -51,17 +61,12 @@ export function Alerts({inline=false}:{inline?:boolean}) {
       if (!stop && !news && !calls) throw Error("Selecciona al menos un aviso.");
       if (!stop && calls && !token && !session?.playerId && !linked) throw Error("Pega tu enlace privado para recibir avisos de ese partido.");
       if(!stop && await Notification.requestPermission()!=="granted") throw Error("Permite las notificaciones de Aldapan en los ajustes del móvil.");
-      const reg=await navigator.serviceWorker.ready;
-      let sub=await reg.pushManager.getSubscription();
       if(stop) {
+        const sub=await (await navigator.serviceWorker.ready).pushManager.getSubscription();
         if(sub) {await post(sub,"stop");await sub.unsubscribe();}
         setSaved({news:false,personal:false});setActive(false);setLinked(false);setCalls(false);setNews(true);setMessage("Avisos desactivados en este dispositivo.");return;
       }
-      if(!sub) {
-        const {publicKey}=await (await fetch("/api/push")).json();
-        const key=Uint8Array.from(atob(publicKey.replace(/-/g,"+").replace(/_/g,"/")+"="),c=>c.charCodeAt(0));
-        sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
-      }
+      const sub=await subscribeDevice();
       setSaved(await post(sub,"save",{news,calls,token,match}));
       setActive(true);setLinked(calls);setLink("");setMessage("Avisos guardados en este dispositivo.");
     } catch(error) {
@@ -89,7 +94,7 @@ export function Alerts({inline=false}:{inline?:boolean}) {
         [saved.news && "Noticias",saved.personal && "Convocatorias y MVP", linked && !saved.personal && "Convocatorias por enlace u otra cuenta"].filter(Boolean).join(" · ")+" ✓":
         "Elige los avisos y acepta el permiso del móvil."}</p> : <strong>Notificaciones en este móvil</strong>}
       <label><input type="checkbox" checked={news} onChange={e=>setNews(e.target.checked)}/> Noticias del club</label>
-      <label><input type="checkbox" checked={calls} onChange={e=>setCalls(e.target.checked)}/> Convocatorias y MVP</label>
+      <label><input type="checkbox" checked={calls} onChange={e=>setCalls(e.target.checked)}/> {session?.role==="ADMIN"?"Convocatorias, MVP y solicitudes de alta":"Convocatorias y MVP"}</label>
       {calls && <p>Para recibir avisos de MVP, guarda los cambios con tu cuenta de jugador. Solo te avisaremos si has jugado.</p>}
       {calls && (!session?.playerId || linked) && <>
         <p>{session?.playerId ? "Tu cuenta cubre tus convocatorias." : "Cada enlace solo cubre su partido. Pégalo antes de que te convoquen."}</p>

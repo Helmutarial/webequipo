@@ -31,6 +31,29 @@ export async function testDevice(subscription:webpush.PushSubscription) {
 }
 type Device = {endpoint:string; subscription:string};
 
+export async function notifyBoard(id:string,name:string) {
+  const db=await getDatabase();
+  const devices=await db.all<Device[]>(`
+    SELECT d.endpoint,d.subscription FROM push_devices d
+    JOIN push_calls c ON c.endpoint=d.endpoint AND c.match_id=''
+    JOIN users u ON u.id=c.permission AND u.playerId=c.player
+    WHERE u.role='ADMIN' AND u.status='APPROVED'`);
+  return sendAlerts({
+    title:"Nueva solicitud de registro",
+    body:"Solicitud para la ficha de "+name+". Toca para revisarla.",
+    path:"/admin?usuarios="+encodeURIComponent(id),tag:"registro-"+id
+  },devices,86400);
+}
+
+export async function notifyApproval(subscription:string) {
+  const {endpoint}=JSON.parse(subscription);
+  return sendAlerts({
+    title:"¡Bienvenido al Aldapan Gora!",
+    body:"Tu cuenta ya está aprobada. Entra y activa los avisos del equipo.",
+    path:"/iniciar-sesion?instalar",tag:"cuenta-aprobada"
+  },[{endpoint,subscription}],86400);
+}
+
 export async function mvpDevices(players:string[]) {
   const db=await getDatabase();
   return db.all<(Device & {player:string})[]>(`

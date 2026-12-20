@@ -4,7 +4,15 @@ import { useEffect, useState } from "react";
 import { useUsers } from "@/components/users-context";
 export default function UsersAdminEditor() {
   const { users, refreshUsers } = useUsers();
-  useEffect(() => { void refreshUsers(); }, []);
+  const [focus,setFocus]=useState("");
+  useEffect(() => {
+    setFocus(new URLSearchParams(window.location.search).get("usuarios")||"");
+    const check=()=>{if(!document.hidden)void refreshUsers().catch(()=>setMessage("No se pudieron cargar las solicitudes."))};
+    check();
+    const timer=setInterval(check,60000);
+    document.addEventListener("visibilitychange",check);
+    return ()=>{clearInterval(timer);document.removeEventListener("visibilitychange",check)};
+  }, []);
 
   const [message,setMessage]=useState("");
   const [busy,setBusy]=useState(false);
@@ -25,7 +33,7 @@ export default function UsersAdminEditor() {
     <p className="muted">Confirma el correo con cada jugador antes de aprobar su ficha. Solo la junta puede editar el club.</p>
     <p role="status">{message}</p>
     <div className="users-admin-list">
-      {users.map((user) => <article className={`user-request ${user.status.toLowerCase()}`} key={user.id}>
+      {[...users].sort((a,b)=>Number(b.id===focus&&b.status==="PENDING")-Number(a.id===focus&&a.status==="PENDING")).map((user) => <article className={`user-request ${user.status.toLowerCase()} ${user.id===focus&&user.status==="PENDING"?"focused":""}`} key={user.id}>
         <div>
           <span>{user.role==="ADMIN"?"JUNTA · ADMINISTRADOR":"JUGADOR"}</span>
           <h3>{user.name}</h3>

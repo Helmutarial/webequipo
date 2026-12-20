@@ -31,6 +31,7 @@ export async function POST(request:Request) {
     }
   }
   if(action==="stop") {
+    await db.run("UPDATE users SET approval_push=NULL WHERE json_extract(approval_push,'$.endpoint')=? AND json_extract(approval_push,'$.keys.auth')=?",endpoint,subscription.keys.auth);
     await db.run("DELETE FROM push_calls WHERE endpoint=?",endpoint);
     await db.run("DELETE FROM push_devices WHERE endpoint=?",endpoint);
     return Response.json({ok:true});

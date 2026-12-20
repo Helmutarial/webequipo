@@ -1044,6 +1044,8 @@ async function initializeDatabase() {
     );
   `);
   const matchFields = await database.all<{name:string}[]>("PRAGMA table_info(matches)");
+  const userFields = await database.all<{name:string}[]>("PRAGMA table_info(users)");
+  if (!userFields.some(field=>field.name==="approval_push")) await database.exec("ALTER TABLE users ADD COLUMN approval_push TEXT");
   if (!matchFields.some(field=>field.name==="lineup")) await database.exec("ALTER TABLE matches ADD COLUMN lineup TEXT");
   await database.exec(`
     CREATE TABLE IF NOT EXISTS mvp_polls (game TEXT PRIMARY KEY, closed INTEGER NOT NULL DEFAULT 0);

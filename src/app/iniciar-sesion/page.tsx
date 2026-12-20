@@ -15,6 +15,7 @@ export default function LoginPage() {
   useEffect(()=>{
     if(!session)return;
     const query=new URLSearchParams(window.location.search);
+    if(query.has("usuarios") && session.role==="ADMIN"){router.replace("/admin?usuarios");return;}
     const game=query.get("mvp");
     router.replace(game ? "/partidos/"+encodeURIComponent(game)+"?vista=mvp" : query.has("instalar")?"/instalar":"/equipo");
   },[session,router]);

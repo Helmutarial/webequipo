@@ -8,6 +8,7 @@ import { useTeam } from "@/components/team-context";
 import { useNews } from "@/components/news-context";
 import MatchAdminEditor from "@/components/match-admin-editor";
 import UsersAdminEditor from "@/components/users-admin-editor";
+import { PendingBadge } from "@/components/users-context";
 import { NewsItem } from "@/lib/news";
 import { Player } from "@/lib/team";
 
@@ -40,6 +41,7 @@ export default function AdminPage() {
   useEffect(() => {
     if (session && !isAdmin) router.replace("/");
     if (isAdmin) {
+      if(new URLSearchParams(window.location.search).has("usuarios"))setSection("users");
       void refresh(true);
     }
   }, [router, session,isAdmin]);
@@ -60,7 +62,7 @@ export default function AdminPage() {
     }).catch(() => setProfileStatus("No se ha podido cargar la ficha interna."));
   }, [selected?.id, isAdmin]);
 
-  if (!isAdmin || !session) return <main className="shell"><a className="text-link" href="/iniciar-sesion">Iniciar sesión · Junta</a></main>;
+  if (!isAdmin || !session) return <main className="shell"><a className="text-link" href="/iniciar-sesion?usuarios">Iniciar sesión · Junta</a></main>;
 
   const save = async () => {
     if (isAdmin && selected) {
@@ -150,7 +152,7 @@ export default function AdminPage() {
     {isAdmin && <div className="admin-tabs">
       <button className={section === "players" ? "active" : ""} onClick={() => setSection("players")}>Jugadores</button>
       <button className={section === "matches" ? "active" : ""} onClick={() => setSection("matches")}>Partidos</button>
-      <button className={section === "users" ? "active" : ""} onClick={() => setSection("users")}>Usuarios</button>
+      <button className={section === "users" ? "active" : ""} onClick={() => setSection("users")}>Usuarios <PendingBadge/></button>
       <button className={section === "news" ? "active" : ""} onClick={() => setSection("news")}>Noticias</button>
     </div>}
 

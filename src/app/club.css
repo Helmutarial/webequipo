@@ -98,6 +98,21 @@ button.install-app { display:flex; gap:6px; align-items:center; }
 .alert-settings button { font-size:13px; font-weight:700; color:var(--gold-light); min-height:44px; width:50%; cursor:pointer; }
 .alert-settings button:first-of-type { background:var(--gold-light); color:var(--black); width:100%; margin-top:10px; border-radius:4px; }
 .alert-settings button:disabled { opacity:.55; }
+.auth-card label.approval-option { flex-direction:row;align-items:center;cursor:pointer;min-height:44px }
+.auth-page .auth-card .approval-option input { width:20px;height:20px;flex:none;accent-color:var(--gold-light) }
+.pending-count { display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;background:#ae3236;color:white;font-size:12px;border-radius:20px;margin-left:4px;vertical-align:middle }
+.user-request.focused { border-color:var(--gold-light) }
+.users-admin-card .user-request p { overflow-wrap:anywhere; color:#cccdd2; font-size:14px }
+.users-admin-card .user-request-actions button { min-height:44px; font-size:14px }
+@media(max-width:600px){
+  .shell .admin-tabs { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:0; margin:12px 0 }
+  .shell .admin-tabs button { padding:8px 0; min-height:48px; font-size:13px }
+  .shell .admin-tabs .pending-count { display:grid; width:fit-content; margin:2px auto 0 }
+  .shell .users-admin-card { padding:16px; margin-bottom:90px }
+  .shell:has(.users-admin-card) { padding-top:14px }
+  .shell:has(.users-admin-card) .admin-heading { margin:0; padding:0 }
+  .shell:has(.users-admin-card) .admin-heading :is(p,a,h1) { display:none }
+}
 .auth-page .auth-card label,.auth-page .auth-note,.auth-page .auth-card>p {font-size:14px;color:#cccdd2}
 .auth-page .auth-card :is(select,input){background:var(--black);color:white;border:1px solid var(--line);font-size:16px;padding:12px;width:100%;min-width:0}
 .auth-page .auth-note a {color:var(--gold-light);font-weight:bold}

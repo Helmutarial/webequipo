@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
+import { subscribeDevice } from "@/components/alerts";
 import { useTeam } from "@/components/team-context";
 
 export default function SignupPage() {
@@ -10,6 +11,11 @@ export default function SignupPage() {
   const [busy,setBusy]=useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [canNotify,setCanNotify]=useState(false);
+  const [notify,setNotify]=useState(false);
+  useEffect(()=>{
+    setCanNotify("serviceWorker" in navigator && "PushManager" in window && "Notification" in window && Notification.permission!=="denied");
+  },[]);
 
   const update = (field: keyof typeof form, value: string) => setForm((current) => ({ ...current, [field]: value }));
   const submit = async (event: FormEvent) => {
@@ -18,13 +24,19 @@ export default function SignupPage() {
     setMessage("");
     setBusy(true);
     try {
-    const response = await fetch("/api/auth/signup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
+    let subscription;
+    if(notify){
+      try{
+        if(await Notification.requestPermission()==="granted")subscription=await subscribeDevice();
+      }catch{ /* El aviso es opcional. */ }
+    }
+    const response = await fetch("/api/auth/signup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({...form,subscription}) });
     const data = await response.json();
     if (!response.ok) {
       setError(data.error || "No se ha podido crear la solicitud.");
       return;
     }
-    setMessage("Solicitud enviada. Cuando la junta confirme tu ficha, inicia sesión en la app y activa Convocatorias y MVP en Avisos.");
+    setMessage("Solicitud enviada. "+(data.alert?"Te avisaremos aquí cuando se apruebe tu cuenta. ":notify?"No se pudo activar el aviso. ":"")+"Cuando la junta confirme tu ficha, inicia sesión en la app y activa Convocatorias y MVP en Avisos.");
     setForm({ email: "", password: "",playerId:"" });
     }catch{setError("No se pudo enviar. Comprueba tu conexión.");}finally{setBusy(false);}
   };
@@ -42,6 +54,8 @@ export default function SignupPage() {
         </select></label>
         <label>Correo electrónico<input required autoComplete="username" type="email" value={form.email} onChange={(event) => update("email", event.target.value)} placeholder="tu@email.com" /></label>
         <label>Contraseña<input required minLength={8} maxLength={128} autoComplete="new-password" type="password" value={form.password} onChange={(event) => update("password", event.target.value)} placeholder="Mínimo 8 caracteres" /></label>
+        {canNotify?<label className="approval-option"><input type="checkbox" checked={notify} onChange={e=>setNotify(e.target.checked)}/>Avísame cuando aprueben mi cuenta</label>:
+          <small>Para recibir el aviso de aprobación, abre la app instalada y permite las notificaciones. Puedes registrarte sin avisos.</small>}
         {error && <small className="form-error">{error}</small>}
         <button disabled={busy} className="primary-button" type="submit">{busy?"Enviando…":"Solicitar acceso →"}</button>
       </form></>}
