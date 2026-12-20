@@ -590,6 +590,24 @@ async function initializeDatabase() {
     }
     await database.run("INSERT OR REPLACE INTO app_meta (key,value) VALUES ('league_assist_tejar_molina_sergio_20261217_v1','1')");
   }
+  const alacranMatchActa = await database.get<{ value: string }>("SELECT value FROM app_meta WHERE key='league_acta_alacran_20261217_v1'");
+  if (!alacranMatchActa) {
+    await database.run(
+      "INSERT INTO players (id,name,alias,number,position,photo,goals,assists,appearances,minutes,starterAppearances,substituteAppearances,mvpCount,bio,active,updated_at) VALUES ('tristan','Tristan','Tristan',0,'Jugador','',0,0,0,0,0,0,0,'Jugador del Aldapan Gora.',1,datetime('now')) ON CONFLICT(id) DO UPDATE SET name=excluded.name,alias=excluded.alias,number=0,active=1,updated_at=datetime('now')",
+    );
+    const starters = JSON.stringify(["javi", "krepox", "rey", "plaza", "dani", "molinpower", "corisco", "moreno", "martin", "ortiz", "juan-baroffi"]);
+    const substitutes = JSON.stringify(["tristan", "ivan", "pedro", "fj-garcia"]);
+    const events = JSON.stringify([
+      { minute: 25, type: "substitution", player: "tristan", relatedPlayer: "martin" },
+      { minute: 65, type: "substitution", player: "ivan", relatedPlayer: "dani" },
+      { minute: 70, type: "substitution", player: "pedro", relatedPlayer: "molinpower" },
+      { minute: 85, type: "substitution", player: "fj-garcia", relatedPlayer: "juan-baroffi" },
+      { minute: 90, type: "mvp", player: "krepox" },
+    ]);
+    await database.run("UPDATE matches SET status='finished', homeScore=0, awayScore=2, starters=?, substitutes=?, events=?, updated_at=datetime('now') WHERE id='liga-2026-27-alacran'", starters, substitutes, events);
+    await database.run("UPDATE official_matches SET homeScore=0, awayScore=2, status='F' WHERE season='2026/27' AND jornada=8 AND homeTeam='Asociación Alacrán 1997' AND awayTeam='ALDAPAN GORA FC'");
+    await database.run("INSERT OR REPLACE INTO app_meta (key,value) VALUES ('league_acta_alacran_20261217_v1','1')");
+  }
   const alacranFriendlyResult = await database.get<{ value: string }>("SELECT value FROM app_meta WHERE key='friendly_result_alacran_20261011_v2'");
   if (!alacranFriendlyResult) {
     // El Aldapan fue visitante y ganó 2-3.
