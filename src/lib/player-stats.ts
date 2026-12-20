@@ -65,23 +65,10 @@ export function calculatePlayerStats(matches: Match[], players: PlayerReference[
   };
 
   for (const match of matches.filter((item) => item.status === "finished" && (!options.season || item.season === options.season) && (!options.leagueOnly || item.competition.startsWith("Liga")))) {
-    const duration = match.duration || 90;
-    const substitutions = match.events.filter((event) => event.type === "substitution");
-    const enteringMinutes = new Map(substitutions.map((event) => [resolvePlayer(event.player), event.minute]).filter(([playerId]) => Boolean(playerId)) as [string, number][]);
-    const leavingMinutes = new Map(substitutions.map((event) => [resolvePlayer(event.relatedPlayer), event.minute]).filter(([playerId]) => Boolean(playerId)) as [string, number][]);
-
-    for (const reference of match.starters) {
-      const playerId = resolvePlayer(reference); if (!playerId) continue;
-      add(playerId, "appearances");
-      add(playerId, "starterAppearances");
-      add(playerId, "minutes", Math.max(0, leavingMinutes.get(playerId) ?? duration));
-    }
-
-    for (const reference of match.substitutes) {
-      const playerId = resolvePlayer(reference); if (!playerId || !enteringMinutes.has(playerId)) continue;
-      add(playerId, "appearances");
-      add(playerId, "substituteAppearances");
-      add(playerId, "minutes", Math.max(0, duration - (enteringMinutes.get(playerId) ?? duration)));
+    for (const row of matchMinutes(match, resolvePlayer)) {
+      add(row.playerId, "appearances");
+      add(row.playerId, row.role === "Titular" ? "starterAppearances" : "substituteAppearances");
+      add(row.playerId, "minutes", row.minutes);
     }
 
     for (const event of match.events) {
@@ -100,11 +87,21 @@ export function calculatePlayerStats(matches: Match[], players: PlayerReference[
 }
 
 export function calculateMatchMinutes(match: Match, players: PlayerReference[]) {
-  const resolvePlayer = createPlayerResolver(players);
+  return matchMinutes(match, createPlayerResolver(players));
+}
+
+function matchMinutes(match: Match, resolvePlayer: ReturnType<typeof createPlayerResolver>) {
   const duration = match.duration || 90;
   const substitutions = match.events.filter((event) => event.type === "substitution");
   const enteringMinutes = new Map(substitutions.map((event) => [resolvePlayer(event.player), event.minute]).filter(([playerId]) => Boolean(playerId)) as [string, number][]);
-  const leavingMinutes = new Map(substitutions.map((event) => [resolvePlayer(event.relatedPlayer), event.minute]).filter(([playerId]) => Boolean(playerId)) as [string, number][]);
+  const leavingMinutes = new Map<string, number>();
+  const redCards = new Map<string, number>();
+  for (const event of match.events) {
+    if (event.type !== "red" && event.type !== "substitution") continue;
+    const playerId = resolvePlayer(event.type === "red" ? event.player : event.relatedPlayer);
+    if (playerId && event.type === "red") redCards.set(playerId, event.minute);
+    if (playerId) leavingMinutes.set(playerId, Math.max(0, Math.min(event.minute, leavingMinutes.get(playerId) ?? duration)));
+  }
   const rows = new Map<string, { playerId: string; role: "Titular" | "Suplente"; inMinute: number; outMinute: number; minutes: number }>();
 
   for (const reference of match.starters) {
@@ -116,8 +113,11 @@ export function calculateMatchMinutes(match: Match, players: PlayerReference[]) 
   for (const reference of match.substitutes) {
     const playerId = resolvePlayer(reference); if (!playerId || !enteringMinutes.has(playerId)) continue;
     const inMinute = enteringMinutes.get(playerId) ?? duration;
-    rows.set(playerId, { playerId, role: "Suplente", inMinute, outMinute: duration, minutes: Math.max(0, duration - inMinute) });
+    const outMinute = leavingMinutes.get(playerId) ?? duration;
+    rows.set(playerId, { playerId, role: "Suplente", inMinute, outMinute, minutes: Math.max(0, outMinute - inMinute) });
   }
 
-  return [...rows.values()].sort((a, b) => (a.role === "Titular" ? 0 : 1) - (b.role === "Titular" ? 0 : 1) || b.minutes - a.minutes);
+  return [...rows.values()]
+    .map(row => ({ ...row, dismissed: redCards.get(row.playerId) === row.outMinute }))
+    .sort((a, b) => (a.role === "Titular" ? 0 : 1) - (b.role === "Titular" ? 0 : 1) || b.minutes - a.minutes);
 }

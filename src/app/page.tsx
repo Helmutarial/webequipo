@@ -18,9 +18,34 @@ export default function Home() {
   const { matches, loading } = useMatches();
   const nextMatch = [...matches].filter((match) => match.season === "2026/27" && match.competition.startsWith("Liga") && match.status === "upcoming" && new Date(match.date).getTime() >= Date.now()).sort((a, b) => a.date.localeCompare(b.date))[0];
 
-  return <main>
-    <section id="inicio" className="hero shell"><div className="hero-copy"><p className="eyebrow"><span className="live-dot" /> Temporada 2026/27 · Liga</p><h1>Esto no es solo<br /><em>fútbol.</em></h1><p className="hero-text">Un equipo. Una ciudad. Una temporada para vivir cada partido.</p><Link href="/jornadas" className="primary-button">Ver jornadas <span>→</span></Link></div><div className="hero-match"><div className="match-top"><span>PRÓXIMO PARTIDO</span><strong>{nextMatch?.competition || "TEMPORADA 2026/27"}</strong></div>{loading ? <p className="muted">Cargando jornadas…</p> : nextMatch ? <><div className="match-date">{matchDate(nextMatch.date)} <b>{matchTime(nextMatch.date)}</b></div><div className="versus"><div className={nextMatch.isHome !== false ? "" : "opponent"}>{nextMatch.isHome !== false ? <Crest /> : <OpponentCrest team={nextMatch.opponent} short={nextMatch.opponentShort} />}<span>{nextMatch.isHome !== false ? "Aldapan\nGora" : nextMatch.opponent}</span></div><p>VS</p><div className={nextMatch.isHome !== false ? "opponent" : ""}>{nextMatch.isHome !== false ? <OpponentCrest team={nextMatch.opponent} short={nextMatch.opponentShort} /> : <Crest />}<span>{nextMatch.isHome !== false ? nextMatch.opponent : "Aldapan\nGora"}</span></div></div><div className="match-place">◉ {nextMatch.venue}</div></> : <div className="empty-next-match">Jornadas pendientes de próximos encuentros.</div>}</div></section>
-    <section id="partidos" className="result-strip"><div className="shell result-inner"><div><span className="section-label">TEMPORADA 2026/27</span><p className="result-title">Las jornadas ya están listas</p></div><div className="score"><strong>12</strong><span>PARTIDOS</span></div><div className="result-meta"><span>1 JORNADA DE DESCANSO</span><small>18 OCT 2026 · 07 FEB 2027</small></div><Link className="text-link" href="/jornadas">Ver jornadas →</Link></div></section>
+  const latest = matches.filter(match => match.season === "2026/27" && match.competition.startsWith("Liga") && match.status === "finished").sort((a,b) => b.date.localeCompare(a.date))[0];
+
+  return <main className="club-home">
+    <section id="inicio" className="shell">
+      <header className="club-heading">
+        <div><span className="section-label">Liga · Temporada 2026/27</span><h1>Aldapan Gora</h1></div>
+        <nav aria-label="Accesos rápidos"><Link href="/jornadas">Jornadas</Link><Link href="/clasificacion">Clasificación</Link><Link href="/equipo">Plantilla</Link></nav>
+      </header>
+      <div id="partidos" className="club-fixtures">
+        {[{ title: "Último resultado", match: latest }, { title: "Próximo partido", match: nextMatch }].map(({ title, match }) => {
+          const home = match?.isHome !== false;
+          const finished = match?.status === "finished";
+          return <article key={title}>
+            <header><h2>{title}</h2>{match && <time dateTime={match.date}>{matchDate(match.date)}</time>}</header>
+            {match ? <>
+              <div className="club-score">
+                {(home ? [true, false] : [false, true]).map((club, index) => <div key={index} className={index ? "away-team" : "home-team"}>
+                  {club ? <Crest small /> : <OpponentCrest team={match.opponent} short={match.opponentShort} />}
+                  <strong>{club ? "Aldapan Gora" : match.opponent}</strong>
+                </div>)}
+                <b>{finished ? `${match.homeScore ?? "–"} – ${match.awayScore ?? "–"}` : matchTime(match.date)}</b>
+              </div>
+              <footer><span>{match.venue}</span><Link href={`/partidos/${match.id}`}>Ver ficha →</Link></footer>
+            </> : <p>{loading ? "Cargando partidos…" : finished || title === "Último resultado" ? "Aún no hay resultados." : "Pendiente de programación."}</p>}
+          </article>;
+        })}
+      </div>
+    </section>
     <section id="noticias" className="section shell"><div className="section-heading"><div><span className="section-label">DESDE EL VESTUARIO</span><h2>Últimas noticias</h2></div><Link className="text-link" href="/noticias">Ver todas →</Link></div><NewsPreview /></section>
     <footer className="footer shell"><div className="brand"><Crest small /><span>ALDAPAN<br /><i>GORA</i></span></div><p>Más que un equipo.</p><span>© 2026 Aldapan Gora</span></footer>
   </main>;

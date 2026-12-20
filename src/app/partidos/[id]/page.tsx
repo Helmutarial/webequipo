@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { GiSoccerBall, GiSoccerKick } from "react-icons/gi";
 import { useMatches } from "@/components/matches-context";
@@ -21,6 +21,14 @@ const emptyReport: MatchReport = { overview: "", offensive: "", defensive: "", t
 
 export default function MatchPage() {
   const { id } = useParams<{ id: string }>();
+  const view = useSearchParams().get("vista");
+  const tab = view === "alineacion" ? "Alineación" : view === "cambios" ? "Cambios" : "Resumen";
+  function setTab(label: string) {
+    const url = new URL(window.location.href);
+    if (label === "Resumen") url.searchParams.delete("vista");
+    else url.searchParams.set("vista", normalize(label));
+    window.history.replaceState(null, "", url);
+  }
   const { matches, loading } = useMatches();
   const { players } = useTeam();
   const { session } = useAuth();
@@ -112,6 +120,8 @@ export default function MatchPage() {
   const substitutionByIncomingPlayer = new Map(substitutions.map((event) => [playerFor(event.player)?.id || event.player, event]));
   const hasLineup = match.starters.length || match.substitutes.length;
   const aldapanFirst = match.isHome !== false;
+  const clubScore = aldapanFirst ? match.homeScore : match.awayScore;
+  const pendingGoals = goals.filter(goal => goal.player !== match.opponent).length < (clubScore ?? 0);
   const eventMarks = new Map<string, { goals: number; assists: number }>();
   for (const event of goals) {
     const scorer = playerFor(event.player)?.id; const assistant = playerFor(event.relatedPlayer)?.id;
@@ -138,7 +148,7 @@ export default function MatchPage() {
   const formation = [...preferredFormation.map((row) => row.map(starterId).filter((playerId): playerId is string => Boolean(playerId))), ...match.starters.filter((playerId) => !placedStarters.includes(playerId)).map((playerId) => [playerId])];
 
   return <main className="content-page shell match-detail">
-    <Link className="text-link" href={match.competition.startsWith("Liga") ? "/jornadas" : "/amistosos"}>Volver a {match.competition.startsWith("Liga") ? "jornadas" : "amistosos"}</Link>
+    <Link className="text-link" href={match.competition.startsWith("Liga") ? { pathname: "/jornadas", query: { temporada: match.season, jornada: match.competition.match(/jornada\s+(\d+)/i)?.[1] } } : "/amistosos"}>Volver a {match.competition.startsWith("Liga") ? "jornadas" : "amistosos"}</Link>
     <header className="match-detail-header">
       <span className="section-label">{match.competition} - {formatDate(match.date)}</span>
       <div className="match-scoreboard">
@@ -147,28 +157,40 @@ export default function MatchPage() {
       <p>{match.venue || "Sin partido"} - {match.status === "finished" ? `Finalizado · ${match.duration || 90}'` : match.status === "bye" ? "Jornada de descanso" : "Próximo partido"}</p>
     </header>
 
-    {hasLineup && match.competition.startsWith("Liga") ? <section className="match-detail-card league-lineup-card">
-      <div className="league-lineup-layout">
+    <nav className="match-view-switch" aria-label="Secciones del partido">
+      {(["Resumen", "Alineación", "Cambios"] as const).map(label =>
+        <button key={label} type="button" aria-pressed={tab === label} onClick={() => setTab(label)}>{label}</button>
+      )}
+    </nav>
+    {tab === "Resumen" && <>
+    <section className="match-detail-card match-summary-card">
+      <div className="detail-card-heading"><h2>Resumen del partido</h2>
+        {match.status === "finished" && <span>{pendingGoals ? "Goleadores pendientes" : goals.length === 1 ? "1 gol" : `${goals.length} goles`}</span>}
+      </div>
+      <div className="scorer-summary">{goals.map((goal, index) => {
+        const ownGoal = normalize(goal.player).includes("golenpropiapuerta");
+        return <div key={`${goal.player}-${index}`}><strong className={ownGoal ? "own-goal-name" : undefined}>{ownGoal ? playerName(goal.player) : <><GoalIcon />{playerName(goal.player)}</>}</strong><span>{ownGoal ? "Autogol" : "Gol"}</span>{goal.relatedPlayer ? <small><AssistIcon />Asistencia: {playerName(goal.relatedPlayer)}</small> : null}</div>;
+      })}</div>
+      {dismissals.length ? <div className="match-discipline"><strong>Expulsiones</strong>{dismissals.map((event, index) => <span key={`${event.player}-${index}`}>{playerName(event.player)} · {event.minute}'{event.detail ? ` · ${event.detail}` : ""}</span>)}</div> : null}
+    </section>
+    {mvp ? <section className="match-detail-card match-mvp-spotlight">
+      <div><span className="section-label">JUGADOR DEL PARTIDO</span><h2>MVP: {playerName(mvp.player)}</h2><p>{mvpPlayer?.alias || "Partido enorme de principio a fin."}</p></div>
+      {mvpPlayer?.photo ? <img src={mvpPlayer.photo} alt={`Foto de ${mvpPlayer.name}`} /> : <div className="mvp-photo-placeholder">{playerName(mvp.player).slice(0, 1)}</div>}
+    </section> : null}
+    </>}
+    {tab === "Alineación" && (hasLineup ? match.competition.startsWith("Liga") ?
+      <section className="match-detail-card league-lineup-card">
         <div className="league-pitch-panel">
           <div className="detail-card-heading"><h2>Alineación</h2><span>{match.starters.length} jugadores</span></div>
           <div className="league-pitch">
             <i className="league-halfway" /><i className="league-circle" /><i className="league-box top" /><i className="league-box bottom" />
             <div className="league-formation">{formation.map((row, rowIndex) => <div className={`league-line league-line-${rowIndex}`} key={rowIndex}>{row.map((playerId) => {
               const player = playerFor(playerId); const marks = eventMarks.get(player?.id || playerId);
-              return <div className="league-player" key={playerId}>{player?.photo ? <img src={player.photo} alt={player.name} /> : <span className="league-player-placeholder">{playerName(playerId).slice(0, 1)}</span>}<span className="league-player-label">{player?.number ? <i>#{player.number}</i> : null}<b>{playerName(playerId)}</b></span>{marks?.goals || marks?.assists ? <span className="league-event-markers">{marks?.goals ? <em className="league-event goal"><GoalIcon />{marks.goals > 1 ? marks.goals : null}</em> : null}{marks?.assists ? <em className="league-event assist"><AssistIcon />{marks.assists > 1 ? marks.assists : null}</em> : null}</span> : null}{substitutionOut.has(player?.id || playerId) ? <small>CAM {substitutionOut.get(player?.id || playerId)}'</small> : null}</div>;
+              return <div className="league-player" key={playerId}>{player && <Link className="pitch-profile" aria-label={`Ver ficha de ${player.name}`} href={`/equipo/${encodeURIComponent(player.id)}?partido=${encodeURIComponent(match.id)}`} />}{player?.photo ? <img src={player.photo} alt={player.name} /> : <span className="league-player-placeholder">{playerName(playerId).slice(0, 1)}</span>}<span className="league-player-label">{player?.number ? <i>#{player.number}</i> : null}<b>{playerName(playerId)}</b></span>{marks?.goals || marks?.assists ? <span className="league-event-markers">{marks?.goals ? <em className="league-event goal"><GoalIcon />{marks.goals > 1 ? marks.goals : null}</em> : null}{marks?.assists ? <em className="league-event assist"><AssistIcon />{marks.assists > 1 ? marks.assists : null}</em> : null}</span> : null}{substitutionOut.has(player?.id || playerId) ? <small>CAM {substitutionOut.get(player?.id || playerId)}'</small> : null}</div>;
             })}</div>)}</div>
           </div>
         </div>
-        <aside className="league-bench-panel">
-          <div className="detail-card-heading"><h2>Cambios</h2><span>{substitutions.length}</span></div>
-          <p className="bench-panel-help">Suplentes utilizados</p>
-          <div className="league-bench-photos">{match.substitutes.map((playerId) => {
-            const player = playerFor(playerId); const incomingKey = player?.id || playerId; const substitution = substitutionByIncomingPlayer.get(incomingKey);
-            return <div className="league-bench-player" key={playerId}>{player?.photo ? <img src={player.photo} alt={player.name} /> : <span>{playerName(playerId).slice(0, 1)}</span>}<div><b>{playerName(playerId)}</b>{substitution ? <small><time>{substitution.minute}'</time><i>entra por</i><strong>{playerName(substitution.relatedPlayer || "")}</strong></small> : <small className="unused-substitute">Sin minutos</small>}</div></div>;
-          })}</div>
-        </aside>
-      </div>
-    </section> : hasLineup ? <section className="match-detail-card lineup-overview-card">
+      </section> : <section className="match-detail-card lineup-overview-card">
       <div className="detail-card-heading">
         <h2>Alineacion titular</h2>
         <span>{match.starters.length} jugadores</span>
@@ -183,31 +205,17 @@ export default function MatchPage() {
           </div>;
         })}
       </div>
-      <h3 className="bench-title">Suplentes usados</h3>
-      <div className="lineup-list bench">
-        {match.substitutes.map((playerId) => {
-          const enteredAt = substitutionIn.get(playerId);
-          return <div className={enteredAt ? "changed-player" : ""} key={playerId}>
-            <b>{enteredAt ? `${enteredAt}'` : "-"}</b>
-            <span>{playerName(playerId)}{enteredAt ? <i className="change-badge in">ENTRA</i> : null}</span>
-            <small>SUP</small>
-          </div>;
-        })}
-      </div>
-    </section> : null}
-
-    <section className="match-detail-card match-summary-card">
-      <div className="detail-card-heading"><h2>Resumen del partido</h2><span>{goals.length} goles</span></div>
-      <div className="scorer-summary">{goals.map((goal, index) => {
-        const ownGoal = normalize(goal.player).includes("golenpropiapuerta");
-        return <div key={`${goal.player}-${index}`}><strong className={ownGoal ? "own-goal-name" : undefined}>{ownGoal ? playerName(goal.player) : <><GoalIcon />{playerName(goal.player)}</>}</strong><span>{ownGoal ? "Autogol" : "Gol"}</span>{goal.relatedPlayer ? <small><AssistIcon />Asistencia: {playerName(goal.relatedPlayer)}</small> : null}</div>;
-      })}</div>
-      {dismissals.length ? <div className="match-discipline"><strong>Expulsiones</strong>{dismissals.map((event, index) => <span key={`${event.player}-${index}`}>{playerName(event.player)} · {event.minute}'{event.detail ? ` · ${event.detail}` : ""}</span>)}</div> : null}
-    </section>
-    {mvp ? <section className="match-detail-card match-mvp-spotlight">
-      <div><span className="section-label">JUGADOR DEL PARTIDO</span><h2>MVP: {playerName(mvp.player)}</h2><p>{mvpPlayer?.alias || "Partido enorme de principio a fin."}</p></div>
-      {mvpPlayer?.photo ? <img src={mvpPlayer.photo} alt={`Foto de ${mvpPlayer.name}`} /> : <div className="mvp-photo-placeholder">{playerName(mvp.player).slice(0, 1)}</div>}
-    </section> : null}
+      </section> : <p className="muted">Alineación pendiente de registrar.</p>)}
+    {tab === "Cambios" && (match.substitutes.length ?
+        <aside className="league-bench-panel">
+          <div className="detail-card-heading"><h2>Cambios</h2><span>{substitutions.length}</span></div>
+          <p className="bench-panel-help">Suplentes utilizados</p>
+          <div className="league-bench-photos">{match.substitutes.map((playerId) => {
+            const player = playerFor(playerId); const incomingKey = player?.id || playerId; const substitution = substitutionByIncomingPlayer.get(incomingKey);
+            return <div className="league-bench-player" key={playerId}>{player?.photo ? <img src={player.photo} alt={player.name} /> : <span>{playerName(playerId).slice(0, 1)}</span>}<div><b>{playerName(playerId)}</b>{substitution ? <small><time>{substitution.minute}'</time><i>entra por</i><strong>{playerName(substitution.relatedPlayer || "")}</strong></small> : <small className="unused-substitute">Sin minutos</small>}</div></div>;
+          })}</div>
+        </aside>
+      : <p className="muted">Sin cambios registrados.</p>)}
     {isAdmin && match.status === "finished" ? <section className="match-detail-card private-match-report">
       <div className="private-player-head"><div><span className="section-label">JUNTA · INFORME PRIVADO</span><h2>Análisis del partido</h2></div><button className="admin-edit-button" type="button" onClick={() => setEditingReport((value) => !value)}>{editingReport ? "Cancelar" : "Editar informe"}</button></div>
       {editingReport ? <div className="private-report-editor">{([

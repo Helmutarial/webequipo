@@ -5,7 +5,7 @@ import { open, Database } from "sqlite";
 import * as XLSX from "xlsx";
 import { initialPlayers } from "@/lib/team";
 import { initialNews } from "@/lib/news";
-import { initialMatches, season2026Matches } from "@/lib/matches";
+import { initialMatches, season2026Matches, type MatchEvent } from "@/lib/matches";
 import { jdmMatches2025 } from "@/lib/jdm-2025-26";
 import { privatePlayerProfileSeeds } from "@/lib/private-player-profiles";
 import { getDataDirectory } from "@/lib/data-directory";
@@ -607,6 +607,22 @@ async function initializeDatabase() {
     await database.run("UPDATE matches SET status='finished', homeScore=0, awayScore=2, starters=?, substitutes=?, events=?, updated_at=datetime('now') WHERE id='liga-2026-27-alacran'", starters, substitutes, events);
     await database.run("UPDATE official_matches SET homeScore=0, awayScore=2, status='F' WHERE season='2026/27' AND jornada=8 AND homeTeam='Asociación Alacrán 1997' AND awayTeam='ALDAPAN GORA FC'");
     await database.run("INSERT OR REPLACE INTO app_meta (key,value) VALUES ('league_acta_alacran_20261217_v1','1')");
+  }
+  const alacranGoalsKey = "league_alacran_goals_2026_27_v1";
+  if (!await database.get("SELECT 1 FROM app_meta WHERE key=?", alacranGoalsKey)) {
+    const matchId = "liga-2026-27-alacran";
+    const acta = await database.get<{ events: string }>("SELECT events FROM matches WHERE id=?", matchId);
+    if (acta) {
+      const events: MatchEvent[] = JSON.parse(acta.events);
+      const goals: MatchEvent[] = ["molinpower", "krepox"].map(player =>
+        events.find(event => event.type === "goal" && event.player === player) ??
+        { minute: 0, type: "goal", player, detail: "Aldapan Gora · minuto sin registrar" }
+      );
+      goals[0].relatedPlayer = "krepox";
+      const updated = [...goals, ...events.filter(event => !goals.includes(event))];
+      await database.run("UPDATE matches SET events=?, updated_at=datetime('now') WHERE id=?", JSON.stringify(updated), matchId);
+      await database.run("INSERT OR IGNORE INTO app_meta (key,value) VALUES (?, '1')", alacranGoalsKey);
+    }
   }
   const alacranFriendlyResult = await database.get<{ value: string }>("SELECT value FROM app_meta WHERE key='friendly_result_alacran_20261011_v2'");
   if (!alacranFriendlyResult) {
