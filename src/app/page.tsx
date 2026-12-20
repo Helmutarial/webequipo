@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { InstallApp } from "@/components/club-nav";
+import { Alerts } from "@/components/alerts";
 import NewsPreview from "@/components/news-preview";
 import { useMatches } from "@/components/matches-context";
 import { getTeamCrest } from "@/lib/team-crests";
@@ -11,7 +12,7 @@ import { useTeam } from "@/components/team-context";
 import { createPlayerResolver } from "@/lib/player-stats";
 import { standingsWithRegisteredResults } from "@/lib/registered-standings";
 
-function Crest({ small = false }: { small?: boolean }) { return <Image src="/club-crest.png" alt="Escudo Aldapan Gora" width={small ? 42 : 88} height={small ? 42 : 88} className={small ? "crest small" : "crest"} priority />; }
+function Crest({ small = false }: { small?: boolean }) { return <Image src="/aldapan-256.png" alt="Escudo Aldapan Gora" width={small ? 42 : 88} height={small ? 42 : 88} className={small ? "crest small" : "crest"} priority />; }
 function OpponentCrest({ team, short }: { team: string; short: string }) {
   const crest = getTeamCrest(team);
   return crest ? <img className="crest opponent-crest" src={crest} alt={`Escudo de ${team}`} /> : <div className="opponent-mark">{short}</div>;
@@ -38,6 +39,7 @@ export default function Home() {
     <section id="inicio" className="shell">
       <header className="club-heading">
         <div><span className="section-label">Liga · Temporada 2026/27</span><h1>Aldapan Gora</h1></div>
+        <Alerts />
         <nav aria-label="Accesos rápidos"><Link href="/jornadas">Jornadas</Link><Link href="/clasificacion">Clasificación</Link><Link href="/equipo">Plantilla</Link></nav>
       </header>
       <div id="partidos" className="club-fixtures">

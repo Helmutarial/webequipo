@@ -1018,6 +1018,13 @@ async function initializeDatabase() {
     await database.run("INSERT OR REPLACE INTO app_meta (key,value) VALUES ('player_photo_martin_20261216_v1','1')");
   }
   await database.exec(`
+    CREATE TABLE IF NOT EXISTS push_devices (
+      endpoint TEXT PRIMARY KEY, subscription TEXT NOT NULL, news INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE TABLE IF NOT EXISTS push_calls (
+      endpoint TEXT NOT NULL, match_id TEXT NOT NULL, player TEXT NOT NULL, permission TEXT NOT NULL,
+      PRIMARY KEY(endpoint,match_id)
+    );
     CREATE TABLE IF NOT EXISTS match_responses (
       match_id TEXT NOT NULL REFERENCES matches(id) ON DELETE CASCADE,
       player_id TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,

@@ -85,3 +85,22 @@ button.install-app { display:flex; gap:6px; align-items:center; }
   .league-tools .club-box { margin-inline:-6px; }
   .sim-row span { overflow-wrap:anywhere; }
 }
+.club-heading { position:relative; }
+.alert-settings { margin-left:auto; }
+.alert-settings summary { display:flex; align-items:center; gap:5px; cursor:pointer; padding:10px 6px; min-height:44px; color:var(--gold-light); font-size:14px; font-weight:700; }
+.alert-settings summary::-webkit-details-marker { display:none; }
+.alert-settings>div { position:absolute; z-index:12; right:0; width:min(360px,100%); background:var(--surface); padding:16px; border:1px solid #494339; border-radius:8px; box-shadow:0 12px 30px #0009; }
+.alert-settings label { display:flex; align-items:center; gap:10px; min-height:44px; font-size:15px; }
+.alert-settings input[type=checkbox] { width:20px; height:20px; accent-color:var(--gold-light); }
+.alert-settings input[type=password] { width:100%; min-height:44px; border:1px solid var(--line); background:var(--black); color:var(--cream); padding:8px; font-size:16px; }
+.alert-settings p { color:#cccdd2; font-size:13px; margin:6px 0; line-height:1.5; }
+.alert-settings p:empty { display:none; }
+.alert-settings button { font-size:13px; font-weight:700; color:var(--gold-light); min-height:44px; width:50%; cursor:pointer; }
+.alert-settings button:first-of-type { background:var(--gold-light); color:var(--black); width:100%; margin-top:10px; border-radius:4px; }
+.alert-settings button:disabled { opacity:.55; }
+@media(max-width:440px) {
+  .club-heading h1 { font-size:28px; }
+  .club-heading .section-label { letter-spacing:1px; }
+  .club-heading nav { width:100%; }
+  .club-heading nav a { flex:1; justify-content:center; padding:0 3px; }
+}

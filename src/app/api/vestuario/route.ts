@@ -1,4 +1,6 @@
 import { getRequestSession } from "@/lib/auth";
+import { after } from "next/server";
+import { notify } from "@/lib/push";
 import { getDatabase } from "@/lib/db";
 import { createHash, randomBytes } from "node:crypto";
 
@@ -74,9 +76,13 @@ export async function POST(request: Request) {
     } else if (admin && action === "revoke") {
       await db.run("DELETE FROM response_links WHERE match_id=? AND player_id=?",match,player);
     } else if (action === "call" && admin && typeof value === "boolean") {
-      await db.run(`INSERT INTO match_responses(match_id,player_id,called) VALUES(?,?,?)
+      const changed = await db.run(`INSERT INTO match_responses(match_id,player_id,called) VALUES(?,?,?)
         ON CONFLICT(match_id,player_id) DO UPDATE SET called=excluded.called, confirmation='Pendiente'
         WHERE called<>excluded.called`,match,player,Number(value));
+      if (changed.changes && value) after(()=>notify({
+        title:"Convocatoria · Aldapan Gora",body:"Estás convocado. Confirma tu asistencia desde Vestuario o tu enlace privado.",
+        tag:"call-"+match,path:"/partidos/"+encodeURIComponent(match)
+      },{match,player}));
     } else if (action === "availability" && ["Disponible","Duda","Baja","Pendiente"].includes(value)) {
       await db.run(`INSERT INTO match_responses(match_id,player_id,availability) VALUES(?,?,?)
         ON CONFLICT(match_id,player_id) DO UPDATE SET availability=excluded.availability,
