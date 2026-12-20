@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { TradingCard } from "./club-posters";
 import { useState } from "react";
 import type { Player } from "@/lib/team";
 import type { Match } from "@/lib/matches";
@@ -17,9 +18,9 @@ function rates(stats: Totals) {
   return { Goles: rate(stats.goals), Asistencias: rate(stats.assists), "Goles + asist.": rate(stats.goals + stats.assists) };
 }
 
-type Props = { player: Player; players: Player[]; matches: Match[] };
+type Props = { player: Player; players: Player[]; matches: Match[]; competition:string };
 
-export function PlayerPerformance({ player, players, matches }: Props) {
+export function PlayerPerformance({ player, players, matches, competition }: Props) {
   const [tab, setTab] = useState<typeof tabs[number]>("Resumen");
   const [otherId, setOtherId] = useState("");
   const [expanded, setExpanded] = useState(false);
@@ -54,6 +55,7 @@ export function PlayerPerformance({ player, players, matches }: Props) {
       <div className="stat-grid rates">{Object.entries(averages).map(([label, value]) =>
         <div key={label}><b>{value}</b>{label}</div>)}</div>
       {!stats.minutes && <p>Sin minutos registrados para calcular las medias.</p>}
+      <TradingCard player={player} stats={stats} season={games[0].season} competition={competition}/>
     </> : tab === "Evolución" ? <Evolution player={player} players={players} matches={games} /> : <>
       <label className="peer-picker">Comparar a {player.name} con
         <select value={otherId} onChange={e => setOtherId(e.target.value)}>
@@ -75,7 +77,7 @@ export function PlayerPerformance({ player, players, matches }: Props) {
   </section>;
 }
 
-function Evolution({ player, players, matches }: Props) {
+function Evolution({ player, players, matches }: Omit<Props,"competition">) {
   const rounds = matches.map(match => ({
     match, stats: calculatePlayerStats([match], players).get(player.id)!,
     label: match.competition.match(/jornada\s+0*(\d+)/i)?.[1],

@@ -6,6 +6,8 @@ import { useMatches } from "@/components/matches-context";
 import { useTeam } from "@/components/team-context";
 import Link from "next/link";
 import { squadStats } from "@/lib/squad-stats";
+import { Records } from "@/components/records";
+import { SeasonVotes } from "@/components/poll";
 import { getMatchSeason, getSeasons } from "@/lib/season-utils";
 
 const rankingConfig = [
@@ -39,9 +41,11 @@ export default function RankingsPage() {
       <label className="season-selector">Temporada<select value={visibleSeason} onChange={e=>setSelectedSeason(e.target.value)}>
         {seasons.map(season=><option key={season}>{season}</option>)}</select></label></div>
     <SeasonNav />
-    <div className="club-switch">{["Podio","Once ideal","Parejas","Rachas"].map(label=>
+    <div className="club-switch rank-switch">{["Podio","Once ideal","Parejas","Rachas","Votos","Récords"].map(label=>
       <button key={label} aria-pressed={view===label} onClick={()=>setView(label)}>{label}</button>)}</div>
     <section className="club-box">
+      {view==="Récords" && <Records season={visibleSeason}/>}
+      {view==="Votos" && <SeasonVotes season={visibleSeason}/>}
       {view==="Podio" && <>
         <select aria-label="Clasificación individual" value={metric} onChange={e=>setMetric(Number(e.target.value))}>
           {rankingConfig.map((item,i)=><option value={i} key={item.key}>{item.label}</option>)}

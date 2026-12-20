@@ -68,8 +68,8 @@ export default function MatchAdminEditor({ players }: { players: Player[] }) {
     if (!event.player) return current;
     return {
       ...current,
-      homeScore: opponentGoal ? current.homeScore : (current.homeScore ?? 0) + 1,
-      awayScore: opponentGoal ? (current.awayScore ?? 0) + 1 : current.awayScore,
+      homeScore: (current.homeScore ?? 0) + Number(opponentGoal === (current.isHome === false)),
+      awayScore: (current.awayScore ?? 0) + Number(opponentGoal !== (current.isHome === false)),
       events: [...current.events, event],
     };
   });
@@ -94,7 +94,9 @@ export default function MatchAdminEditor({ players }: { players: Player[] }) {
   const persist = async () => {
     if (!selected) return;
     const exists = Boolean(selected.id && matches.some((match) => match.id === selected.id));
-    if (exists) await saveMatch(selected);
+    if (exists) {
+      try { await saveMatch(selected); } catch { setSaved(false); alert("No se pudo guardar el partido.");return; }
+    }
     else await createMatch(selected);
     setSaved(true);
     if (!exists) setSelected(null);
@@ -109,7 +111,7 @@ export default function MatchAdminEditor({ players }: { players: Player[] }) {
     if (!current) return current;
     const homeGoals = current.events.filter((event) => event.type === "goal" && playerIds.has(event.player)).length;
     const awayGoals = current.events.filter((event) => event.type === "goal" && !playerIds.has(event.player)).length;
-    return { ...current, homeScore: homeGoals, awayScore: awayGoals, status: "finished" };
+    return { ...current, homeScore: current.isHome===false ? awayGoals : homeGoals, awayScore: current.isHome===false ? homeGoals : awayGoals, status: "finished" };
   });
 
   return <div className="admin-layout match-admin-layout">
@@ -135,8 +137,8 @@ export default function MatchAdminEditor({ players }: { players: Player[] }) {
         <label>Condición<select value={selected.isHome ? "home" : "away"} onChange={(event) => update("isHome", event.target.value === "home")}><option value="home">Local</option><option value="away">Visitante</option></select></label>
         <label>Estado<select value={selected.status} onChange={(event) => update("status", event.target.value as Match["status"])}><option value="upcoming">Proximo</option><option value="finished">Finalizado</option></select></label>
         <label>Duracion<input type="number" value={selected.duration || 90} onChange={(event) => update("duration", Math.max(1, Number(event.target.value) || 90))} /></label>
-        <label>Goles Aldapan<input type="number" value={selected.homeScore ?? ""} onChange={(event) => update("homeScore", event.target.value === "" ? null : Number(event.target.value))} /></label>
-        <label>Goles rival<input type="number" value={selected.awayScore ?? ""} onChange={(event) => update("awayScore", event.target.value === "" ? null : Number(event.target.value))} /></label>
+        <label>Goles local · {selected.isHome===false ? selected.opponent : "Aldapan"}<input type="number" value={selected.homeScore ?? ""} onChange={(event) => update("homeScore", event.target.value === "" ? null : Number(event.target.value))} /></label>
+        <label>Goles visitante · {selected.isHome===false ? "Aldapan" : selected.opponent}<input type="number" value={selected.awayScore ?? ""} onChange={(event) => update("awayScore", event.target.value === "" ? null : Number(event.target.value))} /></label>
       </div>
 
       <div className="match-live-summary">

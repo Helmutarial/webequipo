@@ -3,7 +3,7 @@ import { getDatabase } from "@/lib/db";
 import { isAdminRequest } from "@/lib/auth";
 import { Match, MatchEvent } from "@/lib/matches";
 
-const parseMatch = (row: Record<string, unknown>) => ({ ...row, isHome: Number(row.isHome ?? 1) === 1, duration: Number(row.duration || 90), starters: JSON.parse(String(row.starters)), substitutes: JSON.parse(String(row.substitutes)), events: JSON.parse(String(row.events)) });
+const parseMatch = (row: Record<string, unknown>) => ({ ...row, lineup: row.lineup ? JSON.parse(String(row.lineup)) : undefined, isHome: Number(row.isHome ?? 1) === 1, duration: Number(row.duration || 90), starters: JSON.parse(String(row.starters)), substitutes: JSON.parse(String(row.substitutes)), events: JSON.parse(String(row.events)) });
 const slug = (text: string) => text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 const cleanEvents = (events: MatchEvent[] = []) => events.map((event) => ({ minute: Number(event.minute) || 0, type: event.type, player: event.player || "", relatedPlayer: event.relatedPlayer || "", detail: event.detail || "" })).filter((event) => event.type && event.player).sort((a, b) => a.minute - b.minute);
 const cleanMatch = (body: Partial<Match>): Match => ({

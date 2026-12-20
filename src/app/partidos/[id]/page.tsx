@@ -1,5 +1,8 @@
 "use client";
 
+import { MatchSheet } from "@/components/match-sheet";
+import { Poll } from "@/components/poll";
+import { Rival } from "@/components/rival";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -148,7 +151,7 @@ export default function MatchPage() {
     ? [["juan-baroffi"], ["ortiz", "moreno", "martin"], ["molinpower", "corisco"], ["krepox", "rey", "plaza", "dani"], ["javi"]]
     : [["juanjo"], ["ortiz", "corisco", "caspilla"], ["izan", "molinpower"], ["dani", "mauro-m", "rey", "dan"], ["javi"]];
   const placedStarters = preferredFormation.flat().map(starterId).filter((playerId): playerId is string => Boolean(playerId));
-  const formation = [...preferredFormation.map((row) => row.map(starterId).filter((playerId): playerId is string => Boolean(playerId))), ...match.starters.filter((playerId) => !placedStarters.includes(playerId)).map((playerId) => [playerId])];
+  const formation = match.lineup?.map(row=>row.filter(Boolean)) ?? [...preferredFormation.map((row) => row.map(starterId).filter((playerId): playerId is string => Boolean(playerId))), ...match.starters.filter((playerId) => !placedStarters.includes(playerId)).map((playerId) => [playerId])];
 
   const league = match.competition.startsWith("Liga");
   const games = matches.filter(game => game.season === match.season && game.status !== "bye" &&
@@ -179,6 +182,8 @@ export default function MatchPage() {
       {match.status === "finished" && <p>{match.venue || "Campo por confirmar"} · Finalizado · {match.duration || 90}'</p>}
     </header>
 
+    {isAdmin && match.status!=="bye" && <MatchSheet key={match.id} game={match} formation={formation} />}
+    {match.status === "upcoming" && league && <Rival match={match} />}
     {match.status === "upcoming" && <FixtureActions key={match.id} match={match} />}
     {session && match.status === "upcoming" && <Link className="squad-link" href={`/vestuario?partido=${encodeURIComponent(match.id)}`}>Disponibilidad y convocatoria →</Link>}
     {match.status === "finished" && <>
@@ -243,6 +248,7 @@ export default function MatchPage() {
         </aside>
       : <p className="muted">Sin cambios registrados.</p>)}
     </>}
+    {match.status==="finished" && tab==="Resumen" && <Poll key={match.id} game={match} admin={isAdmin}/>}
     {isAdmin && match.status === "finished" ? <section className="match-detail-card private-match-report">
       <div className="private-player-head"><div><span className="section-label">JUNTA · INFORME PRIVADO</span><h2>Análisis del partido</h2></div><button className="admin-edit-button" type="button" onClick={() => setEditingReport((value) => !value)}>{editingReport ? "Cancelar" : "Editar informe"}</button></div>
       {editingReport ? <div className="private-report-editor">{([

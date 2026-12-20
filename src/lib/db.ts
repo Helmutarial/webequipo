@@ -1043,5 +1043,12 @@ async function initializeDatabase() {
       kind TEXT NOT NULL, since TEXT NOT NULL, until_date TEXT, note TEXT NOT NULL
     );
   `);
+  const matchFields = await database.all<{name:string}[]>("PRAGMA table_info(matches)");
+  if (!matchFields.some(field=>field.name==="lineup")) await database.exec("ALTER TABLE matches ADD COLUMN lineup TEXT");
+  await database.exec(`
+    CREATE TABLE IF NOT EXISTS mvp_polls (game TEXT PRIMARY KEY, closed INTEGER NOT NULL DEFAULT 0);
+    CREATE TABLE IF NOT EXISTS mvp_votes (game TEXT NOT NULL, voter TEXT NOT NULL, candidate TEXT NOT NULL, PRIMARY KEY(game,voter));
+    CREATE TABLE IF NOT EXISTS mvp_links (game TEXT NOT NULL, voter TEXT NOT NULL, digest TEXT NOT NULL UNIQUE, PRIMARY KEY(game,voter));
+  `);
   return database;
 }

@@ -16,9 +16,10 @@ export function MatchesProvider({ children }: { children: React.ReactNode }) {
   };
   useEffect(() => { void refreshMatches(); }, []);
   const saveMatch = async (match: Match) => {
-    setMatches((current) => sortMatches(current.map((item) => item.id === match.id ? match : item)));
-    await fetch(`/api/matches/${match.id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(match) });
-    await refreshMatches();
+    const response = await fetch(`/api/matches/${encodeURIComponent(match.id)}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(match) });
+    const saved = await response.json();
+    if (!response.ok) throw Error(saved.error || "No se pudo guardar el partido");
+    setMatches(current=>sortMatches(current.map(item=>item.id===match.id?saved:item)));
   };
   const createMatch = async (match: Match) => {
     const response = await fetch("/api/matches", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(match) });

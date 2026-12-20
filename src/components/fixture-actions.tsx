@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { MapLink } from "./club-posters";
 import type { Match } from "@/lib/matches";
 
 export function FixtureActions({ match }: { match: Match }) {
@@ -45,6 +46,7 @@ export function FixtureActions({ match }: { match: Match }) {
   return <section className="fixture-actions" aria-label="Información del partido">
     <span className="section-label">{home ? "Local" : "Visitante"}</span>
     <h2>{venue}</h2>
+    <MapLink venue={match.venue}/>
     <div>
       {calendar && <a href={"https://calendar.google.com/calendar/render?" + calendar} target="_blank" rel="noopener noreferrer">Añadir a Google Calendar ↗</a>}
       <button type="button" onClick={share}>Compartir partido</button>

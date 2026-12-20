@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { useAuth } from "@/components/auth-context";
 import { useTeam } from "@/components/team-context";
 import { useMatches } from "@/components/matches-context";
+import { CallPoster } from "@/components/club-posters";
 
 type Data = {
   admin:boolean; playerId:string;
@@ -47,6 +48,7 @@ function Schedule({token}:{token:string}) {
 
 function Panel({token,match,day,history,setHistory,picker}:{token:string;match:string;day:string;history:boolean;setHistory:(v:boolean)=>void;picker:React.ReactNode}) {
   const {players} = useTeam();
+  const game=useMatches().matches.find(m=>m.id===match);
   const [data,setData] = useState<Data>();
   const [notice,setNotice] = useState("");
   const [busy,setBusy] = useState(false);
@@ -108,6 +110,7 @@ function Panel({token,match,day,history,setHistory,picker}:{token:string;match:s
           <button className="club-action" disabled={busy}>{h.untilDate?"Actualizar fin":"Cerrar baja"}</button></form></article>)}
     </> : <>
       {picker}
+      {data.admin && game && <CallPoster game={game} names={roster.filter(p=>called.some(r=>r.playerId===p.id)).map(p=>p.name)}/>}
       {match && <>
         {data.admin && <p>{data.responses.filter(r=>r.availability==="Disponible").length} disponibles · {called.length} convocados · {called.filter(r=>r.confirmation==="Confirmado").length} confirmados</p>}
         {!data.admin && <p>Indica tu disponibilidad. Cuando te convoquen podrás confirmar si asistes.</p>}

@@ -20,6 +20,7 @@ export type Match = {
   homeScore: number | null;
   awayScore: number | null;
   starters: string[];
+  lineup?: string[][];
   substitutes: string[];
   events: MatchEvent[];
 };
