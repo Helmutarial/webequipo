@@ -9,25 +9,28 @@ export function squadStats(matches: Match[], players: Player[]) {
   const individuals = players.map(player => {
     const stats = totals.get(player.id)!;
     return { player, ...stats, contributions: stats.goals + stats.assists,
-      wins: 0, played: 0, goalsRun: 0, assistsRun: 0, bestGoals: 0, bestAssists: 0,
+      wins: 0, played: 0, goalsWithPoints: 0, assistsWithPoints: 0,
       score: stats.minutes / 90 + stats.goals + stats.assists + 2 * stats.mvpCount };
   });
   const byId = new Map(individuals.map(p => [p.player.id,p]));
   const pairs = new Map<string,{ names: string; minutes: number; games: number }>();
   for (const game of games) {
-    const stats = calculatePlayerStats([game], players);
+    const margin = game.homeScore == null || game.awayScore == null ? null :
+      (game.homeScore - game.awayScore) * (game.isHome === false ? -1 : 1);
+    if (margin !== null && margin >= 0) {
+      for (const [id, stats] of calculatePlayerStats([game], players)) {
+        const row = byId.get(id)!;
+        row.goalsWithPoints += stats.goals;
+        row.assistsWithPoints += stats.assists;
+      }
+    }
     const rows = calculateMatchMinutes(game, players).filter(row => row.minutes > 0);
     for (const [index,row] of rows.entries()) {
       const current = byId.get(row.playerId)!;
-      const item = stats.get(row.playerId)!;
-      if (game.homeScore !== null && game.awayScore !== null) {
+      if (margin !== null) {
         current.played++;
-        if ((game.homeScore - game.awayScore) * (game.isHome === false ? -1 : 1) > 0) current.wins++;
+        if (margin > 0) current.wins++;
       }
-      current.goalsRun = item.goals ? current.goalsRun + 1 : 0;
-      current.assistsRun = item.assists ? current.assistsRun + 1 : 0;
-      current.bestGoals = Math.max(current.bestGoals,current.goalsRun);
-      current.bestAssists = Math.max(current.bestAssists,current.assistsRun);
       for (const partner of rows.slice(index+1)) {
         const overlap = Math.min(row.outMinute,partner.outMinute) - Math.max(row.inMinute,partner.inMinute);
         if (overlap <= 0) continue;

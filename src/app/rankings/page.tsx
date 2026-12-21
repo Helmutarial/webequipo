@@ -9,6 +9,7 @@ import { Records } from "@/components/records";
 import { SeasonVotes } from "@/components/poll";
 import { getMatchSeason, getSeasons } from "@/lib/season-utils";
 
+const minimumGames = 4;
 const rankingConfig = [
   { key: "goals", label: "Máximo goleador", unit: "goles" },
   { key: "assists", label: "Asistencias", unit: "asis." },
@@ -34,7 +35,11 @@ export default function RankingsPage() {
   const goals = Math.max(0,...individuals.map(r=>r.goals));
   const assists = Math.max(0,...individuals.map(r=>r.assists));
   const rank = (value:number) => rows.findIndex(r=>r[key]===value)+1;
-  const participating = individuals.filter(r=>r.played).sort((a,b)=>b.wins/b.played - a.wins/a.played || b.played-a.played);
+  const participating = individuals.filter(r => r.played || r.contributions).sort((a,b) => {
+    const rateA = a.played >= minimumGames ? a.wins / a.played : -1;
+    const rateB = b.played >= minimumGames ? b.wins / b.played : -1;
+    return rateB - rateA || b.played - a.played || b.contributions - a.contributions;
+  });
   return <main className="content-page shell rounds-page rankings">
     <div className="page-intro"><div><span className="section-label">Liga · Aldapan Gora</span><h1>Rankings<span>.</span></h1></div>
       <label className="season-selector">Temporada<select value={visibleSeason} onChange={e=>setSelectedSeason(e.target.value)}>
@@ -78,14 +83,16 @@ export default function RankingsPage() {
         {pairs.length>10 && <button className="club-action" onClick={()=>setMore(!more)}>{more?"Ver menos":"Ver todas las parejas"}</button>}
       </>}
       {view==="Rachas" && <>
-        <h2>Victorias y rachas</h2>
-        <p>Victorias del equipo en partidos con minutos. Las rachas cuentan apariciones consecutivas con gol o asistencia.</p>
-        <div className="run-line"><span>Jugador</span><span>Victorias</span><span>Gol</span><span>Asist.</span></div>
+        <h2>Victorias y aportaciones</h2>
+        <p>El porcentaje de victorias se muestra a partir de {minimumGames} partidos de Liga con minutos.</p>
+        <p>Goles y asistencias en victorias o empates / total de la temporada en Liga.</p>
+        <div className="run-line"><span>Jugador</span><span>Victorias</span><span>Goles</span><span>Asist.</span></div>
         {!participating.length && <p>Sin participaciones registradas.</p>}
         {participating.map(r=><Link className="run-line" href={"/equipo/"+r.player.id} key={r.player.id}>
-          <strong>{r.player.name}</strong><span>{Math.round(100*r.wins/r.played)}% · {r.wins}/{r.played}</span>
-          <span>{r.goalsRun}/{r.bestGoals}</span><span>{r.assistsRun}/{r.bestAssists}</span></Link>)}
-        <p>Gol y asistencia muestran la racha actual / mejor racha.</p>
+          <strong>{r.player.name}</strong>
+          <span>{r.played >= minimumGames ? `${Math.round(100*r.wins/r.played)}% · ${r.wins}/${r.played}` : `${r.played} PJ`}</span>
+          <span>{r.goals ? `${r.goalsWithPoints}/${r.goals}` : "—"}</span>
+          <span>{r.assists ? `${r.assistsWithPoints}/${r.assists}` : "—"}</span></Link>)}
       </>}
     </section>
   </main>;
