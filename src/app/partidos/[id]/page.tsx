@@ -190,7 +190,7 @@ export default function MatchPage() {
     <header className="match-detail-header">
       <span className="section-label">{match.competition} - {formatDate(match.date)}</span>
       <div className="match-scoreboard">
-        {match.status === "bye" ? <b className="bye-score">DESCANSO</b> : <><div><strong>{aldapanFirst ? "Aldapan Gora" : match.opponent}</strong><small>{aldapanFirst ? "ALG" : match.opponentShort}</small></div><b>{match.status === "upcoming" ? match.date.slice(11, 16) || "Por confirmar" : `${match.homeScore ?? "—"} - ${match.awayScore ?? "—"}`}</b><div><small>{aldapanFirst ? match.opponentShort : "ALG"}</small><strong>{aldapanFirst ? match.opponent : "Aldapan Gora"}</strong></div></>}
+        {match.status === "bye" ? <b className="bye-score">DESCANSO</b> : <><div><strong>{aldapanFirst ? "Aldapan Gora" : match.opponent}</strong><small>{aldapanFirst ? "ALG" : match.opponentShort}</small></div><b>{match.status === "upcoming" ? match.date.slice(11, 16) || "Por confirmar" : `${match.homeScore ?? "—"} - ${match.awayScore ?? "—"}`}</b><div><strong>{aldapanFirst ? match.opponent : "Aldapan Gora"}</strong><small>{aldapanFirst ? match.opponentShort : "ALG"}</small></div></>}
       </div>
       {match.status === "finished" && <p>{match.venue || "Campo por confirmar"} · Finalizado · {match.duration || 90}'</p>}
     </header>
@@ -219,7 +219,7 @@ export default function MatchPage() {
       {match.status === "finished" && <MatchExtras match={match} formation={formation} playerName={playerName} portrait={mvpPlayer?.photo} />}
     </section>
     {mvp ? <section className="match-detail-card match-mvp-spotlight">
-      <div><span className="section-label">JUGADOR DEL PARTIDO</span><h2>MVP: {playerName(mvp.player)}</h2><p>{mvpPlayer?.alias || "Partido enorme de principio a fin."}</p></div>
+      <div><span className="section-label">JUGADOR DEL PARTIDO</span><h2>MVP: {playerName(mvp.player)}</h2>{mvpPlayer?.alias && mvpPlayer.alias !== playerName(mvp.player) && <p>{mvpPlayer.alias}</p>}</div>
       {mvpPlayer?.photo ? <img src={mvpPlayer.photo} alt={`Foto de ${mvpPlayer.name}`} /> : <div className="mvp-photo-placeholder">{playerName(mvp.player).slice(0, 1)}</div>}
     </section> : null}
     </>}

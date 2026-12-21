@@ -6,6 +6,7 @@ import type { Match } from "@/lib/matches";
 import { calculateMatchMinutes, calculatePlayerStats } from "@/lib/player-stats";
 
 const tabs = ["Resumen", "Evolución", "Comparar"] as const;
+export type PlayerTab = typeof tabs[number];
 const decimal = new Intl.NumberFormat("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 type Totals = Pick<Player, "minutes" | "goals" | "assists" | "appearances" | "starterAppearances" | "substituteAppearances" | "mvpCount">;
 const counts = {
@@ -18,10 +19,9 @@ function rates(stats: Totals) {
   return { Goles: rate(stats.goals), Asistencias: rate(stats.assists), "Goles + asist.": rate(stats.goals + stats.assists) };
 }
 
-type Props = { player: Player; players: Player[]; matches: Match[]; competition:string };
+type Props = { player: Player; players: Player[]; matches: Match[]; competition:string; ratings?: {matchId:string; evaluation:string}[]; tab: PlayerTab; setTab: (tab:PlayerTab)=>void };
 
-export function PlayerPerformance({ player, players, matches, competition }: Props) {
-  const [tab, setTab] = useState<typeof tabs[number]>("Resumen");
+export function PlayerPerformance({ player, players, matches, competition, ratings, tab, setTab }: Props) {
   const [otherId, setOtherId] = useState("");
   const [expanded, setExpanded] = useState(false);
   const games = matches.filter(m => m.status === "finished").sort((a,b) => a.date.localeCompare(b.date));
@@ -56,7 +56,7 @@ export function PlayerPerformance({ player, players, matches, competition }: Pro
         <div key={label}><b>{value}</b>{label}</div>)}</div>
       {!stats.minutes && <p>Sin minutos registrados para calcular las medias.</p>}
       <TradingCard player={player} stats={stats} season={games[0].season} competition={competition}/>
-    </> : tab === "Evolución" ? <Evolution player={player} players={players} matches={games} /> : <>
+    </> : tab === "Evolución" ? <Evolution ratings={ratings} player={player} players={players} matches={games} /> : <>
       <label className="peer-picker">Comparar a {player.name} con
         <select value={otherId} onChange={e => setOtherId(e.target.value)}>
           <option value="">Elige un compañero</option>
@@ -77,7 +77,7 @@ export function PlayerPerformance({ player, players, matches, competition }: Pro
   </section>;
 }
 
-function Evolution({ player, players, matches }: Omit<Props,"competition">) {
+function Evolution({ player, players, matches, ratings }: Omit<Props,"competition" | "tab" | "setTab">) {
   const rounds = matches.map(match => ({
     match, stats: calculatePlayerStats([match], players).get(player.id)!,
     label: match.competition.match(/jornada\s+0*(\d+)/i)?.[1],
@@ -85,6 +85,7 @@ function Evolution({ player, players, matches }: Omit<Props,"competition">) {
   const [selected, setSelected] = useState("");
   const active = rounds.find(row => row.match.id === selected) ?? rounds[rounds.length - 1];
   const { match, stats } = active;
+  const evaluation = ratings?.find(r => r.matchId === match.id)?.evaluation;
   const max = Math.max(90, ...rounds.map(row => row.stats.minutes));
   return <div className="evolution">
     <h2>Minutos por partido</h2>
@@ -105,5 +106,9 @@ function Evolution({ player, players, matches }: Omit<Props,"competition">) {
       <span>{stats.appearances ? (stats.starterAppearances ? "Titular" : "Suplente") + " · " + stats.minutes + " min" : "Sin participación registrada"}</span>
       <span>Goles {stats.goals} · Asistencias {stats.assists}{stats.mvpCount ? " · MVP" : ""}</span>
     </Link>
+    {ratings && <article className="game-review" aria-live="polite">
+      <Link href={"/partidos/"+encodeURIComponent(match.id)+"#analisis"}>Valoración · {match.opponent} ↗</Link>
+      <p>{evaluation || "Sin valoración para este partido."}</p>
+    </article>}
   </div>;
 }

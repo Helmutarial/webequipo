@@ -17,11 +17,15 @@ export function LeagueTools({ official, matches, season, rows }: {
   const fixtures = official ? registeredFixtures(official, matches, season) : [];
   const pending = fixtures.filter(f => f.homeScore == null || f.awayScore == null);
   const rounds = [...new Set(pending.map(f => f.jornada))].sort((a,b) => a-b);
-  const upcoming = pending.find(f => /aldapan/i.test(f.homeTeam + f.awayTeam));
+  const upcoming = pending.filter(f => /aldapan/i.test(f.homeTeam + f.awayTeam) &&
+    new Date(f.date + "T" + (f.time || "23:59")).getTime() >= Date.now())
+    .sort((a,b) => a.date.localeCompare(b.date))[0];
+  const rival = upcoming && (/aldapan/i.test(upcoming.homeTeam) ? upcoming.awayTeam : upcoming.homeTeam);
   const current = rounds.includes(round) ? round : upcoming?.jornada ?? rounds[0];
   const played = fixtures.filter(f => f.homeScore != null && f.awayScore != null);
   const history = [...new Set(played.map(f => f.jornada))].sort((a,b) => a-b);
-  const around = [...new Set([rows[0], rows[team.position - 2], rows[team.position]])].filter(r => r && r !== team);
+  const form = played.filter(f => f.homeTeam === rival || f.awayTeam === rival)
+    .sort((a,b) => b.date.localeCompare(a.date) || b.jornada - a.jornada).slice(0,3);
   const projected = pending.flatMap((f,i) => {
     const pair = scores[i];
     return pair?.length === 2 && pair.every(s => /^\d{1,2}$/.test(s)) ?
@@ -31,9 +35,20 @@ export function LeagueTools({ official, matches, season, rows }: {
   const projectedClub = club(forecast)!;
   const toggle = (name:string) => () => setView(view === name ? "" : name);
   return <section className="league-tools">
-    <div className="points-gap">{around.map(r => <div key={r.team}>
-      <span>{r.position}º · {r.team}</span><b>{r.points === team.points ? "Empate" : (r.points > team.points ? "A " : "+") + Math.abs(r.points-team.points) + " pts"}</b>
-    </div>)}</div>
+    {rival && <section className="next-rival">
+      <h2><span>Próximo rival</span> {rival}</h2>
+      {form.length ? form.map(f => {
+        const home = f.homeTeam === rival;
+        const goals = (home ? f.homeScore : f.awayScore)!;
+        const conceded = (home ? f.awayScore : f.homeScore)!;
+        const result = goals > conceded ? "Victoria" : goals === conceded ? "Empate" : "Derrota";
+        return <div key={f.jornada}>
+          <small>J{f.jornada}</small><span>{home ? f.awayTeam : f.homeTeam}</span>
+          <strong aria-label={rival + " " + goals + " a " + conceded}>{goals} – {conceded}</strong>
+          <b data-result={result} aria-label={result}>{result[0]}</b>
+        </div>;
+      }) : <small>Aún no hay resultados disponibles.</small>}
+    </section>}
     {official && !!official.standings.length && !!fixtures.length && <>
       <div className="club-switch">
         {!!history.length && <button aria-pressed={view==="trend"} onClick={toggle("trend")}>Evolución</button>}

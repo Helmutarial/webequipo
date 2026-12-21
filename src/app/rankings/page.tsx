@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import SeasonNav from "@/components/season-nav";
 import { useMatches } from "@/components/matches-context";
 import { useTeam } from "@/components/team-context";
 import Link from "next/link";
@@ -40,7 +39,6 @@ export default function RankingsPage() {
     <div className="page-intro"><div><span className="section-label">Liga · Aldapan Gora</span><h1>Rankings<span>.</span></h1></div>
       <label className="season-selector">Temporada<select value={visibleSeason} onChange={e=>setSelectedSeason(e.target.value)}>
         {seasons.map(season=><option key={season}>{season}</option>)}</select></label></div>
-    <SeasonNav />
     <div className="club-switch rank-switch">{["Podio","Once ideal","Parejas","Rachas","Votos","Récords"].map(label=>
       <button key={label} aria-pressed={view===label} onClick={()=>setView(label)}>{label}</button>)}</div>
     <section className="club-box">

@@ -3,18 +3,19 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { House, CalendarDays, ListOrdered, Trophy, Users, Download } from "lucide-react";
+import { House, CalendarDays, UserRound, Trophy, Users, Download } from "lucide-react";
 
 const routes = [
-  ["/", "Inicio", House], ["/jornadas", "Jornadas", CalendarDays], ["/clasificacion", "Tabla", ListOrdered],
-  ["/rankings", "Rankings", Trophy], ["/equipo", "Plantilla", Users],
+  ["/", "Inicio", House], ["/equipo", "Plantilla", Users], ["/jornadas", "Jornadas", CalendarDays],
+  ["/rankings", "Rankings", Trophy], ["/personal", "Personal", UserRound],
 ] as const;
 
 export function ClubNav() {
   const path = usePathname();
   return <nav className="club-dock" aria-label="Navegación rápida">
     {routes.map(([href, label, Icon]) => {
-      const current = path === href || path.startsWith(href + "/") || href === "/jornadas" && path.startsWith("/partidos/");
+      const current = path === href || path.startsWith(href + "/") || href === "/jornadas" && (path.startsWith("/partidos/") || ["/clasificacion", "/amistosos"].includes(path)) ||
+        href === "/personal" && ["/vestuario", "/instalar", "/iniciar-sesion", "/crear-cuenta"].includes(path);
       return <Link key={href} href={href} aria-current={current ? "page" : undefined}><Icon size={20} aria-hidden />{label}</Link>;
     })}
   </nav>;

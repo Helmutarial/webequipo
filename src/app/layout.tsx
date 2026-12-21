@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import "./club.css";
 import "./matchday.css";
+import "./mobile-club.css";
 import { ClubNav } from "@/components/club-nav";
 import SiteNav from "@/components/site-nav";
 import { AuthProvider } from "@/components/auth-context";

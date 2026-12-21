@@ -7,10 +7,8 @@ import { Alerts } from "@/components/alerts";
 import NewsPreview from "@/components/news-preview";
 import { useMatches } from "@/components/matches-context";
 import { getTeamCrest } from "@/lib/team-crests";
-import { useOfficialCompetition } from "@/components/official-competition";
 import { useTeam } from "@/components/team-context";
-import { createPlayerResolver } from "@/lib/player-stats";
-import { standingsWithRegisteredResults } from "@/lib/registered-standings";
+import { calculatePlayerStats, createPlayerResolver } from "@/lib/player-stats";
 
 function Crest({ small = false }: { small?: boolean }) { return <Image src="/aldapan-256.png" alt="Escudo Aldapan Gora" width={small ? 42 : 88} height={small ? 42 : 88} className={small ? "crest small" : "crest"} priority />; }
 function OpponentCrest({ team, short }: { team: string; short: string }) {
@@ -25,9 +23,6 @@ export default function Home() {
   const nextMatch = [...matches].filter((match) => match.season === "2026/27" && match.competition.startsWith("Liga") && match.status === "upcoming" && new Date(match.date).getTime() >= Date.now()).sort((a, b) => a.date.localeCompare(b.date))[0];
 
   const { players } = useTeam();
-  const { data: official, loading: syncing } = useOfficialCompetition("2026/27");
-  const standing = standingsWithRegisteredResults(official, matches, "2026/27").find(row => row.team.toUpperCase().includes("ALDAPAN GORA"));
-  const difference = standing ? standing.goalsFor - standing.goalsAgainst : 0;
   const recent = matches.filter(match => match.season === "2026/27" && match.competition.startsWith("Liga") && match.status === "finished" && match.homeScore !== null && match.awayScore !== null)
     .sort((a,b) => b.date.localeCompare(a.date)).slice(0, 5).reverse();
   const latest = recent.at(-1);
@@ -35,12 +30,24 @@ export default function Home() {
   const mvpId = createPlayerResolver(players)(award?.player);
   const mvp = players.find(player => player.id === mvpId);
 
+  const stats = recent.map(game => calculatePlayerStats([game], players)).reverse();
+  const scorers = players.flatMap(player => {
+    const goals = stats[0]?.get(player.id)?.goals ?? 0;
+    return goals ? [player.name + (goals > 1 ? " ×" + goals : "")] : [];
+  });
+  function streaks(metric: "goals" | "assists") {
+    return players.map(({ id, name }) => {
+      const stop = stats.findIndex(game => !game.get(id)?.[metric]);
+      return { name, count: stop < 0 ? stats.length : stop };
+    }).filter(row => row.count >= 2).sort((a,b) => b.count - a.count)
+      .map(row => row.name + " · " + row.count + " partidos").join(", ");
+  }
+
   return <main className="club-home">
     <section id="inicio" className="shell">
       <header className="club-heading">
         <div><span className="section-label">Liga · Temporada 2026/27</span><h1>Aldapan Gora</h1></div>
         <Alerts />
-        <nav aria-label="Accesos rápidos"><Link href="/jornadas">Jornadas</Link><Link href="/clasificacion">Clasificación</Link><Link href="/equipo">Plantilla</Link></nav>
       </header>
       <div id="partidos" className="club-fixtures">
         {[{ title: "Último resultado", match: latest }, { title: "Próximo partido", match: nextMatch }].map(({ title, match }) => {
@@ -62,23 +69,29 @@ export default function Home() {
         })}
       </div>
       {latest && <section className="club-pulse" aria-label="Estado del equipo">
-        <Link className="pulse-table" href="/clasificacion">
-          <span><small>Posición</small>{standing && !syncing ? standing.position + "º" : "—"}</span>
-          <span><small>Puntos</small>{standing?.points ?? "—"}</span>
-          <span><small>Dif. goles</small>{standing ? (difference > 0 ? "+" : "") + difference : "—"}</span>
-        </Link>
-        <div><small>Racha · más reciente →</small><div className="pulse-form">
-          {recent.map(game => {
-            const margin = (game.homeScore! - game.awayScore!) * (game.isHome === false ? -1 : 1);
-            const result = margin > 0 ? "Victoria" : margin < 0 ? "Derrota" : "Empate";
-            const label = `${result} ante ${game.opponent} · ${game.homeScore}–${game.awayScore}`;
-            return <Link key={game.id} href={`/partidos/${game.id}`} aria-label={label} title={label} data-result={result}>{result[0]}</Link>;
-          })}
-        </div></div>
         {award && <Link className="pulse-mvp" href={`/partidos/${latest.id}`}>
           {mvp?.photo && <img src={mvp.photo} alt="" />}
           <span><small>Último MVP</small>{mvp?.name || award.player}</span>
         </Link>}
+        <div><small>Goleadores · último partido</small>{scorers.join(", ") || "Sin goles registrados"}</div>
+        <div className="pulse-streaks">
+          <small>Últimos {recent.length} partidos · más reciente →</small>
+          {(["goals", "assists"] as const).map(metric => {
+            const label = metric === "goals" ? "Goles" : "Asistencias";
+            const streak = streaks(metric);
+            return <div key={metric}>
+              <div className="pulse-history">
+                <b>{label}</b>
+                {recent.map((game, i) => {
+                  const count = [...stats[recent.length - i - 1].values()].reduce((sum, row) => sum + row[metric], 0);
+                  return <Link key={game.id} href={"/partidos/" + game.id} data-empty={!count}
+                    aria-label={label + " ante " + game.opponent + ": " + count}>{count}</Link>;
+                })}
+              </div>
+              {streak && <small>Racha de {label.toLowerCase()} · {streak}</small>}
+            </div>;
+          })}
+        </div>
       </section>}
     </section>
     <section id="noticias" className="section shell"><div className="section-heading"><div><span className="section-label">DESDE EL VESTUARIO</span><h2>Últimas noticias</h2></div><Link className="text-link" href="/noticias">Ver todas →</Link></div><NewsPreview /></section>

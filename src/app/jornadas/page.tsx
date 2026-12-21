@@ -59,7 +59,9 @@ function Matchdays() {
     .sort((a, b) => a.date.localeCompare(b.date))[0];
   const day = picked !== null && days.includes(picked) ? picked : latest?.jornada ?? days[0];
   const index = days.indexOf(day);
-  const dayMatches = [...(matchdays[day] ?? [])].sort((a, b) => Number(isClubFixture(b)) - Number(isClubFixture(a)));
+  const restingTeam = (match: OfficialMatch) => [match.homeTeam, match.awayTeam].some(team => normalize(team).startsWith("DESCANS")) ||
+    registeredAldapanMatch(match, matches, visibleSeason)?.status === "bye";
+  const dayMatches = [...(matchdays[day] ?? [])].sort((a, b) => Number(restingTeam(b)) - Number(restingTeam(a)) || Number(isClubFixture(b)) - Number(isClubFixture(a)));
   return <main className="content-page shell rounds-page">
     <div className="page-intro"><div><span className="section-label">COMPETICIÓN OFICIAL</span><h1>Jornadas<span>.</span></h1></div>
       <label className="season-selector">Temporada<select value={visibleSeason} onChange={event => selectRound(event.target.value)}>
@@ -82,8 +84,8 @@ function Matchdays() {
         </nav>
         {dayMatches.map(match => {
           const detail = registeredAldapanMatch(match, matches, visibleSeason);
-          if (detail?.status === "bye" || [match.homeTeam, match.awayTeam].some(team => normalize(team) === "DESCANSA")) {
-            const resting = normalize(match.homeTeam) === "DESCANSA" ? match.awayTeam : match.homeTeam;
+          if (restingTeam(match)) {
+            const resting = normalize(match.homeTeam).startsWith("DESCANS") ? match.awayTeam : match.homeTeam;
             return <div key={resting} className="round-rest">
               <span>Descansa · {isClubFixture(match) ? "Aldapan Gora" : resting}</span>
               <time dateTime={match.date}>{formatDate(match.date, "")}</time>
