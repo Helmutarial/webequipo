@@ -1050,6 +1050,10 @@ async function initializeDatabase() {
     );
   `);
   const matchFields = await database.all<{name:string}[]>("PRAGMA table_info(matches)");
+  await database.exec(`CREATE TABLE IF NOT EXISTS match_report_versions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, match_id TEXT NOT NULL REFERENCES matches(id) ON DELETE CASCADE,
+    snapshot TEXT NOT NULL, author TEXT NOT NULL, created_at TEXT NOT NULL
+  )`);
   const userFields = await database.all<{name:string}[]>("PRAGMA table_info(users)");
   if (!userFields.some(field=>field.name==="approval_push")) await database.exec("ALTER TABLE users ADD COLUMN approval_push TEXT");
   if (!matchFields.some(field=>field.name==="lineup")) await database.exec("ALTER TABLE matches ADD COLUMN lineup TEXT");

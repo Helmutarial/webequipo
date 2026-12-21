@@ -1,5 +1,7 @@
 "use client";
 
+import { ReportEditor } from "@/components/report-editor";
+import { sections,type Version } from "@/lib/report-format";
 import { MatchSheet } from "@/components/match-sheet";
 import { Poll } from "@/components/poll";
 import { Rival } from "@/components/rival";
@@ -44,9 +46,11 @@ export default function MatchPage() {
   const [selectedPlayerId, setSelectedPlayerId] = useState("");
   const [selectedPlayerReport, setSelectedPlayerReport] = useState<PlayerMatchReport | null>(null);
   const [playerReportComments, setPlayerReportComments] = useState<MatchReportComment[]>([]);
-  const [editingReport, setEditingReport] = useState(false);
+  const [versions,setVersions]=useState<Version[]>([]);
+  const [loaded,setLoaded]=useState("");
+  const [notice,setNotice]=useState("");
   const [editingPlayerReport, setEditingPlayerReport] = useState(false);
-  const [savingReport, setSavingReport] = useState(false);
+
   const [commentDraft, setCommentDraft] = useState("");
   const [playerCommentDraft, setPlayerCommentDraft] = useState("");
   const match = matches.find((item) => item.id === id);
@@ -57,24 +61,32 @@ export default function MatchPage() {
   };
   const playerName = (playerId: string) => playerFor(playerId)?.name || playerId;
 
-  const loadReport = async () => {
-    const response = await fetch(`/api/admin/match-reports/${id}`, { cache: "no-store" });
-    if (!response.ok) return;
+  const loadReport = async (commentsOnly=false,signal?:AbortSignal) => {
+    const response = await fetch(`/api/admin/match-reports/${id}`, { cache: "no-store", signal });
+    if (!response.ok) {setNotice("No se pudo cargar el informe.");return;}
     const data = await response.json();
+    if(signal?.aborted)return;
+    if(commentsOnly){setComments(data.comments||[]);return;}
+    setLoaded(id);setVersions(data.versions||[]);
     setReport({ ...emptyReport, ...(data.report || {}) });
     setComments(data.comments || []);
     setPlayerReports(data.playerReports || []);
-    setSelectedPlayerId((current) => current || data.playerReports?.[0]?.playerId || "");
+    setSelectedPlayerId(data.playerReports?.[0]?.playerId || "");
   };
 
-  useEffect(() => { if (isAdmin && id) void loadReport(); }, [isAdmin, id]);
+  useEffect(() => {
+    const controller=new AbortController();
+    setLoaded("");setSelectedPlayerId("");setSelectedPlayerReport(null);setPlayerReportComments([]);
+    setNotice("");setEditingPlayerReport(false);setCommentDraft("");setPlayerCommentDraft("");
+    if(isAdmin && id)void loadReport(false,controller.signal).catch(()=>{
+      if(!controller.signal.aborted)setNotice("No se pudo cargar el informe.");
+    });
+    return ()=>controller.abort();
+  },[isAdmin,id]);
 
-  const saveReport = async () => {
-    setSavingReport(true);
-    const response = await fetch(`/api/admin/match-reports/${id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(report) });
-    setSavingReport(false);
-    if (response.ok) setEditingReport(false);
-  };
+  useEffect(()=>{
+    if(loaded===id && window.location.hash==="#analisis")document.getElementById("analisis")?.scrollIntoView();
+  },[loaded,id]);
 
   const addComment = async () => {
     const body = commentDraft.trim();
@@ -82,27 +94,28 @@ export default function MatchPage() {
     const response = await fetch(`/api/admin/match-reports/${id}/comments`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ body }) });
     if (!response.ok) return;
     setCommentDraft("");
-    await loadReport();
+    await loadReport(true);
   };
 
-  const loadPlayerReport = async () => {
+  const loadPlayerReport = async (signal?:AbortSignal) => {
     if (!selectedPlayerId) return;
-    const response = await fetch(`/api/admin/match-reports/${id}/player-reports/${encodeURIComponent(selectedPlayerId)}`, { cache: "no-store" });
+    const response = await fetch(`/api/admin/match-reports/${id}/player-reports/${encodeURIComponent(selectedPlayerId)}`, { cache: "no-store", signal });
     if (!response.ok) return;
     const data = await response.json();
+    if(signal?.aborted)return;
     setSelectedPlayerReport(data.report || null);
     setPlayerReportComments(data.comments || []);
   };
 
-  useEffect(() => { if (isAdmin && selectedPlayerId) void loadPlayerReport(); }, [isAdmin, selectedPlayerId, id]);
-
-  const savePlayerReport = async () => {
-    if (!selectedPlayerReport) return;
-    setSavingReport(true);
-    const response = await fetch(`/api/admin/match-reports/${id}/player-reports/${encodeURIComponent(selectedPlayerReport.playerId)}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ evaluation: selectedPlayerReport.evaluation }) });
-    setSavingReport(false);
-    if (response.ok) { setEditingPlayerReport(false); await loadReport(); }
-  };
+  useEffect(()=>{
+    const controller=new AbortController();
+    setPlayerReportComments([]);
+    setSelectedPlayerReport(playerReports.find(r=>r.playerId===selectedPlayerId)||null);
+    if(isAdmin && selectedPlayerId && loaded===id)void loadPlayerReport(controller.signal).catch(()=>{
+      if(!controller.signal.aborted)setNotice("No se pudieron cargar las notas del jugador.");
+    });
+    return ()=>controller.abort();
+  },[isAdmin,selectedPlayerId,id,loaded,playerReports]);
 
   const addPlayerComment = async () => {
     const body = playerCommentDraft.trim();
@@ -251,12 +264,20 @@ export default function MatchPage() {
     </>}
     {match.status==="finished" && tab==="Resumen" && view!=="mvp" && <Poll key={match.id} game={match} admin={isAdmin}/>}
     {isAdmin && match.status === "finished" ? <section className="match-detail-card private-match-report">
-      <div className="private-player-head"><div><span className="section-label">JUNTA · INFORME PRIVADO</span><h2>Análisis del partido</h2></div><button className="admin-edit-button" type="button" onClick={() => setEditingReport((value) => !value)}>{editingReport ? "Cancelar" : "Editar informe"}</button></div>
-      {editingReport ? <div className="private-report-editor">{([
-        ["overview", "Contexto y resumen", "context"], ["offensive", "Organización ofensiva", "team"], ["defensive", "Organización defensiva", "team"], ["transitions", "Transición ofensiva", "team"], ["setPieces", "Transición defensiva y balón parado", "team"], ["strengths", "Fortalezas y debilidades", "neutral"], ["conclusions", "Conclusiones principales", "conclusion"], ["needs", "Necesidades del modelo", "warning"],
-      ] as const).map(([field, label, tone]) => <article className={tone} key={field}><h3>{label}</h3><textarea value={report[field]} onChange={(event) => setReport((current) => ({ ...current, [field]: event.target.value }))} /></article>)}<button className="admin-save-button" disabled={savingReport} type="button" onClick={() => void saveReport()}>{savingReport ? "Guardando..." : "Guardar informe"}</button></div> : <div className="private-report-content">{([
-        ["overview", "Contexto y resumen", "context"], ["offensive", "Organización ofensiva", "team"], ["defensive", "Organización defensiva", "team"], ["transitions", "Transición ofensiva", "team"], ["setPieces", "Transición defensiva y balón parado", "team"], ["strengths", "Fortalezas y debilidades", "neutral"], ["conclusions", "Conclusiones principales", "conclusion"], ["needs", "Necesidades del modelo", "warning"],
-      ] as const).filter(([field]) => report[field]).map(([field, label, tone]) => <article className={tone} key={field}><h3>{label}</h3><p>{report[field]}</p></article>)}</div>}
+      <span className="section-label">JUNTA · INFORME PRIVADO</span>
+      <h2 id="analisis">Análisis del partido</h2>
+      {notice&&<p role="status">{notice}</p>}
+      {loaded===id&&<>
+      <ReportEditor key={id+":"+ (versions[0]?.id??0)+(editingPlayerReport?":"+selectedPlayerId:"")} game={match} formation={formation}
+        data={{report,playerReports,versions}} editPlayer={editingPlayerReport?selectedPlayerId:undefined}
+        onClose={()=>setEditingPlayerReport(false)}
+        onSaved={result=>{
+          setReport(result.report);setPlayerReports(result.playerReports);setVersions(result.versions);
+          setSelectedPlayerId(current=>result.playerReports.some(r=>r.playerId===current)?current:result.playerReports[0]?.playerId||"");
+          setNotice("Informe guardado.");
+        }}/>
+      <div className="private-report-content">{sections.filter(([field])=>report[field]).map(([field,label,tone])=>
+        <article className={tone} key={field}><h3>{label}</h3><p>{report[field]}</p></article>)}</div>
       <div className="private-comments">
         <div className="private-comments-head"><h3>Notas de la junta</h3><span>{comments.length}</span></div>
         <div className="comment-compose"><textarea value={commentDraft} onChange={(event) => setCommentDraft(event.target.value)} placeholder="Añade una nota interna sobre el partido..." maxLength={3000} /><button className="admin-save-button" type="button" onClick={() => void addComment()}>Añadir comentario</button></div>
@@ -264,11 +285,12 @@ export default function MatchPage() {
       </div>
       {playerReports.length ? <div className="match-player-reports">
         <div className="private-comments-head"><div><span className="section-label">RENDIMIENTO INDIVIDUAL</span><h3>Valoraciones por jugador</h3></div><span>{playerReports.length}</span></div>
-        <div className="match-player-report-grid">{playerReports.map((item) => { const player = playerFor(item.playerId); return <button className={selectedPlayerId === item.playerId ? "active" : ""} type="button" key={item.playerId} onClick={() => { setSelectedPlayerId(item.playerId); setEditingPlayerReport(false); }}>{player?.photo ? <img src={player.photo} alt="" /> : <span>{playerName(item.playerId).slice(0, 1)}</span>}<b>{playerName(item.playerId)}</b></button>; })}</div>
-        {selectedPlayerReport ? <div className="match-player-report-detail"><div className="private-player-head"><div><span className="section-label">RENDIMIENTO · {match.opponent.toUpperCase()}</span><h3>{playerName(selectedPlayerReport.playerId)}</h3></div><button className="admin-edit-button" type="button" onClick={() => setEditingPlayerReport((value) => !value)}>{editingPlayerReport ? "Cancelar" : "Editar valoración"}</button></div>{editingPlayerReport ? <><textarea value={selectedPlayerReport.evaluation} onChange={(event) => setSelectedPlayerReport((current) => current ? { ...current, evaluation: event.target.value } : current)} /><button className="admin-save-button" disabled={savingReport} type="button" onClick={() => void savePlayerReport()}>{savingReport ? "Guardando..." : "Guardar valoración"}</button></> : <p>{selectedPlayerReport.evaluation || "Pendiente de valoración."}</p>}
+        <div className="match-player-report-grid">{playerReports.map((item) => { const player = playerFor(item.playerId); return <button className={selectedPlayerId === item.playerId ? "active" : ""} type="button" key={item.playerId} onClick={() => { setPlayerCommentDraft("");setSelectedPlayerId(item.playerId); setEditingPlayerReport(false); }}>{player?.photo ? <img src={player.photo} alt="" /> : <span>{playerName(item.playerId).slice(0, 1)}</span>}<b>{playerName(item.playerId)}</b></button>; })}</div>
+        {selectedPlayerReport ? <div className="match-player-report-detail"><div className="private-player-head"><div><span className="section-label">RENDIMIENTO · {match.opponent.toUpperCase()}</span><h3>{playerName(selectedPlayerReport.playerId)}</h3></div><button className="admin-edit-button" type="button" onClick={()=>{setEditingPlayerReport(true);document.getElementById("analisis")?.scrollIntoView();}}>Editar valoración</button></div><p>{selectedPlayerReport.evaluation || "Pendiente de valoración."}</p>
           <div className="private-comments player-report-comments"><div className="private-comments-head"><h3>Comentarios sobre este rendimiento</h3><span>{playerReportComments.length}</span></div><div className="comment-compose"><textarea value={playerCommentDraft} onChange={(event) => setPlayerCommentDraft(event.target.value)} placeholder={`Añade una nota sobre ${playerName(selectedPlayerReport.playerId)}...`} maxLength={3000} /><button className="admin-save-button" type="button" onClick={() => void addPlayerComment()}>Añadir comentario</button></div><div className="comment-list">{playerReportComments.map((comment) => <article className="comment-bubble" key={comment.id}>{comment.authorPhoto ? <img src={comment.authorPhoto} alt="" /> : <span>{comment.authorName.slice(0, 1)}</span>}<div><b>{comment.authorName}</b><small>{new Date(comment.createdAt).toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" })}</small><p>{comment.body}</p></div></article>)}</div></div>
         </div> : null}
       </div> : null}
+    </>}
     </section> : null}
   </main>;
 }

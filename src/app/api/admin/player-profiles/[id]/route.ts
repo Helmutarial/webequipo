@@ -44,7 +44,9 @@ export async function GET(_: NextRequest, { params }: { params: Promise<{ id: st
     analysis: stored?.analysis || source.analysis, keysToUse: stored?.keysToUse || source.keysToUse, cautions: stored?.cautions || source.cautions, tacticalFit: stored?.tacticalFit || source.tacticalFit, updatedAt: stored?.updatedAt,
   };
   const comments = await database.all("SELECT comments.id, comments.user_email as userEmail, comments.author_name as authorName, comments.body, comments.created_at as createdAt, comments.updated_at as updatedAt, players.photo as authorPhoto FROM player_profile_comments comments LEFT JOIN users ON users.email=comments.user_email LEFT JOIN players ON players.id=users.playerId WHERE comments.player_id=? ORDER BY comments.created_at DESC", id);
-  return NextResponse.json({ profile, comments });
+  const ratings=await database.all(`SELECT r.match_id AS matchId,r.evaluation FROM match_player_reports r
+    JOIN matches m ON m.id=r.match_id WHERE r.player_id=? AND trim(r.evaluation)<>'' ORDER BY m.date DESC`,id);
+  return NextResponse.json({ profile, comments, ratings });
 }
 
 export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {

@@ -1,0 +1,31 @@
+.analysis-tools{min-width:0;border:0;padding:0;margin:0 0 16px;overflow-wrap:anywhere}
+.analysis-tools .analysis-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.analysis-tools :is(button,select){display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;background:#101115;color:var(--gold-light);border:1px solid #494339;border-radius:5px;padding:8px 12px;font-family:inherit;cursor:pointer;max-width:100%}
+.analysis-tools button{font-size:14px;font-weight:700}
+.analysis-tools svg{width:17px;height:17px}
+.analysis-tools button:hover,.analysis-tools .analysis-actions>button:first-child:not(:disabled){background:var(--gold-light);color:var(--black)}
+.analysis-tools button:disabled{opacity:.55;cursor:default}
+.analysis-tools p,.analysis-tools small{color:#d1d2d6;line-height:1.55;font-size:14px}
+.analysis-tools [role=alert]{color:#ffb39e}
+.analysis-tools [role=status]{color:var(--gold-light)}
+.analysis-tools pre{white-space:pre-wrap;max-height:160px;overflow:auto}
+.private-match-report .analysis-tools h3{margin:18px 0 8px}
+.analysis-tools details,.analysis-entry{border-top:1px solid var(--line);padding:4px 0}
+.analysis-tools summary{padding:12px 0;cursor:pointer;font-weight:700}
+.analysis-tools select{font-size:16px;flex:1;min-width:0}
+.private-match-report .analysis-tools textarea{min-height:115px;font-size:16px;line-height:1.5}
+.analysis-tools :focus-visible{outline:2px solid var(--gold-light);outline-offset:2px}
+.private-report-content p,.match-player-report-detail p{overflow-wrap:anywhere}
+.private-match-report .analysis-tools[data-open=true] ~ * {display:none}
+.private-match-report .analysis-tools [role=alert]{overflow-wrap:anywhere}
+.private-match-report .analysis-tools .analysis-footer{position:sticky;bottom:0;background:var(--surface);padding:8px 0}
+@media(max-width:680px){
+  .private-match-report .analysis-tools .analysis-footer{bottom:calc(68px + env(safe-area-inset-bottom))}
+  .private-match-report .comment-compose{grid-template-columns:1fr}
+  .private-match-report article p{text-align:left}
+  .analysis-tools .analysis-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .analysis-tools .analysis-entry .analysis-actions{grid-template-columns:minmax(0,1fr) auto}
+  .analysis-tools button{padding:8px 5px;font-size:13px}
+  .analysis-tools svg{flex:none}
+  .private-match-report .analysis-tools article{padding:12px}
+}
