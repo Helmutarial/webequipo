@@ -595,7 +595,7 @@ async function initializeDatabase() {
     await database.run(
       "INSERT INTO players (id,name,alias,number,position,photo,goals,assists,appearances,minutes,starterAppearances,substituteAppearances,mvpCount,bio,active,updated_at) VALUES ('tristan','Tristan','Tristan',0,'Jugador','',0,0,0,0,0,0,0,'Jugador del Aldapan Gora.',1,datetime('now')) ON CONFLICT(id) DO UPDATE SET name=excluded.name,alias=excluded.alias,number=0,active=1,updated_at=datetime('now')",
     );
-    const starters = JSON.stringify(["javi", "krepox", "rey", "plaza", "dani", "molinpower", "corisco", "moreno", "martin", "ortiz", "juan-baroffi"]);
+    const starters = JSON.stringify(["javi", "dani", "plaza", "rey", "krepox", "molinpower", "corisco", "moreno", "martin", "ortiz", "juan-baroffi"]);
     const substitutes = JSON.stringify(["tristan", "ivan", "pedro", "fj-garcia"]);
     const events = JSON.stringify([
       { minute: 25, type: "substitution", player: "tristan", relatedPlayer: "martin" },
@@ -608,19 +608,25 @@ async function initializeDatabase() {
     await database.run("UPDATE official_matches SET homeScore=0, awayScore=2, status='F' WHERE season='2026/27' AND jornada=8 AND homeTeam='Asociación Alacrán 1997' AND awayTeam='ALDAPAN GORA FC'");
     await database.run("INSERT OR REPLACE INTO app_meta (key,value) VALUES ('league_acta_alacran_20261217_v1','1')");
   }
-  const alacranGoalsKey = "league_alacran_goals_2026_27_v1";
+  const alacranGoalsKey = "league_alacran_goals_2026_27_v2";
   if (!await database.get("SELECT 1 FROM app_meta WHERE key=?", alacranGoalsKey)) {
     const matchId = "liga-2026-27-alacran";
     const acta = await database.get<{ events: string }>("SELECT events FROM matches WHERE id=?", matchId);
     if (acta) {
       const events: MatchEvent[] = JSON.parse(acta.events);
-      const goals: MatchEvent[] = ["molinpower", "krepox"].map(player =>
-        events.find(event => event.type === "goal" && event.player === player) ??
-        { minute: 0, type: "goal", player, detail: "Aldapan Gora · minuto sin registrar" }
-      );
-      goals[0].relatedPlayer = "krepox";
-      const updated = [...goals, ...events.filter(event => !goals.includes(event))];
-      await database.run("UPDATE matches SET events=?, updated_at=datetime('now') WHERE id=?", JSON.stringify(updated), matchId);
+      for (const [player, minute] of [["molinpower", 60], ["krepox", 70]] as const) {
+        const goal = events.find(event => event.type === "goal" && event.player === player);
+        const detail = "Aldapan Gora · minuto aproximado";
+        if (!goal) {
+          events.push({ type: "goal", player, minute, detail, relatedPlayer: player === "molinpower" ? "krepox" : undefined });
+        } else if (!goal.minute) {
+          goal.minute = minute;
+          if (!goal.detail || goal.detail.includes("minuto sin registrar")) goal.detail = detail;
+          if (player === "molinpower") goal.relatedPlayer ||= "krepox";
+        }
+      }
+      events.sort((a,b) => a.minute - b.minute);
+      await database.run("UPDATE matches SET events=?, updated_at=datetime('now') WHERE id=?", JSON.stringify(events), matchId);
       await database.run("INSERT OR IGNORE INTO app_meta (key,value) VALUES (?, '1')", alacranGoalsKey);
     }
   }
@@ -1047,6 +1053,24 @@ async function initializeDatabase() {
   const userFields = await database.all<{name:string}[]>("PRAGMA table_info(users)");
   if (!userFields.some(field=>field.name==="approval_push")) await database.exec("ALTER TABLE users ADD COLUMN approval_push TEXT");
   if (!matchFields.some(field=>field.name==="lineup")) await database.exec("ALTER TABLE matches ADD COLUMN lineup TEXT");
+  const defenseKey = "league_alacran_defense_2026_27_v1";
+  if (!await database.get("SELECT 1 FROM app_meta WHERE key=?", defenseKey)) {
+    const id = "liga-2026-27-alacran";
+    const match = await database.get("SELECT starters,lineup FROM matches WHERE id=?", id);
+    if (match) {
+      const defense = ["dani", "plaza", "rey", "krepox"];
+      const starters: string[] = JSON.parse(match.starters);
+      const lineup: string[][] | null = match.lineup ? JSON.parse(match.lineup) : null;
+      const row = lineup ? lineup[3] : starters.slice(1,5);
+      if (row?.length === 4 && defense.every(player => row.includes(player))) {
+        if (lineup) lineup[3] = defense;
+        else starters.splice(1,4,...defense);
+        await database.run("UPDATE matches SET starters=?,lineup=?,updated_at=datetime('now') WHERE id=?",
+          JSON.stringify(lineup?.flat().filter(Boolean) ?? starters), lineup ? JSON.stringify(lineup) : null, id);
+      }
+      await database.run("INSERT OR IGNORE INTO app_meta (key,value) VALUES (?, '1')", defenseKey);
+    }
+  }
   await database.exec(`
     CREATE TABLE IF NOT EXISTS mvp_polls (game TEXT PRIMARY KEY, closed INTEGER NOT NULL DEFAULT 0);
     CREATE TABLE IF NOT EXISTS mvp_votes (game TEXT NOT NULL, voter TEXT NOT NULL, candidate TEXT NOT NULL, PRIMARY KEY(game,voter));
