@@ -16,7 +16,7 @@ import { MatchExtras } from "@/components/match-extras";
 import { FixtureActions } from "@/components/fixture-actions";
 import { createPlayerResolver } from "@/lib/player-stats";
 const roleByIndex = (index: number) => index === 0 ? "POR" : index < 5 ? "DEF" : index < 8 ? "MED" : "ATA";
-const formatDate = (date: string) => new Date(date).toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+const formatDate = (date: string) => new Date(date).toLocaleDateString("es-ES", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
 const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/gi, "").toLowerCase();
 const GoalIcon = () => <GiSoccerBall className="match-event-icon" aria-label="Gol" role="img" />;
 const AssistIcon = () => <GiSoccerKick className="match-event-icon assist" aria-label="Asistencia" role="img" />;
@@ -188,7 +188,7 @@ export default function MatchPage() {
       {adjacent(1)}
     </nav>
     <header className="match-detail-header">
-      <span className="section-label">{match.competition} - {formatDate(match.date)}</span>
+      <span className="section-label fixture-date">{match.competition} · {formatDate(match.date)}</span>
       <div className="match-scoreboard">
         {match.status === "bye" ? <b className="bye-score">DESCANSO</b> : <><div><strong>{aldapanFirst ? "Aldapan Gora" : match.opponent}</strong><small>{aldapanFirst ? "ALG" : match.opponentShort}</small></div><b>{match.status === "upcoming" ? match.date.slice(11, 16) || "Por confirmar" : `${match.homeScore ?? "—"} - ${match.awayScore ?? "—"}`}</b><div><strong>{aldapanFirst ? match.opponent : "Aldapan Gora"}</strong><small>{aldapanFirst ? match.opponentShort : "ALG"}</small></div></>}
       </div>

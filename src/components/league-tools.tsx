@@ -51,7 +51,7 @@ export function LeagueTools({ official, matches, season, rows }: {
     </section>}
     {official && !!official.standings.length && !!fixtures.length && <>
       <div className="club-switch">
-        {!!history.length && <button aria-pressed={view==="trend"} onClick={toggle("trend")}>Evolución</button>}
+        {!!history.length && <button aria-pressed={view==="trend"} onClick={toggle("trend")}>Evolución del Aldapan</button>}
         {!!pending.length && <button aria-pressed={view==="sim"} onClick={toggle("sim")}>Simular resultados</button>}
       </div>
       {view === "trend" && <div className="club-box"><h2>Posición por jornada</h2>

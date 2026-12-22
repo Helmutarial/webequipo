@@ -3,20 +3,24 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { House, CalendarDays, UserRound, Trophy, Users, Download } from "lucide-react";
+import { House, Shield, Network, Trophy, Users, Download } from "lucide-react";
 
 const routes = [
-  ["/", "Inicio", House], ["/equipo", "Plantilla", Users], ["/jornadas", "Jornadas", CalendarDays],
-  ["/rankings", "Rankings", Trophy], ["/personal", "Personal", UserRound],
+  ["/", "Inicio", House, []],
+  ["/equipo", "Plantilla", Users, []],
+  ["/jornadas", "Competición", Shield, ["/partidos", "/clasificacion", "/amistosos", "/calendario"]],
+  ["/rankings", "Rankings", Trophy, []],
+  ["/modelo", "Modelo", Network, []],
 ] as const;
 
 export function ClubNav() {
   const path = usePathname();
   return <nav className="club-dock" aria-label="Navegación rápida">
-    {routes.map(([href, label, Icon]) => {
-      const current = path === href || path.startsWith(href + "/") || href === "/jornadas" && (path.startsWith("/partidos/") || ["/clasificacion", "/amistosos"].includes(path)) ||
-        href === "/personal" && ["/vestuario", "/instalar", "/iniciar-sesion", "/crear-cuenta"].includes(path);
-      return <Link key={href} href={href} aria-current={current ? "page" : undefined}><Icon size={20} aria-hidden />{label}</Link>;
+    {routes.map(([href, label, Icon, sections]) => {
+      const current = [href, ...sections].some(route => path === route || path.startsWith(route + "/"));
+      return <Link key={href} href={href} prefetch={href === "/modelo" ? false : undefined} aria-current={current ? "page" : undefined}>
+        <Icon size={20} aria-hidden />{label}
+      </Link>;
     })}
   </nav>;
 }

@@ -149,9 +149,6 @@ h1,h2,h3,p { margin-top:0; } h1,h2,h3 { font-family:'Space Grotesk',sans-serif; 
 @media (max-width:800px) { .lineup-starters { grid-template-columns:1fr; } .lineup-list span { flex-wrap:wrap; } }
 
 /* Mobile navigation */
-.mobile-menu-button { display:none; border:1px solid var(--gold); background:transparent; width:42px; height:38px; padding:9px; cursor:pointer; }
-.mobile-menu-button span { display:block; height:2px; margin:4px 0; background:var(--gold-light); }
-@media (max-width:700px) { .site-nav { position:relative; }.site-nav .mobile-menu-button { display:block; margin-left:auto; margin-right:10px; }.site-nav .navlinks { display:none; }.site-nav .navlinks.mobile-open { display:flex; position:absolute; top:69px; left:0; right:0; z-index:20; flex-direction:column; gap:0; padding:8px; background:var(--surface); border:1px solid var(--line); box-shadow:0 15px 30px #0008; }.site-nav .navlinks.mobile-open a { padding:15px 14px; border-bottom:1px solid var(--line); color:var(--cream); }.site-nav .navlinks.mobile-open a:last-child { border-bottom:0; }.site-nav .nav-season-group { display:grid; }.site-nav .season-trigger { color:var(--gold-light); font-size:10px; font-weight:800; letter-spacing:1.4px; text-transform:uppercase; padding:15px 14px 8px; border-bottom:0; pointer-events:none; }.site-nav .season-trigger:after { display:none; }.site-nav .season-dropdown { position:static; transform:none; opacity:1; pointer-events:auto; min-width:0; padding:0 0 0 12px; background:transparent; border:0; box-shadow:none; }.site-nav .season-dropdown a { padding:12px 14px; color:var(--cream); } }
 
 .form-success { color:#b7c1ab; }
 .auth-note a { color:var(--gold-light); }

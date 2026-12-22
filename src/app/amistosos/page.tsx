@@ -16,7 +16,7 @@ export default function FriendliesPage() {
   const visibleSeason = seasons.includes(selectedSeason) ? selectedSeason : seasons[0];
   const friendlies = matches.filter((match) => getMatchSeason(match) === visibleSeason && !match.competition.startsWith("Liga")).sort((a, b) => b.date.localeCompare(a.date));
 
-  return <main className="content-page shell">
+  return <main className="content-page shell rounds-page">
     <div className="page-intro">
       <div><span className="section-label">PARTIDOS NO OFICIALES</span><h1>Amistosos<span>.</span></h1><p>Partidos de preparación y sus detalles. No cuentan para la clasificación ni las estadísticas de liga.</p></div>
       <label className="season-selector">Temporada<select value={visibleSeason} onChange={(event) => setSelectedSeason(event.target.value)}>{seasons.map((season) => <option value={season} key={season}>{season}</option>)}</select></label>

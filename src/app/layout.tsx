@@ -5,6 +5,7 @@ import "./matchday.css";
 import "./mobile-club.css";
 import { ClubNav } from "@/components/club-nav";
 import SiteNav from "@/components/site-nav";
+import { Welcome } from "@/components/welcome";
 import { AuthProvider } from "@/components/auth-context";
 import { TeamProvider } from "@/components/team-context";
 import { NewsProvider } from "@/components/news-context";
@@ -23,7 +24,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="es">
-      <body><AuthProvider><TeamProvider><NewsProvider><MatchesProvider><UsersProvider><SiteNav />{children}<ClubNav /></UsersProvider></MatchesProvider></NewsProvider></TeamProvider></AuthProvider></body>
+      <body><AuthProvider><Welcome /><TeamProvider><NewsProvider><MatchesProvider><UsersProvider><SiteNav />{children}<ClubNav /></UsersProvider></MatchesProvider></NewsProvider></TeamProvider></AuthProvider></body>
     </html>
   );
 }

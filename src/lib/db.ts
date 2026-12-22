@@ -1024,6 +1024,16 @@ async function initializeDatabase() {
     await database.run("INSERT OR REPLACE INTO app_meta (key,value) VALUES ('player_photo_martin_20261216_v1','1')");
   }
   await database.exec(`
+    CREATE TABLE IF NOT EXISTS birthdays (
+      user_id TEXT PRIMARY KEY, player_id TEXT NOT NULL, month_day TEXT NOT NULL DEFAULT '',
+      reminders INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE TABLE IF NOT EXISTS roster_birthdays (
+      player_id TEXT PRIMARY KEY, month_day TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS birthday_dispatch (
+      day TEXT PRIMARY KEY
+    );
     CREATE TABLE IF NOT EXISTS push_devices (
       endpoint TEXT PRIMARY KEY, subscription TEXT NOT NULL, news INTEGER NOT NULL DEFAULT 0
     );
@@ -1080,5 +1090,20 @@ async function initializeDatabase() {
     CREATE TABLE IF NOT EXISTS mvp_votes (game TEXT NOT NULL, voter TEXT NOT NULL, candidate TEXT NOT NULL, PRIMARY KEY(game,voter));
     CREATE TABLE IF NOT EXISTS mvp_links (game TEXT NOT NULL, voter TEXT NOT NULL, digest TEXT NOT NULL UNIQUE, PRIMARY KEY(game,voter));
   `);
+  const file = path.join(getDataDirectory(), "birthdays.json");
+  const source = await fs.readFile(file, "utf8").catch(error => {
+    if (error.code !== "ENOENT") throw error;
+    return null;
+  });
+  if (source !== null) {
+    const dates = JSON.parse(source);
+    if (!dates || typeof dates !== "object" || Array.isArray(dates) ||
+      !Object.values(dates).every(value => typeof value === "string" && /^\d{2}-\d{2}$/.test(value) &&
+        Number.isFinite(Date.parse("2000-"+value)) && new Date("2000-"+value).toISOString().slice(5,10) === value)) {
+      throw new Error("Formato de birthdays.json incorrecto");
+    }
+    await database.run(`INSERT OR REPLACE INTO roster_birthdays(player_id,month_day)
+      SELECT p.id,j.value FROM json_each(?) j JOIN players p ON p.id=j.key`, source);
+  }
   return database;
 }

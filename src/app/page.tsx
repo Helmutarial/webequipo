@@ -30,18 +30,17 @@ export default function Home() {
   const mvpId = createPlayerResolver(players)(award?.player);
   const mvp = players.find(player => player.id === mvpId);
 
-  const stats = recent.map(game => calculatePlayerStats([game], players)).reverse();
-  const scorers = players.flatMap(player => {
-    const goals = stats[0]?.get(player.id)?.goals ?? 0;
-    return goals ? [player.name + (goals > 1 ? " ×" + goals : "")] : [];
+  const stats = calculatePlayerStats(latest ? [latest] : [], players);
+  const scorers = players.filter(player => stats.get(player.id)!.goals > 0);
+  let points = 0, goalsFor = 0, goalsAgainst = 0;
+  const form = recent.map(game => {
+    const scored = (game.isHome === false ? game.awayScore : game.homeScore)!;
+    const conceded = (game.isHome === false ? game.homeScore : game.awayScore)!;
+    goalsFor += scored;
+    goalsAgainst += conceded;
+    points += scored > conceded ? 3 : scored === conceded ? 1 : 0;
+    return { game, result: scored > conceded ? "Victoria" : scored === conceded ? "Empate" : "Derrota" };
   });
-  function streaks(metric: "goals" | "assists") {
-    return players.map(({ id, name }) => {
-      const stop = stats.findIndex(game => !game.get(id)?.[metric]);
-      return { name, count: stop < 0 ? stats.length : stop };
-    }).filter(row => row.count >= 2).sort((a,b) => b.count - a.count)
-      .map(row => row.name + " · " + row.count + " partidos").join(", ");
-  }
 
   return <main className="club-home">
     <section id="inicio" className="shell">
@@ -73,24 +72,24 @@ export default function Home() {
           {mvp?.photo && <img src={mvp.photo} alt="" />}
           <span><small>Último MVP</small>{mvp?.name || award.player}</span>
         </Link>}
-        <div><small>Goleadores · último partido</small>{scorers.join(", ") || "Sin goles registrados"}</div>
+        <div className="scorer-list"><small>Goleadores · Último partido</small>
+          {scorers.length ? scorers.map(player => {
+            const count = stats.get(player.id)!.goals;
+            return <Link key={player.id} href={"/equipo/" + player.id}>
+              {player.photo ? <img src={player.photo} alt="" /> : <i>{player.name[0]}</i>}
+              {player.name}{count > 1 && " ×" + count}
+            </Link>;
+          }) : "Sin goleadores registrados"}
+        </div>
         <div className="pulse-streaks">
-          <small>Últimos {recent.length} partidos · más reciente →</small>
-          {(["goals", "assists"] as const).map(metric => {
-            const label = metric === "goals" ? "Goles" : "Asistencias";
-            const streak = streaks(metric);
-            return <div key={metric}>
-              <div className="pulse-history">
-                <b>{label}</b>
-                {recent.map((game, i) => {
-                  const count = [...stats[recent.length - i - 1].values()].reduce((sum, row) => sum + row[metric], 0);
-                  return <Link key={game.id} href={"/partidos/" + game.id} data-empty={!count}
-                    aria-label={label + " ante " + game.opponent + ": " + count}>{count}</Link>;
-                })}
-              </div>
-              {streak && <small>Racha de {label.toLowerCase()} · {streak}</small>}
-            </div>;
-          })}
+          <div><small>{recent.length === 1 ? "Último partido" : "Últimos " + recent.length + " partidos"}</small>
+            <div className="pulse-form">{form.map(({game,result}) => {
+              const label = result + " ante " + game.opponent + " · " + game.homeScore + "–" + game.awayScore;
+              return <Link key={game.id} href={"/partidos/" + game.id} title={label} aria-label={label} data-result={result}>{result[0]}</Link>;
+            })}</div>
+          </div>
+          <div><small>Puntos</small><b>{points}</b></div>
+          <div><small>GF / GC</small><b aria-label={goalsFor + " a favor y " + goalsAgainst + " en contra"}>{goalsFor} / {goalsAgainst}</b></div>
         </div>
       </section>}
     </section>

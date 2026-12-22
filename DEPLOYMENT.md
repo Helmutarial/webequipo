@@ -1,5 +1,29 @@
 # Despliegue y mantenimiento
 
+## Cumpleaños del equipo
+
+Docker Compose activa el programador interno con `BIRTHDAY_REMINDERS=1`. No requiere cron.
+El proceso comprueba los cumpleaños al arrancar y cada 15 minutos entre las 10 y las 21 h de Madrid.
+Solo envía una tanda por día. Si se registra otra fecha después del envío, el nombre se verá en Personal.
+El 29 de febrero solo coincide en años bisiestos.
+
+En Personal → Cumpleaños cada jugador puede guardar o borrar su día y mes y elegir si recibe recordatorios.
+Para recibirlos debe activar también los avisos de convocatorias con su cuenta aprobada en el dispositivo.
+El aviso no incluye nombres. Al abrirlo, Personal muestra los cumpleaños del día.
+
+### Cargar las fechas de la plantilla
+
+El archivo local `data/birthdays.json` contiene únicamente identificadores de ficha y fechas MM-DD.
+Queda fuera de Git. Para copiarlo al volumen tras desplegar la aplicación, desde PowerShell en el repositorio, sustituye SERVIDOR por el host SSH del club.
+
+```powershell
+Get-Content -Raw -Encoding utf8 data/birthdays.json | ssh root@SERVIDOR 'cd /opt/aldapan-gora && docker compose exec -T web sh -c "umask 077 && cat > /app/data/birthdays.tmp && mv /app/data/birthdays.tmp /app/data/birthdays.json" && docker compose restart web'
+```
+
+La aplicación importa las fechas al abrir la base de datos. Cada cuenta aprobada vinculada a un jugador activo
+usa la fecha de su ficha salvo que ya haya guardado otra fecha o la haya borrado. La importación no activa avisos.
+Para desactivar los envíos en un entorno de pruebas, quitar la variable o asignarle el valor 0.
+
 ## Actualizar la web
 
 ```bash

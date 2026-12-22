@@ -2,7 +2,19 @@
   main, .club-box, .league-trend { animation:club-enter .18s ease-out; }
   @keyframes club-enter { from { opacity:.55; translate:0 3px; } }
 }
-.club-dock { display:none; }
+.club-dock,.account-menu { display:none; }
+@media(max-width:800px) {
+  .site-nav:has([aria-expanded=true]) { z-index:45 }
+  .account-menu { display:block; min-width:0; margin-left:12px }
+  .account-menu button { display:flex; background:transparent; color:var(--gold-light); min-height:44px; align-items:center; gap:8px; max-width:100%; font-size:12px; cursor:pointer }
+  .account-menu button span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+  .account-menu svg { width:20px; height:20px; flex:none }
+  #account-links { position:absolute; right:0; top:calc(100% - 3px); width:min(260px,100%); background:#24252a; border:1px solid #ffffff40; border-radius:18px; padding:6px 12px; box-shadow:0 12px 30px #0007 }
+  #account-links a { display:flex; gap:12px; align-items:center; min-height:46px; font-size:15px; padding-inline:6px }
+  #account-links a svg:last-child { margin-left:auto; width:16px }
+  #account-links .board-link { border-top:1px solid #ffffff35; color:var(--gold-light) }
+  .account-menu .pending-count { margin:0 }
+}
 .install-app { color:var(--gold-light); font-size:14px; cursor:pointer; max-width:330px; }
 button.install-app { display:flex; gap:6px; align-items:center; }
 .club-box,.league-tools { margin:12px auto; padding:16px; border:1px solid var(--line); background:var(--surface); border-radius:9px; }
@@ -72,10 +84,28 @@ button.install-app { display:flex; gap:6px; align-items:center; }
   .rankings .ideal-pitch { gap:6px; padding:6px 0; }
   .rankings .ideal-pitch strong { font-size:11px; }
   .rankings .ideal-pitch img,.rankings .ideal-pitch i { width:42px; }
-  body { padding-bottom:calc(68px + env(safe-area-inset-bottom)); }
-  .club-dock { display:flex; position:fixed; bottom:0; left:0; width:100%; z-index:40; padding:4px 0 calc(4px + env(safe-area-inset-bottom)); border-top:1px solid #363940; background:#101216; }
-  .club-dock a { flex:1; display:grid; justify-items:center; gap:4px; padding:6px 0; font-size:11px; color:#b8bcc4; }
-  .club-dock a[aria-current] { color:var(--gold-light); background:#b49a6a10; border-radius:6px; }
+}
+@media(max-width:800px) {
+  .site-nav.topbar { height:64px }
+  .site-nav .nav-session,.site-nav .menu-button { display:none }
+  html { scroll-padding-bottom:calc(86px + env(safe-area-inset-bottom)) }
+  body { padding-bottom:calc(86px + env(safe-area-inset-bottom)) }
+  .club-dock {
+    display:grid; grid-template-columns:1fr 1.08fr 1.35fr 1.05fr 1fr;
+    position:fixed; bottom:calc(10px + env(safe-area-inset-bottom)); inset-inline:0; margin:auto;
+    width:min(560px,100% - 20px); z-index:40; padding:2px 6px;
+    background:#1b1c21; border-radius:36px; border:1px solid #ffffff38;
+    box-shadow:0 6px 24px #0007, inset 0 1px 5px #ffffff12;
+  }
+  .club-dock a {
+    display:grid; position:relative; justify-items:center; align-content:center; gap:3px;
+    min-height:50px; border-radius:25px; font-size:clamp(10px,2.85vw,12px); line-height:1.2; color:#e1e1e6;
+  }
+  .club-dock a[aria-current] { color:#efd293; background:radial-gradient(ellipse 52% 58% at 50% 40%,#deb45333,transparent) }
+  .club-dock a[aria-current]::before { content:""; position:absolute; top:0; width:23px; height:2px; background:#f3d288; border-radius:4px; box-shadow:0 1px 9px #f4c05499 }
+  .club-dock a[aria-current] svg { filter:drop-shadow(0 1px 5px #f0bf5666) }
+}
+@media(max-width:760px) {
   .club-box,.league-tools { padding:10px; }
   .club-switch button { padding:5px 2px; font-size:12px; }
   .run-line,.place strong { font-size:12px; }
@@ -122,4 +152,11 @@ button.install-app { display:flex; gap:6px; align-items:center; }
   .club-heading .section-label { letter-spacing:1px; }
   .club-heading nav { width:100%; }
   .club-heading nav a { flex:1; justify-content:center; padding:0 3px; }
+}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+  .club-dock,#account-links {
+    background:linear-gradient(155deg,#303138bb,#131419d9);
+    -webkit-backdrop-filter:blur(20px) saturate(145%);
+    backdrop-filter:blur(20px) saturate(145%);
+  }
 }
