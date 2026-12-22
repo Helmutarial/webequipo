@@ -1,3 +1,4 @@
+import { Layers, Download, MapPin } from "lucide-react";
 import { useState } from "react";
 import type { Player } from "@/lib/team";
 import type { Match } from "@/lib/matches";
@@ -76,7 +77,7 @@ export function TradingCard({player,stats,season,competition}:{player:Player;sta
     });
     return canvas;
   }
-  return <details className="record"><summary>Mi cromo · {value} / 99</summary>
+  return <details className="record player-card-export"><summary><Layers size={20}/>Cromo del jugador<Download size={18}/><span><small>Media</small><b>{value}</b> / 99</span></summary>
     <p>Valoración recreativa de {competition} · {season}. Base 50, más 1 por 90 minutos, 3 por gol, 2 por asistencia y 4 por MVP. Máximo 99.</p>
     <Export make={make} id={player.id}/></details>;
 }
@@ -103,6 +104,6 @@ export function CallPoster({game,names}:{game:Match;names:string[]}){
     <MapLink venue={game.venue}/></details>;
 }
 
-export function MapLink({venue}:{venue:string}){
-  return venue ? <a className="text-link" href={"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(venue.split("·").at(-1)?.trim()+", Madrid")} target="_blank" rel="noopener noreferrer">Abrir en Google Maps ↗</a>:null;
+export function MapLink({venue,compact}:{venue:string;compact?:boolean}){
+  return venue ? <a className="text-link" href={"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(venue.split("·").at(-1)?.trim()+", Madrid")} target="_blank" rel="noopener noreferrer">{compact?<><MapPin/>Ubicación</>:"Abrir en Google Maps ↗"}</a>:null;
 }

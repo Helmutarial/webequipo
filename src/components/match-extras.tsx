@@ -1,12 +1,13 @@
 "use client";
 
+import { Clock, ChevronDown, Share } from "lucide-react";
 import { useState } from "react";
 import type { Match } from "@/lib/matches";
 import { resultImage } from "@/lib/result-image";
 
 const labels = { goal: "Gol", substitution: "Cambio", yellow: "Amarilla", red: "Expulsión" };
 
-export function MatchExtras({ match, formation, playerName, portrait }: {
+export function ShareResult({ match, formation, playerName, portrait }: {
   match: Match;
   formation: string[][];
   playerName: (id: string) => string;
@@ -14,9 +15,6 @@ export function MatchExtras({ match, formation, playerName, portrait }: {
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
-  const events = match.events.filter(event => event.type !== "mvp")
-    .sort((a, b) => (a.minute || Infinity) - (b.minute || Infinity));
-
   async function share() {
     setBusy(true);
     setError(false);
@@ -42,9 +40,20 @@ export function MatchExtras({ match, formation, playerName, portrait }: {
     }
   }
 
+  return <div className="share-result">
+    {match.homeScore !== null && match.awayScore !== null &&
+      <button type="button" disabled={busy} onClick={share}><Share size={17}/>{busy ? "Creando imagen…" : "Compartir"}</button>}
+    {error && <span role="alert">No se pudo crear la imagen. Vuelve a intentarlo.</span>}
+  </div>;
+}
+
+export function Timeline({match,playerName}:{match:Match; playerName:(id:string)=>string}) {
+  const events = match.events.filter(event => event.type !== "mvp")
+    .sort((a, b) => (a.minute || Infinity) - (b.minute || Infinity));
+
   return <div className="match-extras">
     {events.length > 0 && <details>
-      <summary>Cronología · {events.length}</summary>
+      <summary><Clock/>Cronología <small>{events.length} {events.length===1?"evento":"eventos"}</small><ChevronDown/></summary>
       <ol>{events.map((event, index) => event.type !== "mvp" && <li key={index} data-kind={event.type}>
         <span>{event.minute ? event.minute + "′" : "Sin min."}</span>
         <div><b>{labels[event.type]}</b> · {playerName(event.player)}
@@ -53,8 +62,5 @@ export function MatchExtras({ match, formation, playerName, portrait }: {
         </div>
       </li>)}</ol>
     </details>}
-    {match.homeScore !== null && match.awayScore !== null &&
-      <button type="button" disabled={busy} onClick={share}>{busy ? "Creando imagen…" : "Compartir resultado"}</button>}
-    {error && <span role="alert">No se pudo crear la imagen. Vuelve a intentarlo.</span>}
   </div>;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { UserRoundCheck, ChevronDown } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useMatches } from "@/components/matches-context";
 import { useTeam } from "@/components/team-context";
@@ -111,7 +112,7 @@ export function MatchAttendance({match,day,initialOpen}:{match:string;day:string
   const [history,setHistory] = useState(false);
   const [opened,setOpened] = useState(initialOpen);
   return <details open={initialOpen} className="match-attendance" onToggle={event=>{if(event.currentTarget.open) setOpened(true)}}>
-    <summary>Disponibilidad y convocatoria</summary>
+    <summary><UserRoundCheck/>Disponibilidad y convocatoria<ChevronDown/></summary>
     {opened && <Panel token="" match={match} day={day} history={history} setHistory={setHistory} picker={null}/>}
   </details>;
 }

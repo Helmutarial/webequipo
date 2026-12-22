@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import SeasonNav from "@/components/season-nav";
+import { ProfilePicker } from "@/components/profile-picker";
 import { LeagueTools } from "@/components/league-tools";
 import { useMatches } from "@/components/matches-context";
 import { getSeasons } from "@/lib/season-utils";
@@ -11,7 +12,7 @@ import { standingsWithRegisteredResults } from "@/lib/registered-standings";
 
 export default function StandingsPage() {
   const { matches } = useMatches();
-  const seasons = useMemo(() => getSeasons(matches), [matches]);
+  const seasons = useMemo(() => getSeasons(matches.filter(m => m.competition.startsWith("Liga"))), [matches]);
   const [selectedSeason, setSelectedSeason] = useState("2026/27");
   const visibleSeason = seasons.includes(selectedSeason) ? selectedSeason : seasons[0];
   const { data: official, loading } = useOfficialCompetition(visibleSeason);
@@ -21,7 +22,8 @@ export default function StandingsPage() {
   return <main className="content-page shell rounds-page league-page">
     <div className="page-intro">
       <div><span className="section-label">TEMPORADA {visibleSeason}</span><h1>Clasificación<span>.</span></h1><p>Tabla de la temporada, posición, puntos y balance del Aldapan Gora.</p></div>
-      <label className="season-selector">Temporada<select value={visibleSeason} onChange={(event) => setSelectedSeason(event.target.value)}>{seasons.map((season) => <option value={season} key={season}>{season}</option>)}</select></label>
+      <ProfilePicker filter label="Temporada" value={visibleSeason} onChange={setSelectedSeason}
+        options={seasons.map(value => ({ value, label:value }))} />
     </div>
     <SeasonNav />
     {aldapanStanding ? <section className="season-summary">

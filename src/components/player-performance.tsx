@@ -1,3 +1,5 @@
+import { ArrowRight, ChevronDown, FileText } from "lucide-react";
+import { ProfilePicker } from "./profile-picker";
 import Link from "next/link";
 import { TradingCard } from "./club-posters";
 import { useState } from "react";
@@ -5,7 +7,7 @@ import type { Player } from "@/lib/team";
 import type { Match } from "@/lib/matches";
 import { calculateMatchMinutes, calculatePlayerStats } from "@/lib/player-stats";
 
-const tabs = ["Resumen", "Evolución", "Comparar"] as const;
+const tabs = ["Resumen", "Partidos", "Comparar"] as const;
 export type PlayerTab = typeof tabs[number];
 const decimal = new Intl.NumberFormat("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 type Totals = Pick<Player, "minutes" | "goals" | "assists" | "appearances" | "starterAppearances" | "substituteAppearances" | "mvpCount">;
@@ -16,7 +18,7 @@ const counts = {
 
 function rates(stats: Totals) {
   const rate = (n: number) => stats.minutes > 0 ? decimal.format(n * 90 / stats.minutes) : "—";
-  return { Goles: rate(stats.goals), Asistencias: rate(stats.assists), "Goles + asist.": rate(stats.goals + stats.assists) };
+  return { Goles: rate(stats.goals), Asistencias: rate(stats.assists), "Goles + asistencias": rate(stats.goals + stats.assists) };
 }
 
 type Props = { player: Player; players: Player[]; matches: Match[]; competition:string; ratings?: {matchId:string; evaluation:string}[]; tab: PlayerTab; setTab: (tab:PlayerTab)=>void };
@@ -27,7 +29,7 @@ export function PlayerPerformance({ player, players, matches, competition, ratin
   const games = matches.filter(m => m.status === "finished").sort((a,b) => a.date.localeCompare(b.date));
   const totals = calculatePlayerStats(games, players);
   const stats = totals.get(player.id)!;
-  const peers = players.filter(p => p.active && p.id !== player.id).sort((a,b) => a.name.localeCompare(b.name, "es"));
+  const peers = players.filter(p => p.active && p.id !== player.id).sort((a,b) => (a.number || Infinity) - (b.number || Infinity) || a.name.localeCompare(b.name, "es"));
   const peer = peers.find(p => p.id === otherId);
   const other = peer && totals.get(peer.id);
   const keys = Object.keys(counts) as (keyof typeof counts)[];
@@ -38,11 +40,12 @@ export function PlayerPerformance({ player, players, matches, competition, ratin
       <button key={label} type="button" aria-pressed={tab === label} onClick={() => setTab(label)}>{label}</button>)}
     </nav>
     {!games.length ? <p>No hay partidos finalizados con estos filtros.</p> : tab === "Resumen" ? <>
-      <div className="stat-grid">{keys.map(key => key === "minutes" ?
+      <div className="player-totals">{(["appearances","mvpCount","starterAppearances","goals","minutes","assists"] as const).map(key => key === "minutes" ?
         <button type="button" key={key} aria-expanded={expanded} aria-controls="minutes-detail" onClick={() => setExpanded(!expanded)}>
-          <b>{stats.minutes}</b>Minutos {expanded ? "▴" : "▾"}
-        </button> : <div key={key}><b>{stats[key]}</b>{counts[key]}</div>)}</div>
+          Minutos <b>{stats.minutes} <small>{expanded ? "▴" : "▾"}</small></b>
+        </button> : <div key={key}>{counts[key]}<b>{stats[key]}</b></div>)}</div>
       <div id="minutes-detail" hidden={!expanded}>
+        <p>Partidos como suplente · {stats.substituteAppearances}</p>
         {expanded && (stats.appearances ? [...games].reverse().map(match => {
           const row = calculateMatchMinutes(match, players).find(r => r.playerId === player.id);
           return row && <Link key={match.id} href={`/partidos/${encodeURIComponent(match.id)}`}>
@@ -52,17 +55,17 @@ export function PlayerPerformance({ player, players, matches, competition, ratin
         }) : <p>Sin minutos registrados.</p>)}
       </div>
       <h2>Por 90 minutos</h2>
-      <div className="stat-grid rates">{Object.entries(averages).map(([label, value]) =>
-        <div key={label}><b>{value}</b>{label}</div>)}</div>
+      <div className="player-totals per-game">{Object.entries(averages).map(([label, value]) =>
+        <div key={label}>{label}<b>{value}</b></div>)}</div>
       {!stats.minutes && <p>Sin minutos registrados para calcular las medias.</p>}
       <TradingCard player={player} stats={stats} season={games[0].season} competition={competition}/>
-    </> : tab === "Evolución" ? <Evolution ratings={ratings} player={player} players={players} matches={games} /> : <>
-      <label className="peer-picker">Comparar a {player.name} con
-        <select value={otherId} onChange={e => setOtherId(e.target.value)}>
-          <option value="">Elige un compañero</option>
-          {peers.map(p => <option key={p.id} value={p.id}>{p.name}{p.number ? " · #" + p.number : ""}</option>)}
-        </select>
-      </label>
+    </> : tab === "Partidos" ? <Evolution ratings={ratings} player={player} players={players} matches={games} /> : <>
+      <div className="peer-picker">
+        <ProfilePicker label={`Comparar a ${player.name} con`} value={otherId} onChange={setOtherId}
+          options={[{ value: "", label: "Elige un compañero" }, ...peers.map(p => ({
+            value: p.id, label: p.number ? `#${p.number} · ${p.name}` : p.name,
+          }))]} />
+      </div>
       {peer && other && <table className="peer-table">
         <thead><tr><th scope="col">{player.name}</th><th scope="col">Totales</th><th scope="col">{peer.name}</th></tr></thead>
         <tbody>{keys.map(key => <tr key={key}>
@@ -95,20 +98,21 @@ function Evolution({ player, players, matches, ratings }: Omit<Props,"competitio
       return <button key={row.match.id} type="button" aria-label={title} title={title}
         aria-pressed={row === active} onClick={() => setSelected(row.match.id)}>
         <span>{row.stats.appearances ? row.stats.minutes : "—"}</span>
-        <i style={{ height: Math.max(2, 70 * row.stats.minutes / max) }} />
+        <i style={{ height: Math.max(2, 60 * row.stats.minutes / max) }} />
         {caption}
       </button>;
     })}</div>
     <p>Selecciona una barra para ver el partido. El guion indica que no consta participación.</p>
     <Link className="round-insight" href={`/partidos/${encodeURIComponent(match.id)}`}>
-      <small>{match.competition} · {new Date(match.date).toLocaleDateString("es-ES")}</small>
-      <strong>{match.opponent} ↗</strong>
+      <small>{match.competition} · {new Date(match.date).toLocaleDateString("es-ES", {day:"2-digit", month:"2-digit", year:"numeric"})}</small>
+      <strong>{match.opponent}<ArrowRight size={20} aria-hidden /></strong>
       <span>{stats.appearances ? (stats.starterAppearances ? "Titular" : "Suplente") + " · " + stats.minutes + " min" : "Sin participación registrada"}</span>
-      <span>Goles {stats.goals} · Asistencias {stats.assists}{stats.mvpCount ? " · MVP" : ""}</span>
+      <span>{stats.goals} {stats.goals === 1 ? "gol" : "goles"} · {stats.assists} {stats.assists === 1 ? "asistencia" : "asistencias"}{stats.mvpCount ? " · MVP" : ""}</span>
     </Link>
-    {ratings && <article className="game-review" aria-live="polite">
-      <Link href={"/partidos/"+encodeURIComponent(match.id)+"#analisis"}>Valoración · {match.opponent} ↗</Link>
+    {ratings && <details className="game-review player-report" key={match.id}>
+      <summary><FileText size={19}/>Valoración del partido<ChevronDown size={18}/></summary>
+      <Link href={"/partidos/"+encodeURIComponent(match.id)+"#analisis"}>Ver análisis · {match.opponent} →</Link>
       <p>{evaluation || "Sin valoración para este partido."}</p>
-    </article>}
+    </details>}
   </div>;
 }

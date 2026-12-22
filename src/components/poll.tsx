@@ -58,10 +58,10 @@ export function Poll({game,admin}:{game:Match;admin:boolean}){
   }
   if(!data || (!admin && data.state==="idle"))return null;
   const options=players.filter(p=>data.eligible.includes(p.id)).map(p=><option key={p.id} value={p.id}>{p.name}</option>);
-  return <fieldset className="club-box ballot" disabled={busy}>
-    <legend>MVP de los jugadores</legend>
+  return <fieldset className="club-box ballot" data-state={data.state} disabled={busy}>
+    <legend>Votación MVP</legend>
     {data.state==="idle" && (data.eligible.length ? <>
-      <p>Se avisará a quienes hayan jugado y tengan activados los avisos de convocatorias con su cuenta.</p>
+      <p className="sr-only">Se avisará a quienes hayan jugado y tengan activados los avisos de convocatorias con su cuenta.</p>
       <button className="club-action" onClick={()=>send("open")}>Abrir votación y avisar</button>
     </>:<p>Registra primero la alineación.</p>)}
     {data.state==="closed" && <Tally results={data.results}/>}

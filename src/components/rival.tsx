@@ -1,3 +1,4 @@
+import { ChartColumnIncreasing, ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { useMatches } from "./matches-context";
 import { useOfficialCompetition } from "./official-competition";
@@ -12,7 +13,7 @@ export function Rival({match}:{match:Match}) {
   const table=data?tableFromFixtures(data,games):[];
   const previous=matches.filter(g=>g.status==="finished"&&g.date<match.date&&key(g.opponent)===key(match.opponent)).sort((a,b)=>b.date.localeCompare(a.date));
   return <details className="club-box scout">
-    <summary>Comparar con {match.opponent}</summary>
+    <summary><ChartColumnIncreasing/><span>Comparar con {match.opponent}<small>Estadísticas y rendimiento</small></span><ChevronDown/></summary>
     <div className="sheet-fields">{["Aldapan Gora",match.opponent].map(team=>{
       const row=table.find(r=>key(r.team)===key(team));
       const last=games.filter(g=>[g.homeTeam,g.awayTeam].some(t=>key(t)===key(team))).slice(-5).reverse();

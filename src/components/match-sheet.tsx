@@ -1,3 +1,4 @@
+import { Pencil } from "lucide-react";
 import { useState } from "react";
 import { useMatches } from "./matches-context";
 import { useTeam } from "./team-context";
@@ -11,7 +12,7 @@ export function MatchSheet({game,formation}:{game:Match;formation:string[][]}) {
   const [open,setOpen]=useState(false);
   const [saved,setSaved]=useState(false);
   return <section className="acta">
-    {!open ? <button className="club-action" onClick={()=>setOpen(true)}>{saved?"Acta guardada · Editar":"Editar acta"}</button> :
+    {!open ? <button className="club-action" onClick={()=>setOpen(true)}><Pencil size={16}/>{saved?"Acta guardada · Editar":"Editar acta"}</button> :
       <Editor game={game} formation={formation} close={ok=>{setSaved(ok);setOpen(false);}}/>}
   </section>;
 }

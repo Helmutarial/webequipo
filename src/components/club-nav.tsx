@@ -16,7 +16,7 @@ function Pitch({ size }: { size: number }) {
 const routes = [
   ["/", "Inicio", House, []],
   ["/equipo", "Plantilla", Users, []],
-  ["/jornadas", "Competición", Shield, ["/partidos", "/clasificacion", "/amistosos", "/calendario"]],
+  ["/jornadas", "Competición", Shield, ["/partidos", "/clasificacion", "/calendario"]],
   ["/rankings", "Rankings", Trophy, []],
   ["/modelo", "Pizarra", Pitch, ["/alineaciones"]],
 ] as const;

@@ -4,6 +4,7 @@ import { Suspense, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import SeasonNav from "@/components/season-nav";
+import { ProfilePicker } from "@/components/profile-picker";
 import { useMatches } from "@/components/matches-context";
 import { getMatchSeason, getSeasons } from "@/lib/season-utils";
 import { formatOfficialSync, useOfficialCompetition } from "@/components/official-competition";
@@ -36,7 +37,8 @@ export default function MatchdaysPage() {
 
 function Matchdays() {
   const params = useSearchParams();
-  const { matches, loading: matchesLoading } = useMatches(); const seasons = useMemo(() => getSeasons(matches), [matches]);
+  const { matches, loading: matchesLoading } = useMatches();
+  const seasons = useMemo(() => getSeasons(matches.filter(m => m.competition.startsWith("Liga"))), [matches]);
   const selectedSeason = params.get("temporada") ?? "2026/27";
   const visibleSeason = seasons.includes(selectedSeason) ? selectedSeason : seasons[0];
   const { data, loading } = useOfficialCompetition(visibleSeason);
@@ -64,9 +66,8 @@ function Matchdays() {
   const dayMatches = [...(matchdays[day] ?? [])].sort((a, b) => Number(restingTeam(b)) - Number(restingTeam(a)) || Number(isClubFixture(b)) - Number(isClubFixture(a)));
   return <main className="content-page shell rounds-page">
     <div className="page-intro"><div><span className="section-label">COMPETICIÓN OFICIAL</span><h1>Jornadas<span>.</span></h1></div>
-      <label className="season-selector">Temporada<select value={visibleSeason} onChange={event => selectRound(event.target.value)}>
-        {seasons.map(season => <option key={season}>{season}</option>)}
-      </select></label>
+      <ProfilePicker filter label="Temporada" value={visibleSeason} onChange={selectRound}
+        options={seasons.map(value => ({ value, label:value }))} />
     </div>
     <SeasonNav />
     {loading || matchesLoading ? <p className="muted">Cargando jornadas…</p> : days.length ? <>

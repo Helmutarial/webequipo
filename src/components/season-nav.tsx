@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const items = [
-  { href: "/amistosos", label: "Amistosos" },
   { href: "/jornadas", label: "Jornadas" },
   { href: "/clasificacion", label: "Clasificación" },
 ];

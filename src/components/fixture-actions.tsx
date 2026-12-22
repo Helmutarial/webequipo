@@ -1,5 +1,6 @@
 "use client";
 
+import { CalendarPlus, Share } from "lucide-react";
 import { useState } from "react";
 import { MapLink } from "./club-posters";
 import type { Match } from "@/lib/matches";
@@ -43,13 +44,13 @@ export function FixtureActions({ match }: { match: Match }) {
     }
   }
 
-  return <section className="fixture-actions" aria-label="Información del partido">
-    <span className="section-label">{home ? "Local" : "Visitante"}</span>
-    <h2>{venue}</h2>
-    <MapLink venue={match.venue}/>
+  return <section className="fixture-info" aria-label="Información del partido">
+    <h2>Información del partido</h2>
+    <span>{home ? "Local" : "Visitante"} · {venue.split("·").at(-1)?.trim()}</span>
     <div>
-      {calendar && <a href={"https://calendar.google.com/calendar/render?" + calendar} target="_blank" rel="noopener noreferrer">Añadir a Google Calendar ↗</a>}
-      <button type="button" onClick={share}>Compartir partido</button>
+      <MapLink compact venue={match.venue}/>
+      {calendar && <a href={"https://calendar.google.com/calendar/render?" + calendar} target="_blank" rel="noopener noreferrer"><CalendarPlus/>Calendario</a>}
+      <button type="button" onClick={share}><Share/>Compartir</button>
     </div>
     {feedback && <p role="status">{feedback}</p>}
   </section>;

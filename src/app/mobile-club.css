@@ -20,7 +20,7 @@ main .fixture-date.section-label { font-size:clamp(10px,3vw,13px); letter-spacin
 .league-tools>.club-switch button { font-size:clamp(10px,3.15vw,14px); white-space:nowrap }
 .league-tools>.club-switch button:first-child { flex:1.16 }
 
-.section-tabs.league-tabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); text-align:center }
+.section-tabs.league-tabs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); text-align:center }
 .next-rival { margin-bottom:10px }
 .next-rival h2 { font-size:16px; margin:0 0 6px; justify-content:space-between; text-align:right }
 .next-rival h2 span,.next-rival small { color:var(--gold-light); font-size:12px; white-space:nowrap }
@@ -38,7 +38,9 @@ main .fixture-date.section-label { font-size:clamp(10px,3vw,13px); letter-spacin
 .match-mvp-spotlight :is(img,.mvp-photo-placeholder) { width:82px; height:88px; align-self:center; font-size:32px; object-position:center }
 .match-mvp-spotlight h2 { margin:4px 0 0; font-size:22px }
 .match-mvp-spotlight p { margin:3px 0 0 }
-.game-review { margin-top:10px; padding:12px; background:var(--surface); border-left:3px solid var(--gold) }
+.game-review[open] { background:var(--surface); border-radius:7px; padding-bottom:12px }
+.game-review[open] summary { margin-bottom:12px }
+.game-review[open]>:not(summary) { display:block; padding-inline:12px }
 .game-review a { color:var(--gold-light); font-weight:700 }
 .evolution .game-review p { text-align:justify; hyphens:none; white-space:pre-line; overflow-wrap:anywhere; color:var(--cream); margin:6px 0 0; font-size:14px; line-height:1.45 }
 .player-page .private-player-view { padding:12px; margin-top:14px }
@@ -171,7 +173,6 @@ main .fixture-date.section-label { font-size:clamp(10px,3vw,13px); letter-spacin
 .match-attendance summary { cursor:pointer; padding:12px; text-align:center; color:var(--black); background:var(--gold-light); font-size:14px; font-weight:700; border-radius:6px }
 @media(max-width:800px) {
   .club-home .club-heading { padding:8px 0 }
-  .club-home .club-heading h1 { font-size:24px; margin:2px 0 }
   .club-home .club-fixtures,.recent-games { grid-template-columns:1fr; gap:8px }
   .club-fixtures h2 { font-size:16px }
   .club-fixtures time,.club-fixtures article>footer :is(span,a) { font-size:11px }
@@ -196,7 +197,6 @@ main .fixture-date.section-label { font-size:clamp(10px,3vw,13px); letter-spacin
   .club-home .section-heading .section-label { display:none }
   .club-home .section { padding-top:6px }
   .club-home .club-heading .section-label { display:none }
-  .club-home .club-heading h1 { font-size:21px }
   .club-home .club-heading { padding:0 }
   .club-home .match-star { padding:4px 8px; line-height:1.08 }
   .club-home .match-star :is(img,i) { width:48px; height:48px }
@@ -225,4 +225,126 @@ main .fixture-date.section-label { font-size:clamp(10px,3vw,13px); letter-spacin
   .board-tabs:has(button:nth-child(3):last-child) { grid-template-columns:1.2fr 1.1fr 1fr; gap:4px }
   .board-tabs button { font-size:clamp(11px,3vw,13px) }
   .pizarra-page .page-intro { margin-bottom:16px }
+}
+
+/* Plantilla y resumen de rendimiento */
+.team-grid .team-card { display:flex; flex-direction:column; min-width:0; border-radius:9px; overflow:hidden }
+.team-card .team-card-info { display:flex; flex-direction:column; flex:1; padding:11px 14px; line-height:1.25; overflow-wrap:anywhere }
+.team-card-info>span { line-height:1.4; letter-spacing:1px }
+.team-card .team-card-info h2 { margin:5px 0 3px; font-size:17px }
+.team-card .team-card-info p { text-align:left; font-size:11px; color:#adaeb4; margin:0 0 8px }
+.team-card .team-card-info strong { font-size:11px; margin-top:auto }
+.squad-page .page-intro { display:block; margin-bottom:20px }
+.squad-page .page-intro p { margin:14px 0 0; max-width:620px; color:#aaaab1; font-size:14px; line-height:1.42; text-align:justify }
+.player-totals,.player-page .player-card-export,.player-report>summary {
+  background:#101115; border:1px solid var(--line); border-radius:7px; margin-top:12px;
+}
+.player-totals { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); padding:4px 0 }
+.player-totals>* {
+  display:flex; justify-content:space-between; align-items:center; gap:3px; font-size:13px;
+  min-height:30px; padding:2px clamp(8px,3vw,16px); color:#dddde0;
+}
+.player-totals:not(.per-game)>:nth-child(odd) { border-right:1px solid var(--line) }
+.player-totals>:nth-child(n+3),.per-game>:nth-child(2) { border-top:1px solid var(--line) }
+.player-totals b { color:var(--cream); font:700 18px/1.1 'Space Grotesk',sans-serif; white-space:nowrap }
+.player-totals button b,.per-game b { color:var(--gold-light) }
+.player-totals small { font-size:12px }
+.player-totals.per-game { grid-template-columns:1fr; margin-top:0 }
+.player-page .player-card-export { padding:0 }
+.player-page .player-card-export>summary,.player-report>summary {
+  display:flex; align-items:center; gap:10px; padding:6px 12px; min-height:44px;
+  color:var(--cream); font-size:13px; font-weight:700; cursor:pointer; list-style:none;
+}
+.player-page summary::-webkit-details-marker { display:none }
+.player-page .player-card-export summary svg:last-of-type,.player-report>summary svg:last-child { margin-left:auto }
+.player-card-export summary span { padding-inline:12px; border-left:1px solid var(--line); color:#aaaab1; font-size:15px; line-height:1.1 }
+.player-card-export summary small { display:block; font-size:10px }
+.player-card-export summary b,.player-report>summary svg { color:var(--gold-light) }
+.player-card-export[open] { padding-bottom:10px }
+.player-card-export>:not(summary) { margin-inline:12px }
+.player-report>summary { border-left:3px solid var(--gold-light) }
+.player-report[open]>summary svg:last-child { transform:rotate(180deg) }
+@media(max-width:800px) {
+  .content-page:is(.squad-page,.rounds-page,.personal-page,.news-list,.pizarra-page) { padding-top:8px }
+  .content-page:is(.squad-page,.rounds-page,.personal-page,.pizarra-page)>.page-intro { align-items:flex-start; margin-top:0 }
+  .club-home .club-heading h1,
+  .content-page:is(.squad-page,.rounds-page,.personal-page,.pizarra-page)>.page-intro h1,
+  .personal-page>header h1,.content-page.news-list>h1,.player-page .profile-copy h1 {
+    font-size:24px; line-height:1.04; letter-spacing:-.05em; margin-block:2px;
+  }
+  .personal-page>header { align-items:flex-start }
+  .personal-page>header button { align-self:center }
+  .player-page .profile-copy h1 { margin-block:10px }
+  .player-page.content-page { padding-top:14px }
+  .player-page .player-profile { margin-top:14px }
+  .player-page .player-stats-filter { margin-top:10px; padding-top:10px }
+  .player-page .player-stats-filter label { gap:5px }
+  .player-page .player-stats-filter select { min-height:36px; padding:6px 8px }
+  .player-page .performance { margin-top:12px }
+  .player-page .performance nav button { min-height:40px }
+  .player-page .performance h2 { margin:12px 0 7px }
+  .player-page .profile-copy .profile-alias { min-height:35px; line-height:1.3; text-align:left }
+  .player-totals>* { min-height:27px }
+  .player-page .performance,.player-page .player-card-export,.player-report>summary { margin-top:10px }
+}
+@media(max-width:800px) and (max-height:730px) {
+  .content-page:is(.squad-page,.rounds-page,.personal-page,.news-list,.pizarra-page) { padding-top:4px }
+  .club-home .club-heading { padding-top:4px }
+  .club-home .club-heading .section-label { display:inline }
+  .player-totals>* { min-height:26px }
+  .player-page .player-profile { margin-top:8px }
+  .player-page .performance,.player-page .player-stats-filter,.player-totals,.player-report>summary,.player-page .player-card-export { margin-top:8px }
+}
+
+.player-stats-filter>:is(.profile-picker,.profile-competition) {
+  flex:1; min-width:0; color:#aaaab1; font-size:9px; font-weight:700;
+  letter-spacing:1px; text-transform:uppercase;
+}
+.profile-picker { position:relative; width:100% }
+.profile-picker>button:not(.news-filter),.profile-competition strong,.profile-options button {
+  display:flex; align-items:center; justify-content:space-between; gap:6px; cursor:pointer;
+  width:100%; min-height:36px; border-radius:5px; padding:6px 9px;
+  font:700 14px/1.3 'DM Sans',sans-serif; text-transform:none; letter-spacing:0;
+  text-align:left; overflow-wrap:anywhere;
+}
+.profile-picker>button:not(.news-filter),.profile-competition strong {
+  background:var(--surface); color:var(--cream); border:1px solid var(--line); margin-top:5px;
+}
+.profile-competition strong { cursor:default }
+.profile-picker svg { flex:none }
+.season-filter { max-width:320px }
+.season-filter .news-filter { width:100%; cursor:pointer }
+.season-filter .profile-options { right:0; left:auto }
+@media(max-width:800px) {
+  .rounds-page .page-intro:has(.season-filter) { display:grid; grid-template-columns:1fr; gap:12px; margin-bottom:14px }
+  .season-filter,.season-filter .news-filter { max-width:none }
+}
+.profile-options {
+  position:absolute; top:calc(100% + 6px); left:0; z-index:46; background:#24252a;
+  border:1px solid #ffffff40; border-radius:18px; box-shadow:0 12px 30px #0007;
+  padding:6px 12px; width:min(260px,85vw); max-height:min(310px,38dvh);
+  overflow:auto; overscroll-behavior:contain;
+}
+.profile-picker .profile-options button { min-height:44px; color:var(--cream); font-weight:500; padding-inline:5px }
+.profile-options button+button { border-top:1px solid #ffffff10 }
+.profile-picker .profile-options button:is(:hover,[aria-pressed=true]) { color:var(--gold-light) }
+.profile-picker .profile-options button:focus-visible { outline:1px solid var(--gold-light) }
+.peer-picker .profile-options { left:auto; right:0; width:min(100%,300px) }
+.peer-picker .profile-picker>button { min-height:42px; margin-top:8px }
+.player-page .evolution h2 { margin:16px 0 11px }
+.evolution .round-bars { grid-template-columns:repeat(auto-fit,minmax(32px,1fr)); gap:4px }
+.evolution .round-bars button { min-width:0; height:118px; gap:6px; padding:6px 0; font-size:12px }
+.evolution>p { margin:5px 0 13px; font-size:13px; line-height:1.42; text-align:left }
+.evolution .round-insight {
+  grid-template-columns:1fr auto; gap:6px; padding:10px 14px; border:1px solid #393b41;
+  border-radius:8px; background:#111318; font-size:13px; line-height:1.35;
+}
+.evolution .round-insight :is(small,strong) { grid-column:1/-1 }
+.evolution .round-insight strong { display:flex; align-items:center; justify-content:space-between; color:var(--cream); font-size:17px }
+.round-insight strong svg { flex:none; color:var(--gold-light) }
+.evolution .round-insight span:last-child { color:#ccced3; text-align:right }
+.evolution .game-review summary { margin-top:14px }
+@media(max-width:760px) {
+  .peer-picker .profile-options { top:auto; bottom:calc(100% + 5px); max-height:min(290px,35dvh) }
+  .evolution .round-bars { grid-template-columns:repeat(auto-fit,minmax(10.5%,1fr)) }
 }

@@ -1,0 +1,81 @@
+.fixture-page.content-page { padding-top:0; max-width:860px; line-height:1.3 }
+.fixture-page .fixture-nav { margin:0 0 12px }
+.fixture-hero,.scorer-list>div,.fixture-page .match-star,.fixture-info,.fixture-changes article,
+.fixture-page :is(.match-extras,.fixture-report,.scout,.match-attendance,.ballot) {
+  border:1px solid #34363c; border-radius:9px; background:#12151a;
+}
+.fixture-hero { padding:10px 12px 0; text-align:center; margin-bottom:12px }
+.fixture-hero[data-finished=true] { border-top:3px solid var(--gold-light) }
+.fixture-hero h1 { font-size:clamp(11px,3vw,15px); line-height:1.25; letter-spacing:.025em; color:var(--gold-light); margin:0 0 8px }
+.fixture-score { display:grid; grid-template-columns:1fr 32% 1fr; align-items:center; gap:3px }
+.fixture-team,.fixture-center { display:grid; justify-items:center; gap:5px; min-width:0 }
+.fixture-team { align-self:start; font-size:clamp(12px,3.35vw,17px); line-height:1.13; text-wrap:balance; overflow-wrap:anywhere }
+.fixture-team :is(img,b) { width:clamp(48px,15vw,80px); aspect-ratio:1; object-fit:contain; display:grid; place-items:center }
+.fixture-center>b { font:700 clamp(26px,9vw,54px)/1.1 'Space Grotesk',sans-serif; letter-spacing:-.04em; color:var(--gold-light); overflow-wrap:anywhere }
+.fixture-center span,.fixture-venue span { display:inline-flex; align-items:center; gap:3px; border:1px solid currentColor; border-radius:30px; color:var(--gold-light); font-size:clamp(10px,2.7vw,13px); padding:2px 6px; font-weight:700 }
+.fixture-center [data-outcome=Victoria] { background:#173827; color:#a0e6ad }
+.fixture-center [data-outcome=Derrota] { background:#482225; color:#ffb1ab }
+.fixture-center [data-outcome=Empate] { background:#34363c; color:#eee }
+.fixture-center small,.fixture-venue { color:#b6b7bc; font-size:12px }
+.fixture-venue { margin-top:10px; padding:7px 0; border-top:1px solid var(--line) }
+.fixture-venue span { margin-left:6px }
+.fixture-tools { display:flex; align-items:center; border-top:1px solid var(--line) }
+.fixture-tools:empty { display:none }
+.fixture-tools>* { flex:1; margin:0; min-width:0 }
+.fixture-tools .acta:has(fieldset) { flex-basis:100%; text-align:left }
+.fixture-tools .acta:has(fieldset)+div { display:none }
+.fixture-tools .acta>.club-action,.share-result button,.fixture-info div>* {
+  display:flex; justify-content:center; align-items:center; gap:7px; color:var(--gold-light);
+  font-size:13px; font-weight:700; cursor:pointer; padding:0; min-height:40px; width:100%; background:none; border:none;
+}
+.fixture-tools .acta+.share-result { border-left:1px solid var(--line) }
+.fixture-hero[data-finished=false] { padding:15px; margin-bottom:20px }
+.fixture-hero[data-finished=false] .fixture-score { margin:16px 0 }
+.fixture-hero[data-finished=false] .fixture-tools { border:0; margin-top:6px }
+.fixture-hero[data-finished=false] .acta>.club-action { border:1px solid #45474d; border-radius:7px }
+.fixture-page .match-view-switch { margin:0 0 9px }
+.match-view-switch button { border-radius:5px; font-size:14px }
+.fixture-page .match-view-switch button { min-height:36px }
+.fixture-page .match-view-switch button[aria-pressed=true] { background:var(--gold-light) }
+.scorer-list h2,.fixture-changes h2,.fixture-info h2 { font-size:16px; margin:0 0 6px; letter-spacing:0 }
+.scorer-list>div { padding:3px 10px }
+.scorer-list article,.fixture-changes article { display:flex; align-items:center; gap:8px; padding:5px 0; font-size:14px }
+.scorer-list article+article { border-top:1px solid var(--line) }
+.scorer-list article::before { content:""; width:3px; height:28px; background:var(--gold-light) }
+:is(.scorer-list,.fixture-changes) article :is(img,i) { width:29px; height:29px; flex:none; border-radius:50%; object-fit:cover; object-position:50% 20%; display:grid; place-items:center; background:#303139; font-style:normal; font-weight:700 }
+.scorer-list article span { display:flex; gap:7px; align-items:center; margin-left:auto; white-space:nowrap; font-size:13px }
+.scorer-list article svg { color:var(--gold-light) }
+.scorer-list small,.fixture-info>span,.fixture-page summary small { display:block; font-size:12px; color:#bfc0c6; font-weight:400 }
+.fixture-page .match-star { margin:10px 0; background:linear-gradient(110deg,#14161b 45%,#29251d); padding:6px 12px; gap:10px }
+.fixture-page .match-star>div { padding-left:10px; border-left:2px solid var(--gold-light) }
+.fixture-page .laurel { border:0; padding:0; width:45px }
+.fixture-page :is(.scout,.match-attendance,.fixture-info,.ballot,.fixture-report,.match-extras) { display:block; max-width:none; margin:10px 0; padding:0 }
+.fixture-page :is(.scout,.match-attendance,.fixture-report,.match-extras details)>summary:first-child {
+  display:flex; gap:9px; align-items:center; padding:9px 13px; min-height:42px; cursor:pointer; border:none;
+  font-size:14px; font-weight:700; color:var(--cream); background:none; text-align:left;
+}
+.fixture-page summary::-webkit-details-marker { display:none }
+.fixture-page summary>svg { width:18px; height:18px; color:var(--gold-light); flex:none }
+.fixture-page summary>svg:last-child,.fixture-page .match-extras summary small { margin-left:auto }
+.fixture-page .match-extras summary>svg:last-child { margin-left:0 }
+.fixture-page details[open]>summary>svg:last-child { transform:rotate(180deg) }
+.fixture-page .match-extras ol,.fixture-page .scout[open]>*:not(summary) { padding-inline:12px }
+.fixture-page .fixture-report { border-left:3px solid var(--gold-light) }
+.fixture-report summary small { display:flex; align-items:center; gap:3px; font-size:11px }
+.fixture-report .private-match-report { margin:0 }
+.fixture-page .ballot { padding:10px }
+.fixture-page .ballot[data-state=idle] { padding:6px 10px; text-align:right }
+.fixture-page .ballot[data-state=idle] legend { float:left; line-height:36px; font-size:14px; color:var(--cream); padding:0 }
+.fixture-page .ballot[data-state=idle] .club-action { width:auto; display:inline-flex; font-size:12px; min-height:36px; padding:6px 10px }
+.fixture-page .scout,.fixture-page .match-attendance { margin:14px 0 }
+.fixture-page :is(.scout,.match-attendance)>summary:first-child { min-height:56px; font-size:15px }
+.fixture-page .fixture-info { padding:14px }
+.fixture-info>div { display:flex; border-top:1px solid var(--line); padding-top:10px; margin-top:10px }
+.fixture-info div>* { flex-direction:column; color:var(--cream); font-size:12px; gap:4px }
+.fixture-info div>*+* { border-left:1px solid var(--line) }
+.fixture-info svg { color:var(--gold-light); width:21px }
+.fixture-changes { margin-top:12px }
+.fixture-changes article { margin:4px 0; padding:6px 9px; font-size:13px; gap:6px }
+.fixture-changes time { font-weight:700; min-width:25px; color:var(--gold-light) }
+.fixture-changes small { margin-left:auto; color:#aaa }
+.fixture-changes article span,.fixture-changes article strong { overflow-wrap:anywhere }
