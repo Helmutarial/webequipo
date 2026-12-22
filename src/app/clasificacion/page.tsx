@@ -1,8 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import SeasonNav from "@/components/season-nav";
-import { ProfilePicker } from "@/components/profile-picker";
+import { Suspense, useMemo } from "react";
+import { useSearchParams } from "next/navigation";
+import { CompetitionHeader } from "@/components/season-nav";
 import { useMatches } from "@/components/matches-context";
 import { getSeasons } from "@/lib/season-utils";
 import { formatOfficialSync, useOfficialCompetition } from "@/components/official-competition";
@@ -10,21 +10,21 @@ import { getTeamCrest, teamLabel } from "@/lib/team-crests";
 import { standingsWithRegisteredResults } from "@/lib/registered-standings";
 
 export default function StandingsPage() {
+  return <Suspense fallback={<p>Cargando clasificación…</p>}><Standings /></Suspense>;
+}
+
+function Standings() {
   const { matches } = useMatches();
   const seasons = useMemo(() => getSeasons(matches.filter(m => m.competition.startsWith("Liga"))), [matches]);
-  const [selectedSeason, setSelectedSeason] = useState("2026/27");
+  const selectedSeason = useSearchParams().get("temporada") ?? "2026/27";
+  const setSelectedSeason = (temporada: string) => window.history.replaceState(null, "", "/clasificacion?" + new URLSearchParams({ temporada }));
   const visibleSeason = seasons.includes(selectedSeason) ? selectedSeason : seasons[0];
   const { data: official, loading } = useOfficialCompetition(visibleSeason);
   const visibleStandings = useMemo(() => standingsWithRegisteredResults(official, matches, visibleSeason), [official, matches, visibleSeason]);
   const aldapanStanding = visibleStandings.find((team) => team.team.toUpperCase().includes("ALDAPAN GORA"));
 
   return <main className="content-page shell rounds-page league-page">
-    <div className="page-intro">
-      <div><span className="section-label">COMPETICIÓN OFICIAL</span><h1>Clasificación<span>.</span></h1></div>
-      <ProfilePicker filter label="Temporada" value={visibleSeason} onChange={setSelectedSeason}
-        options={seasons.map(value => ({ value, label:value }))} />
-    </div>
-    <SeasonNav />
+    <CompetitionHeader title="Clasificación" season={visibleSeason} seasons={seasons} onChange={setSelectedSeason} />
     {aldapanStanding ? <section className="league-totals">
       <div><span>Posición</span><strong>{aldapanStanding.position}.º</strong></div>
       <div><span>Puntos</span><strong>{aldapanStanding.points}</strong></div>

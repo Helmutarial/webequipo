@@ -1,13 +1,11 @@
 import { getDatabase } from "@/lib/db";
 import { getRequestSession, isAdminRequest } from "@/lib/auth";
-import { createHash, randomBytes } from "node:crypto";
 import { calculateMatchMinutes } from "@/lib/player-stats";
 import { after } from "next/server";
 import { mvpDevices, sendAlerts } from "@/lib/push";
 
 const fail=(status=400)=>Response.json({error:"Operación no disponible"},{status});
-const digest=(token:string)=>createHash("sha256").update(token).digest("hex");
-async function context(game:string, token:string) {
+async function context(game:string) {
   const db=await getDatabase();
   const match=await db.get("SELECT * FROM matches WHERE id=? AND status='finished'",game);
   if(!match) return;
@@ -15,8 +13,7 @@ async function context(game:string, token:string) {
   const eligible=calculateMatchMinutes({...match,starters:JSON.parse(match.starters),substitutes:JSON.parse(match.substitutes),events:JSON.parse(match.events)},players)
     .filter(r=>r.minutes>0).map(r=>r.playerId);
   const session=await getRequestSession();
-  const user=token ? await db.get("SELECT voter FROM mvp_links WHERE game=? AND digest=?",game,digest(token)) :
-    session && await db.get("SELECT playerId AS voter FROM users WHERE email=? AND status='APPROVED'",session.email);
+  const user=session && await db.get("SELECT playerId AS voter FROM users WHERE email=? AND status='APPROVED'",session.email);
   const voter=eligible.includes(user?.voter)?user.voter:null;
   return {db,voter,eligible,opponent:match.opponent};
 }
@@ -31,7 +28,7 @@ export async function GET(req:Request) {
       GROUP BY candidate ORDER BY votes DESC`,params.get("season")||"");
     return Response.json(results);
   }
-  const info=await context(game,req.headers.get("x-vote")||"");
+  const info=await context(game);
   if(!info) return fail(404);
   const {db,voter,eligible}=info;
   const poll=await db.get("SELECT closed FROM mvp_polls WHERE game=?",game);
@@ -45,7 +42,7 @@ export async function POST(req:Request) {
   const input=await req.json().catch(()=>null);
   if(typeof input?.game!=="string") return fail();
   const {game,action,player}=input;
-  const info=await context(game,req.headers.get("x-vote")||"");
+  const info=await context(game);
   if(!info) return fail(404);
   const {db,voter,eligible}=info;
   if(action==="vote"){
@@ -66,11 +63,7 @@ export async function POST(req:Request) {
       return Response.json({ok:true,recipients:new Set(devices.map(d=>d.player)).size});
     }
     else if(action==="close") await db.run("UPDATE mvp_polls SET closed=1 WHERE game=?",game);
-    else if(action==="link" && eligible.includes(player)){
-      const token=randomBytes(32).toString("hex");
-      const result=await db.run("INSERT OR REPLACE INTO mvp_links(game,voter,digest) SELECT game,?,? FROM mvp_polls WHERE game=? AND closed=0",player,digest(token),game);
-      return result.changes?Response.json({token}):fail(409);
-    } else return fail();
+    else return fail();
   }
   return Response.json({ok:true});
 }

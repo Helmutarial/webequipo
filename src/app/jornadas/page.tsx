@@ -3,8 +3,7 @@
 import { Suspense, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import SeasonNav from "@/components/season-nav";
-import { ProfilePicker } from "@/components/profile-picker";
+import { CompetitionHeader } from "@/components/season-nav";
 import { useMatches } from "@/components/matches-context";
 import { getMatchSeason, getSeasons } from "@/lib/season-utils";
 import { formatOfficialSync, useOfficialCompetition } from "@/components/official-competition";
@@ -77,12 +76,8 @@ function Matchdays() {
     const crest=getTeamCrest(name);
     return <strong>{crest && <img src={crest} alt=""/>}{teamLabel(name)}</strong>;
   }
-  return <main className="content-page shell rounds-page schedule">
-    <div className="page-intro"><div><span className="section-label">COMPETICIÓN OFICIAL</span><h1>Jornadas<span>.</span></h1></div>
-      <ProfilePicker filter label="Temporada" value={visibleSeason} onChange={selectRound}
-        options={seasons.map(value => ({ value, label:value }))} />
-    </div>
-    <SeasonNav />
+  return <main className="content-page shell rounds-page league-page schedule">
+    <CompetitionHeader title="Jornadas" season={visibleSeason} seasons={seasons} onChange={selectRound} />
     {loading || matchesLoading ? <p className="muted">Cargando jornadas…</p> : days.length ? <>
 
         <nav className="round-picker" aria-label="Cambiar de jornada">

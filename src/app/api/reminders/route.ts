@@ -12,12 +12,12 @@ export async function GET(){
   if(user){
     const id=user.playerId;
     const now=new Date().toLocaleString("sv-SE",{timeZone:"Europe/Madrid"}).replace(" ","T");
-    const games=await db.all(`SELECT m.id,m.opponent,m.date,r.called,r.confirmation,r.availability FROM matches m
+    const games=await db.all(`SELECT m.id,m.opponent,m.date,r.confirmation FROM matches m JOIN attendance_polls a ON a.match_id=m.id AND a.opened=1
       LEFT JOIN match_responses r ON r.match_id=m.id AND r.player_id=?
       WHERE m.status='upcoming' AND m.date>? ORDER BY m.date`,id,now);
-    for(const [i,game] of games.entries()){
-      if(game.called ? game.confirmation!=="Pendiente" : i!==0 || (game.availability && game.availability!=="Pendiente")) continue;
-      items.push({title:game.called?"Confirma tu asistencia":"Indica tu disponibilidad",
+    for(const game of games){
+      if(game.confirmation && game.confirmation!=="Pendiente") continue;
+      items.push({title:"¿Vas al partido?",
         detail:game.opponent+" · "+game.date.slice(0,10).split("-").reverse().join("/"),
         href:"/partidos/"+encodeURIComponent(game.id)+"?vista=convocatoria"});
     }

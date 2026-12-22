@@ -179,8 +179,8 @@ export function CallPoster({game,names}:{game:Match;names:string[]}){
     text(game.competition+"   ·   "+game.season,540,1280,28,900,gold);
     return canvas;
   }
-  return <details className="record"><summary>Cartel de convocatoria · {names.length}</summary>
-    <p>{names.join(" · ")||"Selecciona los convocados para generar el cartel."}</p>
+  return <details className="record"><summary>Cartel de asistentes · {names.length}</summary>
+    <p>{names.join(" · ")||"Todavía no hay asistentes confirmados."}</p>
     {!!names.length&&<Export make={make} id={"convocatoria-"+game.id}/>}
     <MapLink venue={game.venue}/></details>;
 }

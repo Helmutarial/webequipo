@@ -1046,6 +1046,10 @@ async function initializeDatabase() {
       endpoint TEXT NOT NULL, match_id TEXT NOT NULL, player TEXT NOT NULL, permission TEXT NOT NULL,
       PRIMARY KEY(endpoint,match_id)
     );
+    CREATE TABLE IF NOT EXISTS attendance_polls (
+      match_id TEXT PRIMARY KEY REFERENCES matches(id) ON DELETE CASCADE,
+      opened INTEGER NOT NULL DEFAULT 1
+    );
     CREATE TABLE IF NOT EXISTS match_responses (
       match_id TEXT NOT NULL REFERENCES matches(id) ON DELETE CASCADE,
       player_id TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,

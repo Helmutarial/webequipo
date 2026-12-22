@@ -1,5 +1,6 @@
 "use client";
 
+import { Check, RotateCcw, Share } from "lucide-react";
 import { PitchLines } from "@/components/pitch-lines";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTeam } from "@/components/team-context";
@@ -335,26 +336,30 @@ export default function AlignmentBuilder({owner}:{owner:string}) {
         <div className="pitch-hint">Pulsa cualquier posición para elegir titular, suplente o quitar jugadores</div>
       </div>
 
-      <aside className="summary-panel">
-        <div className="panel-title">
-          <div><span className="section-label">RESUMEN</span><h2>Tu once</h2></div>
-          <span className="ready-count">{starters === 11 ? "COMPLETO" : `${11 - starters} POR CUBRIR`}</span>
+      <aside className="summary-panel eleven">
+        <span className="section-label">RESUMEN</span>
+        <header><h2>Tu once</h2><span><b>{starters}/11</b>{starters===11?"Completo":(11-starters)+" por cubrir"}</span></header>
+        <strong className="system-pill">{formation}</strong>
+        {["Portería","Defensa","Medio","Ataque"].map((title,index)=>{
+          const line=positions.filter(p=>({POR:0,DEF:1,ATA:3}[p.label] ?? 2)===index);
+          return <div className="eleven-line" key={title}>
+            <strong>{title}<span>{line.filter(p=>lineup[p.id]?.length).length}/{line.length}</span></strong>
+            <div>{line.map(p=>{
+              const [id,sub]=lineup[p.id] ?? [];
+              const photo=id && getPhoto(id);
+              return <button key={p.id} onClick={()=>openPicker(p.id)}>
+                <span className="slot-face">{photo && <img src={photo} alt=""/>}</span>
+                <span>{getPlayer(id)?.name || "Sin asignar"}{sub && <small>Supl. {getPlayer(sub)?.name}</small>}</span>
+              </button>;
+            })}</div>
+          </div>;
+        })}
+        <div className="eleven-actions">
+          <button onClick={shareLineup} disabled={sharing || !starters}><Share/>{sharing?"Preparando…":"Compartir"}</button>
+          <button className="save-button" onClick={saveLineup} disabled={!starters}><Check/>{saved?"Guardada":"Guardar alineación"}</button>
+          <button onClick={() => { setLineup({}); setSaved(false); setShareMessage(""); }}><RotateCcw/>Reiniciar</button>
         </div>
-        <div className="summary-list">
-          {positions.map((position) => {
-            const names = lineup[position.id] ?? [];
-            return <div className="summary-slot" key={position.id}>
-              <span className="summary-position">{position.label}</span>
-              <div>{names.length ? names.map((id, index) => <span key={id} className={index ? "bench-name" : "starter-name"}>{getPlayer(id)?.name}{index ? " - suplente" : ""}</span>) : <span className="missing">Sin asignar</span>}</div>
-            </div>;
-          })}
-        </div>
-        <div className="summary-actions">
-          <button className="share-button" onClick={shareLineup} disabled={sharing}>{sharing ? "Preparando imagen..." : "Compartir alineación"}</button>
-          {shareMessage && <p className="share-message" aria-live="polite">{shareMessage}</p>}
-          <button className="save-button" onClick={saveLineup}>{saved ? "✓ Guardada en este dispositivo" : "Guardar alineación"}</button>
-          <button className="reset-button" onClick={() => { setLineup({}); setSaved(false); setShareMessage(""); }}>Reiniciar</button>
-        </div>
+        {shareMessage && <p className="share-message" aria-live="polite">{shareMessage}</p>}
       </aside>
     </section>
 

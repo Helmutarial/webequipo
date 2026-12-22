@@ -260,7 +260,9 @@ function MatchContent() {
         </div>}
       </>}
     </header>
-    {session && match.status === "upcoming" && <MatchAttendance initialOpen={view==="convocatoria"} key={"attendance-"+match.id+view} match={match.id} day={match.date.slice(0,10)} />}
+    {!session && view==="convocatoria" && match.status==="upcoming" && <Link className="club-action" href={"/iniciar-sesion?convocatoria="+encodeURIComponent(match.id)}>Inicia sesión para responder</Link>}
+    {view==="convocatoria" && match.status!=="upcoming" && <p>Esta convocatoria ya ha terminado.</p>}
+    {session && match.status === "upcoming" && <MatchAttendance initialOpen={view==="convocatoria"} key={"attendance-"+match.id+view+session.email} match={match.id} day={match.date.slice(0,10)} />}
     {match.status === "upcoming" && league && <Rival match={match} />}
     {match.status === "upcoming" && <FixtureActions key={"actions-"+match.id} match={match} />}
     {match.status === "finished" && <>

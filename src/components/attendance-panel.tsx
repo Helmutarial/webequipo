@@ -4,55 +4,50 @@ import { UserRoundCheck, ChevronDown } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useMatches } from "@/components/matches-context";
 import { useTeam } from "@/components/team-context";
+import { PollLink } from "./poll-link";
 import { CallPoster } from "@/components/club-posters";
 
 type Data = {
-  admin:boolean; playerId:string;
+  state:"idle"|"open"|"closed"|"expired"; admin:boolean; playerId:string;
   responses:{playerId:string; availability:string; called:number; confirmation:string}[];
   history:{id:number; playerId:string; kind:string; since:string; untilDate:string|null; note:string}[];
 };
 export const date = (value:string) => value.slice(0,10).split("-").reverse().join("/");
 
-export default function Panel({token,match,day,history,setHistory,picker}:{token:string;match:string;day:string;history:boolean;setHistory:(v:boolean)=>void;picker:React.ReactNode}) {
+export default function Panel({match,history,setHistory,picker}:{match:string;day:string;history:boolean;setHistory:(v:boolean)=>void;picker:React.ReactNode}) {
   const {players} = useTeam();
   const game=useMatches().matches.find(m=>m.id===match);
   const [data,setData] = useState<Data>();
   const [notice,setNotice] = useState("");
   const [busy,setBusy] = useState(false);
   const [filter,setFilter] = useState("");
-  const [query,setQuery] = useState("");
-  const [url,setUrl] = useState("");
   const [version,refresh] = useState(0);
   useEffect(()=>{
     let live=true;
-    fetch("/api/vestuario?match="+encodeURIComponent(match),{cache:"no-store",headers:{"x-response-link":token}})
+    fetch("/api/vestuario?match="+encodeURIComponent(match),{cache:"no-store"})
       .then(async res=>{
         if (!res.ok) throw Error();
         const value=await res.json();
         if(live) { setData(value); setBusy(false); }
-      }).catch(()=>{if(live){setData(undefined);setBusy(false);setNotice(token?"El enlace ha caducado o no es válido.":"No se pudo acceder. Comprueba que tu cuenta esté aprobada y vinculada a un jugador.");}});
+      }).catch(()=>{if(live){setData(undefined);setBusy(false);setNotice("No se pudo acceder. Comprueba que tu cuenta esté aprobada y vinculada a un jugador.");}});
     return ()=>{live=false;};
-  },[match,version,token]);
+  },[match,version]);
   async function save(change:object, form?:HTMLFormElement) {
-    setBusy(true);setNotice("");setUrl("");
+    setBusy(true);setNotice("");
     try {
-      const result=await fetch("/api/vestuario",{method:"POST",headers:{"Content-Type":"application/json","x-response-link":token},body:JSON.stringify({match,...change})});
+      const result=await fetch("/api/vestuario",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({match,...change})});
       if(!result.ok) throw Error();
-      const reply=await result.json();
-      if(reply.token) {
-        const link=location.origin+"/vestuario?partido="+encodeURIComponent(match)+"#"+reply.token;
-        try {await navigator.clipboard.writeText(link);setNotice("Enlace copiado. Envíalo solo al jugador.");}
-        catch {setUrl(link);setNotice("Copia este enlace privado");}
-        setBusy(false);return;
-      }
       form?.reset();
-      setNotice("Guardado");
+      setNotice("action" in change && change.action==="vote"?"Respuesta actualizada":"Guardado");
       refresh(n=>n+1);
     } catch {setNotice("No se pudo guardar. Revisa los datos y vuelve a intentarlo.");setBusy(false);}
   }
   if(!data) return <p role="status">{notice || "Cargando vestuario…"}</p>;
   const roster=players.filter(p=>p.active && (data.admin || p.id===data.playerId)).sort((a,b)=>a.name.localeCompare(b.name,"es"));
-  const called=data.responses.filter(r=>r.called);
+  const answer=(id:string)=>data.responses.find(r=>r.playerId===id)?.confirmation;
+  const groups=["Confirmado","No asiste","Pendiente"].map(status=>roster.filter(p=>(answer(p.id)||"Pendiente")===status));
+  const open=data.state==="open";
+  const mine=answer(data.playerId);
   const entries=data.history.filter(h=>!filter || h.playerId===filter);
   return <section className="club-box room">
     {data.admin && <div className="club-switch"><button aria-pressed={!history} onClick={()=>setHistory(false)}>Convocatoria</button>
@@ -77,33 +72,28 @@ export default function Panel({token,match,day,history,setHistory,picker}:{token
           <button className="club-action" disabled={busy}>{h.untilDate?"Actualizar fin":"Cerrar baja"}</button></form></article>)}
     </> : <>
       {picker}
-      {data.admin && game && <CallPoster game={game} names={roster.filter(p=>called.some(r=>r.playerId===p.id)).map(p=>p.name)}/>}
-      {match && <>
-        {data.admin && <p>{data.responses.filter(r=>r.availability==="Disponible").length} disponibles · {called.length} convocados · {called.filter(r=>r.confirmation==="Confirmado").length} confirmados</p>}
-        {!data.admin && <p>Indica tu disponibilidad. Cuando te convoquen podrás confirmar si asistes.</p>}
-        {data.admin && <>
-          <input type="search" aria-label="Buscar jugador" placeholder="Buscar jugador" value={query} onChange={e=>setQuery(e.target.value)}/>
-          <p>Comparte cada enlace solo con su jugador. Permite responder hasta el inicio del partido. Generar otro invalida el anterior.</p>
-          {url && <input readOnly aria-label="Enlace privado" value={url} onFocus={e=>e.target.select()}/>}
+      {game && <div className="attendance-vote">
+        {data.state==="expired"?<p>El plazo para responder ha terminado.</p>:<>
+          {!open && <p>{data.state==="idle"?"La convocatoria aún no está abierta.":"Convocatoria cerrada."}</p>}
+          {data.admin && !open && <button className="club-action" disabled={busy} onClick={()=>save({action:"poll",value:true})}>
+            {data.state==="idle"?"Abrir convocatoria":"Reabrir convocatoria"}
+          </button>}
+          {open && data.admin && <PollLink game={game} kind="convocatoria"/>}
+          {open && roster.some(p=>p.id===data.playerId) && <>
+            <h3>¿Vienes al partido?</h3>
+            <div className="club-switch">{["Sí, voy","No puedo"].map((label,i)=>
+              <button key={label} disabled={busy} aria-pressed={mine===(i?"No asiste":"Confirmado")} onClick={()=>save({action:"vote",value:i===0})}>{label}</button>)}</div>
+            <small>Puedes cambiar tu respuesta hasta que se cierre la convocatoria.</small>
+          </>}
         </>}
-        {roster.filter(p=>p.name.toLowerCase().includes(query.trim().toLowerCase())).map(p=>{
-          const row=data.responses.find(r=>r.playerId===p.id);
-          const absence=data.history.find(h=>h.playerId===p.id && h.since<=day && (!h.untilDate || h.untilDate>=day));
-          return <article className="attendance" key={p.id}>
-            <strong>{p.name}{absence && <small> · {absence.kind}</small>}</strong>
-            <label>Disponibilidad<select disabled={busy} value={row?.availability || "Pendiente"} onChange={e=>save({action:"availability",player:p.id,value:e.target.value})}>
-              {["Pendiente","Disponible","Duda","Baja"].map(s=><option key={s}>{s}</option>)}</select></label>
-            {data.admin ? <label className="call"><input type="checkbox" disabled={busy} checked={!!row?.called} onChange={e=>save({action:"call",player:p.id,value:e.target.checked})}/>Convocado</label>
-              : <b>{row?.called?"Estás convocado":"Sin convocatoria"}</b>}
-            {!!row?.called && <label>Asistencia<select disabled={busy} value={row.confirmation} onChange={e=>save({action:"confirm",player:p.id,value:e.target.value})}>
-              {["Pendiente","Confirmado","No asiste"].map(s=><option key={s}>{s}</option>)}</select></label>}
-            {data.admin && <div className="response-links">
-              <button disabled={busy} onClick={()=>save({action:"link",player:p.id})}>Crear y copiar enlace</button>
-              <button disabled={busy} onClick={()=>save({action:"revoke",player:p.id})}>Revocar enlace</button>
-            </div>}
-          </article>;
-        })}
-      </>}
+        {mine && mine!=="Pendiente" && <p>Tu respuesta · {mine==="Confirmado"?"Sí, voy":"No puedo"}</p>}
+        {data.admin && data.state!=="idle" && <>
+          {groups.map((list,i)=><div className="vote-group" key={i}><strong>{["Van","No pueden","Sin responder"][i]} · {list.length}</strong><p>{list.map(p=>p.name).join(" · ")||"—"}</p></div>)}
+          {!!groups[0].length && <CallPoster game={game} names={groups[0].map(p=>p.name)}/>}
+          <div className="club-switch"><button disabled={busy} onClick={()=>refresh(n=>n+1)}>Actualizar</button>
+            {open && <button disabled={busy} onClick={()=>save({action:"poll",value:false})}>Cerrar convocatoria</button>}</div>
+        </>}
+      </div>}
     </>}
   </section>;
 }
@@ -112,7 +102,7 @@ export function MatchAttendance({match,day,initialOpen}:{match:string;day:string
   const [history,setHistory] = useState(false);
   const [opened,setOpened] = useState(initialOpen);
   return <details open={initialOpen} className="match-attendance" onToggle={event=>{if(event.currentTarget.open) setOpened(true)}}>
-    <summary><UserRoundCheck/>Disponibilidad y convocatoria<ChevronDown/></summary>
-    {opened && <Panel token="" match={match} day={day} history={history} setHistory={setHistory} picker={null}/>}
+    <summary><UserRoundCheck/>Convocatoria<ChevronDown/></summary>
+    {opened && <Panel match={match} day={day} history={history} setHistory={setHistory} picker={null}/>}
   </details>;
 }
