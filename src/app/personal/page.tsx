@@ -29,12 +29,12 @@ export default function Personal() {
     <h2>Club</h2>
     <nav aria-label="Club">
       <Link href="/noticias"><Newspaper aria-hidden />Noticias</Link>
-      <Link href="/alineaciones"><ClipboardList aria-hidden />Pizarra</Link>
+      <Link href="/modelo" prefetch={false}><ClipboardList aria-hidden />Pizarra</Link>
       {session && <Link href="/vestuario"><Users aria-hidden />Vestuario</Link>}
       {session?.role === "ADMIN" && <Link href="/admin"><Shield aria-hidden />Junta <PendingBadge /></Link>}
     </nav>
     {session?.playerId && <Birthdays key={session.playerId} />}
-    <h2 id="avisos">Avisos</h2>
+    <h2 id="avisos">Notificaciones</h2>
     <Alerts inline />
   </main>;
 }

@@ -3,14 +3,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { House, Shield, Network, Trophy, Users, Download } from "lucide-react";
+import { House, Shield, ClipboardList, Trophy, Users, Download } from "lucide-react";
 
 const routes = [
   ["/", "Inicio", House, []],
   ["/equipo", "Plantilla", Users, []],
   ["/jornadas", "Competición", Shield, ["/partidos", "/clasificacion", "/amistosos", "/calendario"]],
   ["/rankings", "Rankings", Trophy, []],
-  ["/modelo", "Modelo", Network, []],
+  ["/modelo", "Pizarra", ClipboardList, ["/alineaciones"]],
 ] as const;
 
 export function ClubNav() {

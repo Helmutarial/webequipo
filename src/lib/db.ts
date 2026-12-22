@@ -1024,6 +1024,10 @@ async function initializeDatabase() {
     await database.run("INSERT OR REPLACE INTO app_meta (key,value) VALUES ('player_photo_martin_20261216_v1','1')");
   }
   await database.exec(`
+    CREATE TABLE IF NOT EXISTS tactical_notes (
+      player_id TEXT PRIMARY KEY, body TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 1,
+      seen INTEGER NOT NULL DEFAULT 0, updated TEXT NOT NULL
+    );
     CREATE TABLE IF NOT EXISTS birthdays (
       user_id TEXT PRIMARY KEY, player_id TEXT NOT NULL, month_day TEXT NOT NULL DEFAULT '',
       reminders INTEGER NOT NULL DEFAULT 0

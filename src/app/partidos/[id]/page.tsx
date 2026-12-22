@@ -1,5 +1,7 @@
 "use client";
 
+import { MatchAttendance } from "@/components/attendance-panel";
+
 import { ReportEditor } from "@/components/report-editor";
 import { sections,type Version } from "@/lib/report-format";
 import { MatchSheet } from "@/components/match-sheet";
@@ -195,10 +197,10 @@ export default function MatchPage() {
       {match.status === "finished" && <p>{match.venue || "Campo por confirmar"} · Finalizado · {match.duration || 90}'</p>}
     </header>
 
+    {session && match.status === "upcoming" && <MatchAttendance initialOpen={view==="convocatoria"} key={match.id+view} match={match.id} day={match.date.slice(0,10)} />}
     {isAdmin && match.status!=="bye" && <MatchSheet key={match.id} game={match} formation={formation} />}
     {match.status === "upcoming" && league && <Rival match={match} />}
     {match.status === "upcoming" && <FixtureActions key={match.id} match={match} />}
-    {session && match.status === "upcoming" && <Link className="squad-link" href={`/vestuario?partido=${encodeURIComponent(match.id)}`}>Disponibilidad y convocatoria →</Link>}
     {match.status === "finished" && <>
     <nav className="match-view-switch" aria-label="Secciones del partido">
       {(["Resumen", "Alineación", "Cambios"] as const).map(label =>

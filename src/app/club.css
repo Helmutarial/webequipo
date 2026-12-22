@@ -86,7 +86,7 @@ button.install-app { display:flex; gap:6px; align-items:center; }
   .rankings .ideal-pitch img,.rankings .ideal-pitch i { width:42px; }
 }
 @media(max-width:800px) {
-  .site-nav.topbar { height:64px }
+  .site-nav.topbar { height:64px; background:var(--black) }
   .site-nav .nav-session,.site-nav .menu-button { display:none }
   html { scroll-padding-bottom:calc(86px + env(safe-area-inset-bottom)) }
   body { padding-bottom:calc(86px + env(safe-area-inset-bottom)) }
@@ -154,7 +154,7 @@ button.install-app { display:flex; gap:6px; align-items:center; }
   .club-heading nav a { flex:1; justify-content:center; padding:0 3px; }
 }
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
-  .club-dock,#account-links {
+  .club-dock {
     background:linear-gradient(155deg,#303138bb,#131419d9);
     -webkit-backdrop-filter:blur(20px) saturate(145%);
     backdrop-filter:blur(20px) saturate(145%);
