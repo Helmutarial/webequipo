@@ -33,6 +33,12 @@ type PlayerMatchReport = { playerId: string; evaluation: string; updatedAt?: str
 const emptyReport: MatchReport = { overview: "", offensive: "", defensive: "", transitions: "", setPieces: "", strengths: "", conclusions: "", needs: "" };
 
 export default function MatchPage() {
+  const { session } = useAuth();
+  const { id } = useParams<{ id: string }>();
+  return <MatchContent key={JSON.stringify([id,session?.email,session?.role,session?.playerId])}/>;
+}
+
+function MatchContent() {
   const { id } = useParams<{ id: string }>();
   const view = useSearchParams().get("vista");
   const tab = view === "alineacion" || view === "cambios" ? "Alineación" : "Resumen";
@@ -46,6 +52,7 @@ export default function MatchPage() {
   const { players } = useTeam();
   const { session } = useAuth();
   const isAdmin = session?.role === "ADMIN";
+  const canRead = isAdmin || Boolean(session?.playerId);
   const [report, setReport] = useState<MatchReport>(emptyReport);
   const [comments, setComments] = useState<MatchReportComment[]>([]);
   const [playerReports, setPlayerReports] = useState<PlayerMatchReport[]>([]);
@@ -84,11 +91,11 @@ export default function MatchPage() {
     const controller=new AbortController();
     setLoaded("");setSelectedPlayerId("");setSelectedPlayerReport(null);setPlayerReportComments([]);
     setNotice("");setEditingPlayerReport(false);setCommentDraft("");setPlayerCommentDraft("");
-    if(isAdmin && id)void loadReport(false,controller.signal).catch(()=>{
+    if(canRead && id)void loadReport(false,controller.signal).catch(()=>{
       if(!controller.signal.aborted)setNotice("No se pudo cargar el informe.");
     });
     return ()=>controller.abort();
-  },[isAdmin,id]);
+  },[canRead,id]);
 
   useEffect(()=>{
     if(loaded===id && window.location.hash==="#analisis"){
@@ -337,14 +344,15 @@ export default function MatchPage() {
       }) : <p>Sin cambios registrados.</p>}
     </section>}
     </>}
-    {isAdmin && finished && tab==="Resumen" ? <details key={"report-"+match.id} id="analisis" className="fixture-report">
+    {canRead && finished && tab==="Resumen" ? <details key={"report-"+match.id} id="analisis" className="fixture-report">
       <summary><FileChartColumn/>Análisis del partido <small><LockKeyhole size={12}/> Privado</small><ChevronDown/></summary>
       <section className="match-detail-card private-match-report">
       {notice&&<p role="status">{notice}</p>}
       {loaded===id&&<>
       <div className="private-report-content private-player-view">{sections.filter(([field])=>report[field]).map(([field,label,tone])=>
         <article className={"private-section "+tone} key={field}><h3>{label}</h3>
-          <PlayerReportText field={field==="needs" || field==="conclusions" ? "keysToUse" : "analysis"} value={report[field]} /></article>)}</div>
+          <PlayerReportText field={field==="strengths" ? "strengths" : field==="needs" || field==="conclusions" ? "keysToUse" : "analysis"} value={report[field]} /></article>)}</div>
+      {isAdmin && <>
       <ReportEditor key={id+":"+ (versions[0]?.id??0)+(editingPlayerReport?":"+selectedPlayerId:"")} game={match} formation={formation}
         data={{report,playerReports,versions}} editPlayer={editingPlayerReport?selectedPlayerId:undefined}
         onClose={()=>setEditingPlayerReport(false)}
@@ -358,11 +366,17 @@ export default function MatchPage() {
         <div className="comment-compose"><textarea value={commentDraft} onChange={(event) => setCommentDraft(event.target.value)} placeholder="Añade una nota interna sobre el partido..." maxLength={3000} /><button className="admin-save-button" type="button" onClick={() => void addComment()}>Añadir comentario</button></div>
         <div className="comment-list">{comments.map((comment) => <article className="comment-bubble" key={comment.id}>{comment.authorPhoto ? <img src={comment.authorPhoto} alt="" /> : <span>{comment.authorName.slice(0, 1)}</span>}<div><b>{comment.authorName}</b><small>{new Date(comment.createdAt).toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" })}</small><p>{comment.body}</p></div></article>)}</div>
       </div>
+      </>}
       {playerReports.length ? <div className="match-player-reports">
+        {isAdmin && <>
         <div className="private-comments-head"><div><span className="section-label">RENDIMIENTO INDIVIDUAL</span><h3>Valoraciones por jugador</h3></div><span>{playerReports.length}</span></div>
         <div className="match-player-report-grid">{playerReports.map((item) => { const player = playerFor(item.playerId); return <button className={selectedPlayerId === item.playerId ? "active" : ""} type="button" key={item.playerId} onClick={() => { setPlayerCommentDraft("");setSelectedPlayerId(item.playerId); setEditingPlayerReport(false); }}>{player?.photo ? <img src={player.photo} alt="" /> : <span>{playerName(item.playerId).slice(0, 1)}</span>}<b>{playerName(item.playerId)}</b></button>; })}</div>
-        {selectedPlayerReport ? <div className="match-player-report-detail private-player-view"><div className="private-player-head"><div><span className="section-label">RENDIMIENTO · {match.opponent.toUpperCase()}</span><h3>{playerName(selectedPlayerReport.playerId)}</h3></div><button className="admin-edit-button" type="button" onClick={()=>{setEditingPlayerReport(true);document.querySelector(".analysis-tools")?.scrollIntoView();}}>Editar valoración</button></div><PlayerReportText field="analysis" value={selectedPlayerReport.evaluation || "Pendiente de valoración."}/>
+        </>}
+        {selectedPlayerReport ? <div className="match-player-report-detail private-player-view"><header className="review-title"><span>Rendimiento · {match.opponent}</span><strong>{playerName(selectedPlayerReport.playerId)}</strong></header>
+          <PlayerReportText field="analysis" value={selectedPlayerReport.evaluation || "Pendiente de valoración."}/>
+          {isAdmin && <><button className="admin-edit-button" type="button" onClick={()=>{setEditingPlayerReport(true);document.querySelector(".analysis-tools")?.scrollIntoView();}}>Editar valoración</button>
           <div className="private-comments player-report-comments"><div className="private-comments-head"><h3>Comentarios sobre este rendimiento</h3><span>{playerReportComments.length}</span></div><div className="comment-compose"><textarea value={playerCommentDraft} onChange={(event) => setPlayerCommentDraft(event.target.value)} placeholder={`Añade una nota sobre ${playerName(selectedPlayerReport.playerId)}...`} maxLength={3000} /><button className="admin-save-button" type="button" onClick={() => void addPlayerComment()}>Añadir comentario</button></div><div className="comment-list">{playerReportComments.map((comment) => <article className="comment-bubble" key={comment.id}>{comment.authorPhoto ? <img src={comment.authorPhoto} alt="" /> : <span>{comment.authorName.slice(0, 1)}</span>}<div><b>{comment.authorName}</b><small>{new Date(comment.createdAt).toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" })}</small><p>{comment.body}</p></div></article>)}</div></div>
+          </>}
         </div> : null}
       </div> : null}
     </>}

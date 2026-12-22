@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { getDatabase } from "@/lib/db";
 import { Role } from "@/lib/team";
 
-export type SessionProfile = { name: string; email: string; role: Role; playerId?: string };
+export type SessionProfile = { name: string; email: string; role: Role; playerId?: string; playerView?: boolean };
 
 const COOKIE_NAME = "aldapan_session";
 const secret = () => process.env.AUTH_SECRET || "local-development-secret-change-me";
@@ -35,9 +35,15 @@ export function getSessionFromToken(token: string | undefined): SessionProfile |
   return null;
 }
 
-export async function getRequestSession() {
+export const viewCookie = "aldapan_player_view";
+
+export async function getRequestSession(): Promise<SessionProfile | null> {
   const cookieStore = await cookies();
-  return getSessionFromToken(cookieStore.get(COOKIE_NAME)?.value);
+  const session = getSessionFromToken(cookieStore.get(COOKIE_NAME)?.value);
+  if (session?.role === "ADMIN" && cookieStore.get(viewCookie)?.value === "1") {
+    return { ...session, role:"USER", playerView:true };
+  }
+  return session;
 }
 
 export async function isAdminRequest() {
@@ -66,3 +72,15 @@ export function verifyPassword(password: string, stored: string) {
 }
 
 export const sessionCookie = COOKIE_NAME;
+
+export async function reportReader() {
+  const session = await getRequestSession();
+  if (!session) return null;
+  const db = await getDatabase();
+  const account = await db.get<{role:Role;playerId:string|null}>(
+    "SELECT role,playerId FROM users WHERE email=? AND status='APPROVED'", session.email);
+  if (!account || account.role !== (session.playerView ? "ADMIN" : session.role)) return null;
+  if (session.role === "ADMIN") return {admin:true,playerId:account.playerId};
+  if (!account.playerId || account.playerId !== session.playerId) return null;
+  return {admin:false,playerId:account.playerId};
+}

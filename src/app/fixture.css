@@ -92,3 +92,10 @@
 .fixture-report .private-player-view .report-prose p { margin:0; font-size:inherit; line-height:1.52; white-space:normal; overflow-wrap:break-word }
 .fixture-report .analysis-tools[data-open=false] { margin:12px 0 }
 .fixture-report .analysis-tools[data-open=false] select { margin-left:auto; font-size:13px; background:transparent; border:0 }
+
+.fixture-report .report-prose p.sequence-start { border-top:3px solid #d1b783aa; padding-top:1.35em }
+.fixture-report .match-player-report-detail.private-player-view { padding:13px 12px 16px; margin:12px 0 0; container-type:inline-size }
+.review-title { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:14px; white-space:nowrap }
+.review-title span { text-transform:uppercase; font-weight:700; color:var(--gold-light); font-size:clamp(10px,3.55cqi,13px); overflow:auto; scrollbar-width:none }
+.review-title strong { font-size:clamp(12px,4.6cqi,16px); color:var(--cream) }
+.match-player-report-detail .admin-edit-button { margin-top:14px }

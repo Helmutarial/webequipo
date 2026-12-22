@@ -19,3 +19,13 @@ const crests: Record<string, string> = {
 };
 
 export const getTeamCrest = (team: string) => crests[normalize(team)] || null;
+
+const displayNames: Record<string,string> = {
+  ALDAPANGORAFC:"Aldapan Gora FC", ALDAPANGORA:"Aldapan Gora", AULACF:"Aula C.F.",
+  ATLETICOJABALIS:"Atlético Jabalís", ESTRELLACOJAFC:"Estrella Coja F.C.",
+  BOSTONTURRADORES:"Boston Turradores", AVILAFC:"Ávila FC", MAKAKOSFC:"Makakos FC",
+  ESCUELADEHORTALEZA:"Escuela de Hortaleza", TATOFC:"Tato F.C.", EFTEJAR:"E. F. Tejar",
+  ACDMCAM:"A.C.D.M. C.A.M.", DRAGONESDELAVAPIESB:"Dragones de Lavapiés B",
+  ASOCIACIONALACRAN1997:"Asociación Alacrán 1997"
+};
+export const teamLabel = (name:string) => displayNames[normalize(name)] ?? name;

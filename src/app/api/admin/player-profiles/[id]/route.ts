@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import fs from "node:fs/promises";
 import path from "node:path";
 import * as XLSX from "xlsx";
-import { isAdminRequest } from "@/lib/auth";
+import { isAdminRequest, reportReader } from "@/lib/auth";
 import { getDatabase } from "@/lib/db";
 import { getDataDirectory } from "@/lib/data-directory";
 import { privatePlayerProfileSeeds } from "@/lib/private-player-profiles";
@@ -32,8 +32,11 @@ async function excelNarrative(playerId: string) {
 }
 
 export async function GET(_: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  if (!(await isAdminRequest())) return NextResponse.json({ error: "No autorizado" }, { status: 403 });
+  const reader = await reportReader();
   const { id } = await params;
+  if (!reader || (!reader.admin && reader.playerId !== id)) {
+    return NextResponse.json({ error:"No autorizado" },{status:403});
+  }
   const database = await getDatabase();
   const stored = await database.get<PlayerProfile>("SELECT player_id as playerId, age, height_cm as heightCm, weight_kg as weightKg, dominant_foot as dominantFoot, natural_position as naturalPosition, secondary_positions as secondaryPositions, analysis, keys_to_use as keysToUse, cautions, tactical_fit as tacticalFit, updated_at as updatedAt FROM player_private_profiles WHERE player_id=?", id);
   const seed = privatePlayerProfileSeeds[id];
@@ -43,10 +46,10 @@ export async function GET(_: NextRequest, { params }: { params: Promise<{ id: st
     dominantFoot: stored?.dominantFoot || seed?.dominantFoot || "", naturalPosition: stored?.naturalPosition || seed?.naturalPosition || "", secondaryPositions: stored?.secondaryPositions || seed?.secondaryPositions || "",
     analysis: stored?.analysis || source.analysis, keysToUse: stored?.keysToUse || source.keysToUse, cautions: stored?.cautions || source.cautions, tacticalFit: stored?.tacticalFit || source.tacticalFit, updatedAt: stored?.updatedAt,
   };
-  const comments = await database.all("SELECT comments.id, comments.user_email as userEmail, comments.author_name as authorName, comments.body, comments.created_at as createdAt, comments.updated_at as updatedAt, players.photo as authorPhoto FROM player_profile_comments comments LEFT JOIN users ON users.email=comments.user_email LEFT JOIN players ON players.id=users.playerId WHERE comments.player_id=? ORDER BY comments.created_at DESC", id);
+  const comments = !reader.admin ? [] : await database.all("SELECT comments.id, comments.user_email as userEmail, comments.author_name as authorName, comments.body, comments.created_at as createdAt, comments.updated_at as updatedAt, players.photo as authorPhoto FROM player_profile_comments comments LEFT JOIN users ON users.email=comments.user_email LEFT JOIN players ON players.id=users.playerId WHERE comments.player_id=? ORDER BY comments.created_at DESC", id);
   const ratings=await database.all(`SELECT r.match_id AS matchId,r.evaluation FROM match_player_reports r
     JOIN matches m ON m.id=r.match_id WHERE r.player_id=? AND trim(r.evaluation)<>'' ORDER BY m.date DESC`,id);
-  return NextResponse.json({ profile, comments, ratings });
+  return NextResponse.json({ profile, comments, ratings }, {headers:{"Cache-Control":"private, no-store"}});
 }
 
 export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {

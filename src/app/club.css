@@ -230,3 +230,11 @@ button.install-app { display:flex; gap:6px; align-items:center; }
     backdrop-filter:blur(20px) saturate(145%);
   }
 }
+
+.site-nav .view-switch,.personal-page .view-switch {
+  background:transparent; color:var(--gold-light); display:flex; gap:7px; align-items:center;
+  cursor:pointer; padding:6px; border:0; font:inherit; white-space:nowrap;
+}
+.site-nav .view-switch:disabled,.personal-page .view-switch:disabled { opacity:.65 }
+#account-links .view-switch { width:100%; min-height:46px; gap:12px; font-size:15px; border-top:1px solid #ffffff35 }
+.personal-page nav .view-switch { border:1px solid var(--line); padding:12px; border-radius:8px; font-size:14px }

@@ -98,3 +98,72 @@ main :is(.league-tabs.section-tabs,.match-view-switch,.performance nav,.rank-swi
 .league-pitch-panel { min-width:0 }
 .pizarra-builder .formation-options button { border-radius:5px; min-height:36px; font-size:12px; color:var(--cream) }
 .pizarra-builder .formation-options button.active { background:var(--gold-light); color:var(--black) }
+
+.player-avatar .builder-face { display:block; width:100%; height:100%; min-height:0; border-radius:50%; object-fit:cover; object-position:50% 20%; background:black }
+.player-avatar:has(.builder-face) { overflow:hidden; flex-shrink:0; grid-template-rows:100% }
+.league-totals,.league-table,.schedule .round-picker,.round-board {
+  background:#101115; border:1px solid #ffffff38; border-radius:10px; margin:12px 0;
+}
+.league-totals { display:grid; grid-template-columns:repeat(4,1fr); background:#15171c; padding:9px 0; text-align:center }
+.league-totals div+div { border-left:1px solid #ffffff30 }
+.league-totals span { display:block; color:#cbcbd0; font-size:clamp(9px,2.4vw,13px); text-transform:uppercase; margin:2px 0 5px }
+.league-totals strong { font:700 clamp(17px,4.8vw,25px)/1.15 "Space Grotesk",sans-serif; color:var(--gold-light) }
+.league-table { padding:0 12px 12px; min-width:0 }
+.table-caption { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:13px 0; border-bottom:1px solid var(--line) }
+.table-caption h2 { margin:0; font-size:21px }
+.table-caption span { text-align:right; color:#bdbdc5; font-size:clamp(9px,2.4vw,13px) }
+.league-scroll { overflow-x:auto; container-type:inline-size }
+.league-scroll table { width:100%; border-spacing:0; text-align:center; font-size:clamp(12px,3vw,15px); font-variant-numeric:tabular-nums }
+.league-scroll :is(td,th) { min-width:48px; padding:5px 3px; border-bottom:1px solid var(--line); height:42px }
+.league-scroll :is(td,th):first-child { min-width:36px }
+.league-scroll th:nth-child(2) { min-width:clamp(170px,calc(100cqw - 84px),320px); text-align:left; padding-left:12px }
+.league-scroll th div { display:flex; gap:12px; align-items:center }
+.league-scroll img { width:29px; height:29px; object-fit:contain; flex:none }
+.league-scroll thead { color:var(--gold-light); font-size:11px; text-transform:uppercase; letter-spacing:1px }
+.league-scroll td:last-child,.league-scroll .our-team td:first-child { color:var(--gold-light); font-weight:700 }
+.league-scroll .our-team { background:#d1b7831c }
+.league-scroll .our-team td:first-child { box-shadow:inset 3px 0 var(--gold-light); border-radius:3px }
+.schedule .round-picker { padding:8px 12px; gap:6px; margin:9px 0; border-radius:8px }
+.schedule .round-picker :is(button,select) { min-height:34px; background:transparent }
+.schedule .round-shortcuts button[aria-pressed=true] { border-color:var(--gold-light); background:#d1b7831c }
+.round-board { padding:8px 9px; text-align:center; font-size:clamp(11px,2.8vw,15px); line-height:1.13 }
+.round-board>time { display:block; font-size:1.05em; font-weight:700; letter-spacing:1.6px; color:var(--gold-light) }
+.round-board small { display:block; font-size:.94em; color:#c7c7cd }
+.round-board>small { margin-top:4px }
+.resting-club { margin:9px 10px; display:flex; align-items:center; justify-content:center; padding:4px; background:#22252a; border-radius:9px; gap:20px }
+.resting-club div { text-align:left; padding-left:20px; border-left:1px solid #ffffff60; font-size:1.1em }
+.resting-club img { width:29px; height:29px; object-fit:contain }
+.round-game { display:grid; grid-template-columns:37% 26% 37%; position:relative; align-items:center; padding:4px 0; min-height:54px }
+.round-game+.round-game { border-top:1px solid #ffffff36 }
+.round-game>strong { display:grid; justify-items:center; text-wrap:balance; max-width:11em; margin:auto; gap:2px }
+.round-game img { width:24px; height:24px; object-fit:contain }
+.round-game b { display:block; color:var(--gold-light); font:700 1.48em/1.1 "Space Grotesk",sans-serif; margin-bottom:3px }
+.round-game[data-club] { background:#d1b78320; box-shadow:inset 3px 0 var(--gold-light); border-radius:5px; margin-bottom:4px; min-height:68px }
+.round-game[data-club] img { width:27px; height:27px }
+.round-game span { display:inline-block; padding:1px 6px; background:#44464b; color:white; border-radius:12px; margin:2px auto; font-size:.88em; font-weight:700 }
+.round-game [data-result=Victoria] { background:#25652d }
+.round-game [data-result=Derrota] { background:#833733 }
+.round-game a { display:block; color:var(--gold-light); font-weight:700; font-size:.95em }
+.round-game a::after { content:""; position:absolute; inset:0 }
+@media(max-width:700px) {
+  .schedule .round-picker button { min-height:30px; min-width:40px }
+  .schedule .round-picker select { min-height:28px }
+  .schedule .round-shortcuts button { font-size:11.5px; min-height:28px }
+  .schedule .league-tabs.section-tabs { margin:9px 0 }
+  .schedule .page-intro:has(.season-filter) { gap:8px; margin-bottom:8px }
+  .schedule .season-filter .news-filter { min-height:34px; padding-block:5px }
+  .schedule .round-game { padding:2px 0; min-height:clamp(48px,6.1svh,56px) }
+  .schedule .round-game[data-club] { min-height:64px }
+  .schedule .round-game img { height:clamp(20px,2.7svh,25px) }
+}
+@media(max-width:700px) and (max-height:810px) {
+  .schedule .round-game { min-height:46px; padding:1px 0 }
+  .schedule .round-game img { height:18px }
+  .schedule .round-game[data-club] { min-height:59px }
+  .schedule .round-picker { margin:7px 0; padding-block:6px }
+  .schedule .resting-club { margin-block:6px }
+  .schedule .round-board { margin-top:7px; padding-block:6px }
+  .schedule .league-tabs.section-tabs a { min-height:34px }
+}
+.league-scroll tr>:first-child { position:sticky; left:0; background:#101115 }
+.league-scroll .our-team>:first-child { background:#252320 }

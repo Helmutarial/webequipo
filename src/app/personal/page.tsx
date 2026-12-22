@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { ClipboardList, Newspaper, Users, Shield, Contact, LogIn, UserPlus, Smartphone, LogOut } from "lucide-react";
+import { ViewSwitch } from "@/components/view-switch";
 import { PendingBadge } from "@/components/users-context";
 import { Alerts } from "@/components/alerts";
 import { Birthdays } from "@/components/birthdays";
@@ -19,6 +20,7 @@ export default function Personal() {
       {session && <button type="button" onClick={logout}><LogOut size={16} aria-hidden />Salir</button>}
     </header>
     <nav aria-label="Mi cuenta">
+      <ViewSwitch/>
       {player && <Link href={"/equipo/" + player.id}><Contact aria-hidden />Mi ficha</Link>}
       {!session && <>
         <Link href="/iniciar-sesion"><LogIn aria-hidden />Iniciar sesión</Link>

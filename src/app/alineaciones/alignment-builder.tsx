@@ -299,7 +299,7 @@ export default function AlignmentBuilder({owner}:{owner:string}) {
           {players.map((player) => {
             const isAssigned = assigned.includes(player.id);
             return <div className={`player-row ${isAssigned ? "assigned" : ""}`} key={player.id}>
-              <span className="player-avatar">{player.initials}</span>
+              <span className="player-avatar">{getPhoto(player.id) ? <img className="builder-face" src={getPhoto(player.id)} alt="" /> : player.initials}</span>
               <span className="player-data"><strong>{player.name}</strong><small>{player.position} - #{player.number || "SD"}</small></span>
               {isAssigned ? <span className="assigned-mark">✓</span> : <span className="add-mark">+</span>}
             </div>;
@@ -380,7 +380,7 @@ export default function AlignmentBuilder({owner}:{owner:string}) {
         <p className="picker-help">Elige quien ocupara esta posicion. Para borrar a alguien, usa los botones de arriba.</p>
         <div className="picker-grid">
           {pickerPlayers.map((player) => <button className="picker-player" key={player.id} onClick={() => choosePlayer(player.id)}>
-            <span className="player-avatar">{player.initials}</span>
+            <span className="player-avatar">{getPhoto(player.id) ? <img className="builder-face" src={getPhoto(player.id)} alt="" /> : player.initials}</span>
             <span className="player-data"><strong>{player.name}</strong><small>{player.position} - #{player.number || "SD"}</small></span>
             <span>+</span>
           </button>)}

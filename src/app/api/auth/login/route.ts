@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/db";
-import { createSessionToken, sessionCookie, SessionProfile, verifyPassword } from "@/lib/auth";
+import { createSessionToken, sessionCookie, viewCookie, SessionProfile, verifyPassword } from "@/lib/auth";
 
 export async function POST(request: NextRequest) {
   const { email = "", password = "" } = await request.json();
@@ -14,5 +14,6 @@ export async function POST(request: NextRequest) {
   if (!profile) return NextResponse.json({ error: "Correo o contrasena incorrectos." }, { status: 401 });
   const response = NextResponse.json({ session: profile });
   response.cookies.set(sessionCookie, createSessionToken(profile), { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", maxAge: 60 * 60 * 24 * 7, path: "/" });
+  response.cookies.delete(viewCookie);
   return response;
 }

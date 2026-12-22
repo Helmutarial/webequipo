@@ -18,6 +18,6 @@ export default async function ModelPage() {
       .map(({title,text}:{title:string;text:string})=>({title,text}));
     if(data.teamAssessment?.detail) sections.push({title:"Valoración del equipo",text:data.teamAssessment.detail});
   }
-  return <Board key={session?.email || "guest"} admin={member?.role==="ADMIN"} linked={!!member?.playerId}
+  return <Board key={session?.email || "guest"} admin={member?.role==="ADMIN" && session?.role==="ADMIN"} linked={!!member?.playerId}
     member={!!member} playerName={member?.name} sectionsForTeam={sections} model={model?.value??""}/>;
 }

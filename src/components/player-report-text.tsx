@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { renderRichText } from "@/lib/rich-text";
 
-type Field = "analysis" | "keysToUse" | "cautions" | "tacticalFit";
+type Field = "strengths" | "analysis" | "keysToUse" | "cautions" | "tacticalFit";
 
 export function footLabel(foot: string) {
   const value = foot.trim();
@@ -34,7 +34,11 @@ function analysisBlocks(lines: string[]) {
   return [first, body.slice(0, split), body.slice(split + 1)];
 }
 
-export function reportBlocks(field: Field, text: string) {
+export function reportBlocks(field: Field, text: string): {bold:string;body:string}[] {
+  if (field === "strengths") {
+    const groups = text.trim().split(/(?:\r?\n+|(?<=[.!?])\s+)(?=1[.)]\s+)/);
+    return groups.map(group => reportBlocks("keysToUse",group)).flat();
+  }
   const numbered = field === "keysToUse" || field === "cautions";
   if (numbered) text = text.replace(/(?<=[.!?])\s+\d{1,2}[.)]\s+(?=[A-ZÁÉÍÓÚÜÑ¿¡])/gu, "\n");
   if (field === "tacticalFit") text = text.replace(/\s+(?=Aspectos prioritarios a mejorar)/gi, "\n");
@@ -51,6 +55,6 @@ export function reportBlocks(field: Field, text: string) {
 export function PlayerReportText({field,value}:{field: Field;value: string}) {
   const blocks = useMemo(() => reportBlocks(field, plainText(value)), [field,value]);
   return <div className="report-prose">{blocks.map(({bold,body},i) =>
-    <p key={i}>{bold && <strong>{bold}</strong>}{body}</p>
+    <p key={i} className={field==="strengths" && i>0 && bold.startsWith("1.") ? "sequence-start" : undefined}>{bold && <strong>{bold}</strong>}{body}</p>
   )}</div>;
 }
