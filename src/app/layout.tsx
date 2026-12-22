@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "./club.css";
 import "./matchday.css";
@@ -12,7 +12,10 @@ import { NewsProvider } from "@/components/news-context";
 import { MatchesProvider } from "@/components/matches-context";
 import { UsersProvider } from "@/components/users-context";
 
+export const viewport: Viewport = { themeColor: "#0b0c0f" };
+
 export const metadata: Metadata = {
+  appleWebApp: { capable: true, title: "Aldapan", statusBarStyle: "black" },
   title: "Aldapan Gora | Equipo de fútbol",
   description: "La casa digital del Aldapan Gora.",
   icons: {

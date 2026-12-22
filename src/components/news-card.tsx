@@ -1,0 +1,58 @@
+"use client";
+
+import Link from "next/link";
+import { Share2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import type { NewsItem } from "@/lib/news";
+
+export function NewsMeta({ item, preview = false }: { item: NewsItem; preview?: boolean }) {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 2400);
+    return () => clearTimeout(timer);
+  }, [copied]);
+
+  async function share() {
+    const url = new URL("/noticias/" + encodeURIComponent(item.slug), location.origin).href;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: item.title, text: item.title, url });
+        return;
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError") return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+    } catch {
+      window.prompt("Copia el enlace de la noticia", url);
+    }
+  }
+
+  return <div className="news-meta">
+    <time dateTime={item.date}>{preview
+      ? new Date(item.date + "T12:00:00").toLocaleDateString("es-ES", { day: "2-digit", month: "short", year: "numeric" }).toUpperCase()
+      : item.date}</time>
+    {item.published && <button type="button" onClick={share} aria-label={"Compartir " + item.title}>
+      <Share2 size={15} aria-hidden />
+      <span role="status">{copied ? "Copiado" : "Compartir"}</span>
+    </button>}
+  </div>;
+}
+
+export function NewsCard({ item, preview = false, image = item.image }: {
+  item: NewsItem; preview?: boolean; image?: string;
+}) {
+  return <article className={`news-card ${item.accent}`}>
+    <div className="news-image">{image ? <img src={image} alt="" /> :
+      <span>{item.accent === "gold" ? "AG" : item.accent === "dark" ? "✦" : "G"}</span>}</div>
+    <div className="news-info">
+      <span className="tag">{item.tag}</span>
+      <h3><Link href={"/noticias/" + encodeURIComponent(item.slug)}>{item.title}</Link></h3>
+      {!preview && <p>{item.excerpt}</p>}
+      <NewsMeta item={item} preview={preview} />
+    </div>
+  </article>;
+}

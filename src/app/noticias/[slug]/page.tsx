@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useNews } from "@/components/news-context";
+import { NewsMeta } from "@/components/news-card";
 
 export default function NewsDetailPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -18,7 +19,7 @@ export default function NewsDetailPage() {
       <span className="section-label">{item.tag}</span>
     </div>
     <h1>{item.title}<span>.</span></h1>
-    <time>{item.date}</time>
+    <NewsMeta key={item.id} item={item} />
     {item.image ? <figure className="news-detail-image"><img src={item.image} alt={item.title} /></figure> : null}
     <p className="news-lead">{item.excerpt}</p>
     <div className="news-content">{item.content.split("\n").map((paragraph, index) => <p key={index}>{paragraph}</p>)}</div>
