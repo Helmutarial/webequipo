@@ -231,6 +231,23 @@ function MatchContent() {
   const date = new Date(match.date).toLocaleDateString("es-ES", {
     weekday:finished ? undefined : "short", day:"2-digit", month:"short", year:"numeric"
   }).toUpperCase();
+  if (view==="convocatoria" || view==="mvp") {
+    const attendance=view==="convocatoria";
+    return <main className="content-page shell fixture-page poll-page">
+      <span className="section-label">{attendance?"Convocatoria":"Votación MVP"}</span>
+      <h1>Aldapan Gora · {match.opponent}</h1>
+      <p>{date} · {match.date.slice(11,16)}</p>
+      {attendance && match.status!=="upcoming" ? <p>Esta convocatoria ya ha terminado.</p> :
+        !attendance && !finished ? <p>La votación aún no está disponible.</p> :
+        !session ? <section className="poll-login">
+          <Link className="club-action" href={{pathname:"/iniciar-sesion",query:{[view]:match.id}}}>Inicia sesión para {attendance?"responder":"votar"}</Link>
+          <p>Si ya tienes sesión en la app, ábrela desde su icono y busca el partido en Inicio, en la campana de recordatorios.</p>
+        </section> : attendance ?
+          <MatchAttendance initialOpen key={match.id} match={match.id} day={match.date.slice(0,10)}/> :
+          <Poll key={match.id} game={match} admin={isAdmin}/>}
+      <Link className="poll-return" href={"/partidos/"+encodeURIComponent(match.id)}>Ver ficha del partido →</Link>
+    </main>;
+  }
   return <main className="content-page shell match-detail fixture-page">
     <nav className="fixture-nav" aria-label="Partidos del Aldapan">
       {adjacent(-1)}
@@ -260,9 +277,7 @@ function MatchContent() {
         </div>}
       </>}
     </header>
-    {!session && view==="convocatoria" && match.status==="upcoming" && <Link className="club-action" href={"/iniciar-sesion?convocatoria="+encodeURIComponent(match.id)}>Inicia sesión para responder</Link>}
-    {view==="convocatoria" && match.status!=="upcoming" && <p>Esta convocatoria ya ha terminado.</p>}
-    {session && match.status === "upcoming" && <MatchAttendance initialOpen={view==="convocatoria"} key={"attendance-"+match.id+view+session.email} match={match.id} day={match.date.slice(0,10)} />}
+    {session && match.status === "upcoming" && <MatchAttendance initialOpen={false} key={"attendance-"+match.id+view+session.email} match={match.id} day={match.date.slice(0,10)} />}
     {match.status === "upcoming" && league && <Rival match={match} />}
     {match.status === "upcoming" && <FixtureActions key={"actions-"+match.id} match={match} />}
     {match.status === "finished" && <>
@@ -272,7 +287,6 @@ function MatchContent() {
       )}
     </nav>
     {tab === "Resumen" && <>
-    {view==="mvp" && <Poll key={match.id} game={match} admin={isAdmin}/>}
     <section className="scorer-list">
       <h2>Goleadores</h2>
       {pendingGoals && <small>Goleadores pendientes de registrar</small>}
@@ -383,6 +397,6 @@ function MatchContent() {
       </div> : null}
     </>}
     </section></details> : null}
-    {finished && tab==="Resumen" && view!=="mvp" && <Poll key={match.id} game={match} admin={isAdmin}/>}
+    {finished && tab==="Resumen" && <Poll key={match.id} game={match} admin={isAdmin}/>}
   </main>;
 }

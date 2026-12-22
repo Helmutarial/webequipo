@@ -9,5 +9,19 @@ self.addEventListener("push", event => {
 self.addEventListener("notificationclick", event => {
   event.notification.close();
   const target=new URL(event.notification.data?.path || "/",self.location.origin);
-  if(target.origin===self.location.origin) event.waitUntil(self.clients.openWindow(target.href));
+  if (target.origin !== self.location.origin) return;
+  event.waitUntil(openAlert(target.href));
 });
+
+async function openAlert(url) {
+  const windows = await self.clients.matchAll({type:"window",includeUncontrolled:true});
+  const client = windows.find(w=>w.url===url) || windows.find(w=>new URL(w.url).origin===self.location.origin);
+  if (!client) return self.clients.openWindow(url);
+  try {
+    await client.focus();
+    if (await client.navigate(url)) return;
+  } catch {
+    // The app may have closed while the notification was being handled.
+  }
+  return self.clients.openWindow(url);
+}

@@ -45,7 +45,7 @@ export function Reminders(){
     };
   },[open]);
   const pending=session && !failed && items?.length;
-  return <div ref={root} className="reminders">
+  return <><div ref={root} className="reminders">
     <button ref={trigger} aria-expanded={open} aria-controls="pending-items" aria-label={pending?"Recordatorios pendientes, "+pending:"Recordatorios"} onClick={()=>setOpen(!open)}>
       <Bell size={22} aria-hidden/>{!!pending && <i/>}
     </button>
@@ -58,5 +58,10 @@ export function Reminders(){
           <div>{item.title}<small>{item.detail}</small></div><ChevronRight size={17}/>
         </Link>)}
     </section>
-  </div>;
+  </div>
+    {!!pending && items?.filter(item=>item.href.startsWith("/partidos/")).map(item=>
+      <Link className="pending-poll" key={item.href} href={item.href} prefetch={false}>
+        <strong>{item.title}</strong><span>{item.detail}</span><ChevronRight size={17}/>
+      </Link>)}
+  </>;
 }

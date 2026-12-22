@@ -76,7 +76,7 @@ export default function Panel({match,history,setHistory,picker}:{match:string;da
         {data.state==="expired"?<p>El plazo para responder ha terminado.</p>:<>
           {!open && <p>{data.state==="idle"?"La convocatoria aún no está abierta.":"Convocatoria cerrada."}</p>}
           {data.admin && !open && <button className="club-action" disabled={busy} onClick={()=>save({action:"poll",value:true})}>
-            {data.state==="idle"?"Abrir convocatoria":"Reabrir convocatoria"}
+            {data.state==="idle"?"Abrir convocatoria y avisar":"Reabrir y avisar a pendientes"}
           </button>}
           {open && data.admin && <PollLink game={game} kind="convocatoria"/>}
           {open && roster.some(p=>p.id===data.playerId) && <>

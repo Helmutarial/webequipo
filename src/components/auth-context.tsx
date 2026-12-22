@@ -10,6 +10,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session>(null);
   useEffect(() => { fetch("/api/auth/session").then((response) => response.json()).then((data) => setSession(data.session)).catch(() => setSession(null)); }, []);
   useEffect(()=>{
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.getRegistration("/").then(reg=>reg?.update()).catch(()=>{});
+    }
     function refreshView(event: StorageEvent) {
       if(event.key==="aldapan-view-change") window.location.reload();
     }

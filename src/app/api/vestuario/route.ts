@@ -1,3 +1,5 @@
+import { after } from "next/server";
+import { mvpDevices, sendAlerts } from "@/lib/push";
 import { getRequestSession } from "@/lib/auth";
 import { getDatabase } from "@/lib/db";
 
@@ -46,8 +48,20 @@ export async function POST(request: Request) {
       if(!admin || typeof value!=="boolean")return fail(403);
       const result=await db.run(`INSERT INTO attendance_polls(match_id,opened)
         SELECT id,? FROM matches WHERE id=? AND status='upcoming' AND date>?
-        ON CONFLICT(match_id) DO UPDATE SET opened=excluded.opened`,Number(value),match,madridNow());
+        ON CONFLICT(match_id) DO UPDATE SET opened=excluded.opened WHERE attendance_polls.opened<>excluded.opened`,Number(value),match,madridNow());
       if(!result.changes)return fail(409);
+      if(value) after(async()=>{
+        const game=await db.get("SELECT opponent FROM matches JOIN attendance_polls ON match_id=matches.id WHERE matches.id=? AND opened=1",match);
+        if(!game)return;
+        const pending=await db.all<{id:string}[]>(`SELECT id FROM players WHERE active=1 AND NOT EXISTS
+          (SELECT 1 FROM match_responses WHERE player_id=players.id AND match_id=? AND confirmation<>'Pendiente')`,match);
+        await sendAlerts({
+          title:"Convocatoria · Aldapan Gora",
+          body:"¿Vienes contra "+game.opponent+"? Toca para responder.",
+          tag:"convocatoria-"+match,
+          path:"/partidos/"+encodeURIComponent(match)+"?vista=convocatoria"
+        },await mvpDevices(pending.map(p=>p.id)),14400);
+      });
     }else{
       if(!playerId || typeof value!=="boolean")return fail(403);
       const result=await db.run(`INSERT INTO match_responses(match_id,player_id,availability,called,confirmation)
