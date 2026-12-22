@@ -1,7 +1,7 @@
 "use client";
 
-import Image from "next/image";
-import { useMemo, useRef, useState } from "react";
+import { PitchLines } from "@/components/pitch-lines";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTeam } from "@/components/team-context";
 
 type FormationKey = "4-3-3" | "4-4-2" | "4-2-3-1" | "4-1-4-1" | "4-5-1" | "3-5-2" | "3-4-3" | "3-4-1-2" | "5-3-2" | "5-4-1" | "5-2-3";
@@ -69,8 +69,8 @@ const formations: Record<FormationKey, Position[]> = {
     { id: "mcd1", label: "MED", x: 36, y: 58 },
     { id: "mcd2", label: "MED", x: 64, y: 58 },
     { id: "mp", label: "MED", x: 50, y: 38 },
-    { id: "md", label: "ATA", x: 18, y: 36 },
-    { id: "mi", label: "ATA", x: 82, y: 36 },
+    { id: "md", label: "EI/MI", x: 18, y: 36 },
+    { id: "mi", label: "ED/MD", x: 82, y: 36 },
     { id: "dc", label: "ATA", x: 50, y: 19 },
   ],
   "4-1-4-1": [
@@ -179,7 +179,7 @@ const formations: Record<FormationKey, Position[]> = {
   ],
 };
 
-export default function AlignmentBuilder() {
+export default function AlignmentBuilder({owner}:{owner:string}) {
   const { players: teamPlayers } = useTeam();
   const players = useMemo(() => teamPlayers.filter((player) => player.active).map((player) => ({ id: player.id, name: player.name, number: player.number, position: player.position, initials: player.name.slice(0, 1).toUpperCase() })), [teamPlayers]);
   const [formation, setFormation] = useState<FormationKey>("4-3-3");
@@ -191,11 +191,30 @@ export default function AlignmentBuilder() {
   const [shareMessage, setShareMessage] = useState("");
   const captureRef = useRef<HTMLDivElement | null>(null);
 
+  const storageKey="aldapan-lineup:"+owner;
+  useEffect(()=>{
+    try{
+      const data=JSON.parse(localStorage.getItem(storageKey)||"null");
+      if(data && Object.hasOwn(formations,data.formation) && data.lineup){
+        setFormation(data.formation);
+        setLineup(data.lineup);
+        setSaved(true);
+      }
+    }catch{setShareMessage("No se pudo recuperar el once guardado.")}
+  },[storageKey]);
+  function saveLineup(){
+    try{
+      localStorage.setItem(storageKey,JSON.stringify({formation,lineup}));
+      setSaved(true);setShareMessage("");
+    }catch{setShareMessage("No se pudo guardar en este dispositivo.")}
+  }
   const positions = formations[formation];
+  const starters=positions.filter(p=>lineup[p.id]?.length).length;
   const assigned = useMemo(() => Object.values(lineup).flat(), [lineup]);
   const pickerPlayers = players.filter((player) => !assigned.includes(player.id));
 
   const chooseFormation = (value: FormationKey) => {
+    if(value===formation) return;
     setFormation(value);
     setLineup({});
     setSaved(false);
@@ -268,36 +287,14 @@ export default function AlignmentBuilder() {
     }
   };
 
-  return <main className="builder-page">
-    <nav className="builder-nav shell legacy-builder-nav">
-      <a className="brand" href="/">
-        <Image src="/club-crest.png" alt="Escudo Aldapan Gora" width={42} height={42} className="crest small" />
-        <span>ALDAPAN<br /><i>GORA</i></span>
-      </a>
-      <div className="builder-breadcrumb"><span>Panel del equipo</span><b>/</b><strong>Creador de alineaciones</strong></div>
-      <a className="builder-back" href="/">Volver a la web <span>↗</span></a>
-    </nav>
-
-    <section className="builder-heading shell">
-      <div>
-        <span className="section-label">HERRAMIENTA DEL CUERPO TECNICO</span>
-        <h1>Creador de <em>alineaciones.</em></h1>
-        <p>Prepara el once, anade alternativas por posicion y guarda la idea para el proximo partido.</p>
-      </div>
-      <div className="builder-match">
-        <span>PROXIMO PARTIDO</span>
-        <strong>ALDAPAN GORA <b>VS</b> ATLETICO RIVAL</strong>
-        <small>Sab - 28 JUN 2026 - 18:30</small>
-      </div>
-    </section>
-
+  return <div className="builder-page">
     <section className="builder-workspace shell">
       <aside className="players-panel">
         <div className="panel-title">
           <div><span className="section-label">PLANTILLA</span><h2>Jugadores</h2></div>
-          <span className="player-count">{assigned.length}/11</span>
+          <span className="player-count">{starters}/11</span>
         </div>
-        <p className="panel-help">Pulsa una posicion del campo para elegir titular y suplente.</p>
+        <p className="panel-help">Pulsa una posición del campo para elegir titular y suplente.</p>
         <div className="player-list">
           {players.map((player) => {
             const isAssigned = assigned.includes(player.id);
@@ -319,12 +316,7 @@ export default function AlignmentBuilder() {
         </div>
         <div className="pitch-wrap">
           <div className="pitch">
-            <div className="halfway" />
-            <div className="center-circle" />
-            <div className="penalty top" />
-            <div className="penalty bottom" />
-            <div className="goal top" />
-            <div className="goal bottom" />
+            <PitchLines/>
             {positions.map((position) => {
               const names = lineup[position.id] ?? [];
               return <button key={position.id} className={`position-slot ${names.length ? "filled" : ""}`} style={{ left: `${position.x}%`, top: `${position.y}%` }} onClick={() => openPicker(position.id)}>
@@ -340,13 +332,13 @@ export default function AlignmentBuilder() {
             })}
           </div>
         </div>
-        <div className="pitch-hint">Pulsa cualquier posicion para elegir titular, suplente o quitar jugadores</div>
+        <div className="pitch-hint">Pulsa cualquier posición para elegir titular, suplente o quitar jugadores</div>
       </div>
 
       <aside className="summary-panel">
         <div className="panel-title">
           <div><span className="section-label">RESUMEN</span><h2>Tu once</h2></div>
-          <span className="ready-count">{assigned.length === 11 ? "COMPLETO" : `${11 - assigned.length} POR CUBRIR`}</span>
+          <span className="ready-count">{starters === 11 ? "COMPLETO" : `${11 - starters} POR CUBRIR`}</span>
         </div>
         <div className="summary-list">
           {positions.map((position) => {
@@ -358,10 +350,10 @@ export default function AlignmentBuilder() {
           })}
         </div>
         <div className="summary-actions">
-          <button className="share-button" onClick={shareLineup} disabled={sharing}>{sharing ? "Preparando imagen..." : "Compartir alineacion"}</button>
+          <button className="share-button" onClick={shareLineup} disabled={sharing}>{sharing ? "Preparando imagen..." : "Compartir alineación"}</button>
           {shareMessage && <p className="share-message" aria-live="polite">{shareMessage}</p>}
-          <button className="save-button" onClick={() => setSaved(true)}>{saved ? "✓ Alineacion guardada" : "Guardar alineacion"}</button>
-          <button className="reset-button" onClick={() => { setLineup({}); setSaved(false); }}>Reiniciar</button>
+          <button className="save-button" onClick={saveLineup}>{saved ? "✓ Guardada en este dispositivo" : "Guardar alineación"}</button>
+          <button className="reset-button" onClick={() => { setLineup({}); setSaved(false); setShareMessage(""); }}>Reiniciar</button>
         </div>
       </aside>
     </section>
@@ -396,5 +388,5 @@ export default function AlignmentBuilder() {
         </div>
       </section>
     </div>}
-  </main>;
+  </div>;
 }

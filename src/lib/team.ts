@@ -1,6 +1,7 @@
 export type Role = "ADMIN" | "NEWS_EDITOR" | "USER";
 
 export type Player = {
+  christmas2026?: {minutes:number; appearances:number; goals:number; assists:number; mvpCount:number};
   id: string;
   name: string;
   alias: string;

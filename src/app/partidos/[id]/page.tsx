@@ -2,6 +2,8 @@
 
 import { MatchAttendance } from "@/components/attendance-panel";
 
+import { PitchLines } from "@/components/pitch-lines";
+import { PlayerReportText } from "@/components/player-report-text";
 import { ReportEditor } from "@/components/report-editor";
 import { sections,type Version } from "@/lib/report-format";
 import { MatchSheet } from "@/components/match-sheet";
@@ -33,7 +35,7 @@ const emptyReport: MatchReport = { overview: "", offensive: "", defensive: "", t
 export default function MatchPage() {
   const { id } = useParams<{ id: string }>();
   const view = useSearchParams().get("vista");
-  const tab = view === "alineacion" ? "Alineación" : view === "cambios" ? "Cambios" : "Resumen";
+  const tab = view === "alineacion" || view === "cambios" ? "Alineación" : "Resumen";
   function setTab(label: string) {
     const url = new URL(window.location.href);
     if (label === "Resumen") url.searchParams.delete("vista");
@@ -154,7 +156,6 @@ export default function MatchPage() {
     if (scorer) eventMarks.set(scorer, { ...(eventMarks.get(scorer) || { goals: 0, assists: 0 }), goals: (eventMarks.get(scorer)?.goals || 0) + 1 });
     if (assistant) eventMarks.set(assistant, { ...(eventMarks.get(assistant) || { goals: 0, assists: 0 }), assists: (eventMarks.get(assistant)?.assists || 0) + 1 });
   }
-  const starterId = (name: string) => match.starters.find((reference) => normalize(playerName(reference)) === normalize(name) || normalize(reference) === normalize(name));
   const preferredFormation = match.id === "liga-2026-27-atletico-jabalis"
     ? [["juan-baroffi"], ["ortiz", "juanjo", "caspilla"], ["corisco", "molinpower"], ["dani", "mauro-m", "juanma", "dan"], ["javi"]]
     : match.id === "liga-2026-27-estrella-coja"
@@ -170,8 +171,17 @@ export default function MatchPage() {
     : match.id === "liga-2026-27-alacran"
     ? [["juan-baroffi"], ["ortiz", "moreno", "martin"], ["molinpower", "corisco"], ["dani", "plaza", "rey", "krepox"], ["javi"]]
     : [["juanjo"], ["ortiz", "corisco", "caspilla"], ["izan", "molinpower"], ["dani", "mauro-m", "rey", "dan"], ["javi"]];
-  const placedStarters = preferredFormation.flat().map(starterId).filter((playerId): playerId is string => Boolean(playerId));
-  const formation = match.lineup?.map(row=>row.filter(Boolean)) ?? [...preferredFormation.map((row) => row.map(starterId).filter((playerId): playerId is string => Boolean(playerId))), ...match.starters.filter((playerId) => !placedStarters.includes(playerId)).map((playerId) => [playerId])];
+  // Las actas antiguas guardan referencias de plantilla, a veces con un alias anterior.
+  const canonical = (ref:string) => resolvePlayer(ref) || normalize(ref);
+  const remaining = new Set(match.starters);
+  const template = preferredFormation.map(row => row.map(name => {
+    const ref = [...remaining].find(id => canonical(id) === canonical(name));
+    if (ref) remaining.delete(ref);
+    return ref;
+  }));
+  const unplaced = [...remaining];
+  const formation = match.lineup?.map(row=>row.filter(Boolean)) ??
+    template.map(row => row.flatMap(id => id ?? unplaced.shift() ?? []));
 
   const league = match.competition.startsWith("Liga");
   const games = matches.filter(game => game.season === match.season && game.status !== "bye" &&
@@ -248,7 +258,7 @@ export default function MatchPage() {
     {match.status === "upcoming" && <FixtureActions key={"actions-"+match.id} match={match} />}
     {match.status === "finished" && <>
     <nav className="match-view-switch" aria-label="Secciones del partido">
-      {(["Resumen", "Alineación", "Cambios"] as const).map(label =>
+      {(["Resumen", "Alineación"] as const).map(label =>
         <button key={label} type="button" aria-pressed={tab === label} onClick={() => setTab(label)}>{label}</button>
       )}
     </nav>
@@ -282,10 +292,15 @@ export default function MatchPage() {
         <div className="league-pitch-panel">
           <div className="detail-card-heading"><h2>Alineación</h2><span>{match.starters.length} jugadores</span></div>
           <div className="league-pitch">
-            <i className="league-halfway" /><i className="league-circle" /><i className="league-box top" /><i className="league-box bottom" />
+            <PitchLines/>
             <div className="league-formation">{formation.map((row, rowIndex) => <div className={`league-line league-line-${rowIndex}`} key={rowIndex}>{row.map((playerId) => {
               const player = playerFor(playerId); const marks = eventMarks.get(player?.id || playerId);
-              return <div className="league-player" key={playerId}>{player && <Link className="pitch-profile" aria-label={`Ver ficha de ${player.name}`} href={`/equipo/${encodeURIComponent(player.id)}?partido=${encodeURIComponent(match.id)}`} />}{player?.photo ? <img src={player.photo} alt={player.name} /> : <span className="league-player-placeholder">{playerName(playerId).slice(0, 1)}</span>}<span className="league-player-label">{player?.number ? <i>#{player.number}</i> : null}<b>{playerName(playerId)}</b></span>{marks?.goals || marks?.assists ? <span className="league-event-markers">{marks?.goals ? <em className="league-event goal"><GoalIcon />{marks.goals > 1 ? marks.goals : null}</em> : null}{marks?.assists ? <em className="league-event assist"><AssistIcon />{marks.assists > 1 ? marks.assists : null}</em> : null}</span> : null}{substitutionOut.has(player?.id || playerId) ? <small>CAM {substitutionOut.get(player?.id || playerId)}'</small> : null}</div>;
+              return <div className="league-player" key={playerId}>{player && <Link className="pitch-profile" aria-label={`Ver ficha de ${player.name}`} href={`/equipo/${encodeURIComponent(player.id)}?partido=${encodeURIComponent(match.id)}`} />}{player?.photo ? <img src={player.photo} alt={player.name} /> : <span className="league-player-placeholder">{playerName(playerId).slice(0, 1)}</span>}<span className="league-player-label">{player?.number ? <i>#{player.number}</i> : null}<b>{playerName(playerId).replace(/^Juan Baroffi$/i,"Baroffi")}</b></span>{marks?.goals || marks?.assists ? <span className="league-event-markers">{marks?.goals ? <em className="league-event goal"><GoalIcon />{marks.goals > 1 ? marks.goals : null}</em> : null}{marks?.assists ? <em className="league-event assist"><AssistIcon />{marks.assists > 1 ? marks.assists : null}</em> : null}</span> : null}{substitutionOut.has(player?.id || playerId) ? <span className="sub-mark" aria-label={"Sustituido en el minuto "+substitutionOut.get(player?.id || playerId)}>
+                {substitutionOut.get(player?.id || playerId)}′
+                <svg viewBox="0 0 24 24" fill="none" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d="M10 21A9 9 0 0 1 8 4L3 4M8 4L8 9" stroke="#52e99a"/>
+                  <path d="M14 3A9 9 0 0 1 16 20L21 20M16 20V15" stroke="#ff6868"/>
+                </svg></span> : null}</div>;
             })}</div>)}</div>
           </div>
         </div>
@@ -299,7 +314,7 @@ export default function MatchPage() {
           const changedAt = substitutionOut.get(playerId);
           return <div className={changedAt ? "changed-player" : ""} key={playerId}>
             <b>{index + 1}</b>
-            <span>{playerName(playerId)}{changedAt ? <i className="change-badge">CAM {changedAt}'</i> : null}</span>
+            <span>{playerName(playerId)}{changedAt ? <i className="change-badge">↕ {changedAt}′</i> : null}</span>
             <small>{roleByIndex(index)}</small>
           </div>;
         })}
@@ -312,11 +327,11 @@ export default function MatchPage() {
         const change = substitutionByIncomingPlayer.get(player?.id || playerId);
         const out = playerFor(change?.relatedPlayer);
         return <article key={playerId}>
-          {change && <time>{change.minute}′</time>}
+          <time>{change ? change.minute+"′" : "—"}</time>
           {player?.photo ? <img src={player.photo} alt=""/> : <i>{playerName(playerId)[0]}</i>}
           <strong>{playerName(playerId)}</strong>
           {change?.relatedPlayer ? <><small>por</small>
-            {out?.photo && <img src={out.photo} alt=""/>}<span>{playerName(change.relatedPlayer)}</span>
+            {out?.photo ? <img src={out.photo} alt=""/> : <i>{playerName(change.relatedPlayer)[0]}</i>}<span>{playerName(change.relatedPlayer)}</span>
           </> : <small>Sin minutos</small>}
         </article>;
       }) : <p>Sin cambios registrados.</p>}
@@ -327,6 +342,9 @@ export default function MatchPage() {
       <section className="match-detail-card private-match-report">
       {notice&&<p role="status">{notice}</p>}
       {loaded===id&&<>
+      <div className="private-report-content private-player-view">{sections.filter(([field])=>report[field]).map(([field,label,tone])=>
+        <article className={"private-section "+tone} key={field}><h3>{label}</h3>
+          <PlayerReportText field={field==="needs" || field==="conclusions" ? "keysToUse" : "analysis"} value={report[field]} /></article>)}</div>
       <ReportEditor key={id+":"+ (versions[0]?.id??0)+(editingPlayerReport?":"+selectedPlayerId:"")} game={match} formation={formation}
         data={{report,playerReports,versions}} editPlayer={editingPlayerReport?selectedPlayerId:undefined}
         onClose={()=>setEditingPlayerReport(false)}
@@ -335,8 +353,6 @@ export default function MatchPage() {
           setSelectedPlayerId(current=>result.playerReports.some(r=>r.playerId===current)?current:result.playerReports[0]?.playerId||"");
           setNotice("Informe guardado.");
         }}/>
-      <div className="private-report-content">{sections.filter(([field])=>report[field]).map(([field,label,tone])=>
-        <article className={tone} key={field}><h3>{label}</h3><p>{report[field]}</p></article>)}</div>
       <div className="private-comments">
         <div className="private-comments-head"><h3>Notas de la junta</h3><span>{comments.length}</span></div>
         <div className="comment-compose"><textarea value={commentDraft} onChange={(event) => setCommentDraft(event.target.value)} placeholder="Añade una nota interna sobre el partido..." maxLength={3000} /><button className="admin-save-button" type="button" onClick={() => void addComment()}>Añadir comentario</button></div>
@@ -345,7 +361,7 @@ export default function MatchPage() {
       {playerReports.length ? <div className="match-player-reports">
         <div className="private-comments-head"><div><span className="section-label">RENDIMIENTO INDIVIDUAL</span><h3>Valoraciones por jugador</h3></div><span>{playerReports.length}</span></div>
         <div className="match-player-report-grid">{playerReports.map((item) => { const player = playerFor(item.playerId); return <button className={selectedPlayerId === item.playerId ? "active" : ""} type="button" key={item.playerId} onClick={() => { setPlayerCommentDraft("");setSelectedPlayerId(item.playerId); setEditingPlayerReport(false); }}>{player?.photo ? <img src={player.photo} alt="" /> : <span>{playerName(item.playerId).slice(0, 1)}</span>}<b>{playerName(item.playerId)}</b></button>; })}</div>
-        {selectedPlayerReport ? <div className="match-player-report-detail"><div className="private-player-head"><div><span className="section-label">RENDIMIENTO · {match.opponent.toUpperCase()}</span><h3>{playerName(selectedPlayerReport.playerId)}</h3></div><button className="admin-edit-button" type="button" onClick={()=>{setEditingPlayerReport(true);document.getElementById("analisis")?.scrollIntoView();}}>Editar valoración</button></div><p>{selectedPlayerReport.evaluation || "Pendiente de valoración."}</p>
+        {selectedPlayerReport ? <div className="match-player-report-detail private-player-view"><div className="private-player-head"><div><span className="section-label">RENDIMIENTO · {match.opponent.toUpperCase()}</span><h3>{playerName(selectedPlayerReport.playerId)}</h3></div><button className="admin-edit-button" type="button" onClick={()=>{setEditingPlayerReport(true);document.querySelector(".analysis-tools")?.scrollIntoView();}}>Editar valoración</button></div><PlayerReportText field="analysis" value={selectedPlayerReport.evaluation || "Pendiente de valoración."}/>
           <div className="private-comments player-report-comments"><div className="private-comments-head"><h3>Comentarios sobre este rendimiento</h3><span>{playerReportComments.length}</span></div><div className="comment-compose"><textarea value={playerCommentDraft} onChange={(event) => setPlayerCommentDraft(event.target.value)} placeholder={`Añade una nota sobre ${playerName(selectedPlayerReport.playerId)}...`} maxLength={3000} /><button className="admin-save-button" type="button" onClick={() => void addPlayerComment()}>Añadir comentario</button></div><div className="comment-list">{playerReportComments.map((comment) => <article className="comment-bubble" key={comment.id}>{comment.authorPhoto ? <img src={comment.authorPhoto} alt="" /> : <span>{comment.authorName.slice(0, 1)}</span>}<div><b>{comment.authorName}</b><small>{new Date(comment.createdAt).toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" })}</small><p>{comment.body}</p></div></article>)}</div></div>
         </div> : null}
       </div> : null}

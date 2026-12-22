@@ -3,6 +3,7 @@ import path from "node:path";
 import sqlite3 from "sqlite3";
 import { open, Database } from "sqlite";
 import * as XLSX from "xlsx";
+import { calculatePlayerStats } from "./player-stats";
 import { initialPlayers } from "@/lib/team";
 import { initialNews } from "@/lib/news";
 import { initialMatches, season2026Matches, type MatchEvent } from "@/lib/matches";
@@ -1071,6 +1072,49 @@ async function initializeDatabase() {
   const userFields = await database.all<{name:string}[]>("PRAGMA table_info(users)");
   if (!userFields.some(field=>field.name==="approval_push")) await database.exec("ALTER TABLE users ADD COLUMN approval_push TEXT");
   if (!matchFields.some(field=>field.name==="lineup")) await database.exec("ALTER TABLE matches ADD COLUMN lineup TEXT");
+  const goalMinutes: Record<string,[Record<string,number[]>,number[]]> = {
+    tato: [{juanjo:[10],"Gol en propia puerta":[35],izan:[40]},[20,65,85]],
+    aula: [{moreno:[10],ortiz:[40]},[35,65]],
+    "atletico-jabalis": [{"mauro-m":[35],juanjo:[75]},[]],
+    "boston-turradores": [{},[35,55,75]],
+    "acdm-cam": [{moreno:[20]},[5,80]],
+    "ef-tejar": [{juanma:[15],ortiz:[30,35],corisco:[40],"mauro-m":[55],padri:[65]},[20,70,80,85]],
+  };
+  for (const [slug,[ours,theirs]] of Object.entries(goalMinutes)) {
+    const id = "liga-2026-27-"+slug;
+    const key = "goal_minutes_v1_"+id;
+    const game = await database.get("SELECT opponent,events FROM matches WHERE id=? AND status='finished' AND NOT EXISTS (SELECT 1 FROM app_meta WHERE key=?)",id,key);
+    if (!game) continue;
+    const events: MatchEvent[] = JSON.parse(game.events);
+    const scored = events.filter(e=>e.type==="goal" && e.player!==game.opponent);
+    const conceded = events.filter(e=>e.type==="goal" && e.player===game.opponent);
+    if (scored.length!==Object.values(ours).flat().length || conceded.length>theirs.length) continue;
+    const minutes = scored.map(event=>ours[event.player]?.shift());
+    if (minutes.some(minute=>minute===undefined)) continue;
+    scored.forEach((event,i)=>{
+      event.minute=minutes[i]!;
+      if (event.detail) event.detail=event.detail.replace(" · minuto sin registrar","");
+    });
+    theirs.forEach((minute,i)=>{
+      if (conceded[i]) conceded[i].minute=minute;
+      else events.push({type:"goal",player:game.opponent,minute});
+    });
+    await database.run("UPDATE matches SET events=?,updated_at=datetime('now') WHERE id=?",JSON.stringify(events),id);
+    await database.run("INSERT OR IGNORE INTO app_meta (key,value) VALUES (?, '1')",key);
+  }
+  // La edición coleccionable conserva las actas de Liga al publicarse.
+  const christmasKey = "cards_christmas_2026";
+  if (!await database.get("SELECT 1 FROM app_meta WHERE key=?",christmasKey)) {
+    const rows = await database.all("SELECT * FROM matches WHERE season='2026/27' AND competition LIKE 'Liga%' AND status='finished' AND date<'2027-01-01'");
+    const roster = await database.all("SELECT id,name,alias FROM players");
+    if (rows.length && roster.length) {
+      const games = rows.map(row=>({...row, starters:JSON.parse(row.starters),
+        substitutes:JSON.parse(row.substitutes), events:JSON.parse(row.events),
+        lineup:row.lineup ? JSON.parse(row.lineup) : undefined}));
+      const snapshot = Object.fromEntries(calculatePlayerStats(games,roster));
+      await database.run("INSERT OR IGNORE INTO app_meta (key,value) VALUES (?,?)",christmasKey,JSON.stringify(snapshot));
+    }
+  }
   const defenseKey = "league_alacran_defense_2026_27_v1";
   if (!await database.get("SELECT 1 FROM app_meta WHERE key=?", defenseKey)) {
     const id = "liga-2026-27-alacran";

@@ -1,0 +1,100 @@
+.scout[open]>summary small { display:none }
+.duel { border-top:1px solid var(--line); padding-bottom:12px; font-size:clamp(12px,3.2vw,15px) }
+.duel-teams,.duel-row,.duel footer { display:grid; align-items:center; text-align:center; border-bottom:1px solid #ffffff36 }
+.duel-teams { grid-template-columns:1fr 1fr; padding:10px 0 }
+.duel-teams strong { display:flex; align-items:center; justify-content:center; gap:7px; padding:0 4px; font-size:1.13em }
+.duel-teams strong+strong { border-left:1px solid #ffffff36 }
+.duel-teams img { width:clamp(32px,11vw,52px); aspect-ratio:1; object-fit:contain }
+.duel-row { grid-template-columns:24% 52% 24%; min-height:30px; padding:4px 0; line-height:1.25; font-variant-numeric:tabular-nums }
+.duel-row strong { font-size:1.2em }
+.duel-row b { background:#33353a; justify-self:center; width:min(92%,70px); border-radius:5px; padding:2px; color:white }
+.duel-row [data-score=V] { background:#214d38 }
+.duel-row [data-score=D] { background:#612b2c }
+.duel h3 { font-size:1.2em; text-align:center; margin:15px 0 8px; text-wrap:balance }
+.duel small { display:block; padding:12px 0 16px; font-size:.9em }
+.duel footer { grid-template-columns:auto auto; justify-content:space-between; border:0; border-top:1px solid var(--line); text-align:left; padding-top:12px; gap:6px }
+.duel footer span { text-align:right; color:#ccc }
+.rankings .rank-switch { display:grid; grid-template-columns:repeat(3,1fr); gap:6px }
+.rank-switch button { font-size:clamp(12px,3.2vw,15px); border-radius:7px }
+
+.rankings .club-box .profile-picker>button { margin:0; min-height:38px; background:var(--black); font-weight:500; gap:10px }
+.rankings .club-box .profile-picker>button svg:first-child { color:var(--gold-light) }
+.rankings .club-box .profile-picker>button svg:last-child { margin-left:auto }
+.rankings .club-box .profile-options { width:100% }
+.leaders { display:flex; align-items:flex-end; justify-content:center; gap:clamp(5px,1.8vw,15px); margin:18px 0 }
+.leaders a { --medal:#b77f5e; display:grid; justify-items:center; gap:5px; flex:1; min-width:0; max-width:225px; padding:7px 2px 9px; border:1px solid var(--medal); border-radius:10px; text-align:center; background:linear-gradient(160deg,#ffffff10,transparent 35%,#ffffff0d),#191a1e; font-size:clamp(12px,3.6vw,19px); line-height:1.2 }
+.leaders a:nth-child(2) { order:-1 }
+.leaders a[data-rank="2"] { --medal:#c7c9d1; background:linear-gradient(155deg,#34353b,#191a1e 54%,#282a32) }
+.leaders a[data-rank="1"] { --medal:#e2c48a; background:linear-gradient(155deg,#413729,#171615 48%,#332c22); box-shadow:0 0 15px #d1b78329,inset 0 0 12px #d1b78320; padding-block:10px 13px }
+.leaders span { display:grid; place-items:center; position:relative; font-size:1.28em; font-weight:800; color:var(--medal) }
+.leaders .laurel { position:absolute; width:4em; height:1.6em; border:0; padding:0; top:-.23em; transform:scaleX(2.15) }
+.leaders a[data-rank="1"] span { margin:2px 0 5px }
+.leaders strong { min-height:1.25em; overflow-wrap:anywhere; text-wrap:balance }
+.leaders b,.leader-list b:last-child { color:var(--gold-light) }
+.leaders :is(img,i),.leader-list :is(img,i) { display:grid; place-items:center; border:1px solid var(--medal,var(--gold-light)); background:#08090b; font-style:normal; aspect-ratio:1; border-radius:50%; width:min(63%,96px); object-fit:cover; object-position:center 20%; font-weight:700 }
+.leader-list { padding-top:12px; border-top:1px solid var(--line) }
+.leader-list h2 { font-size:clamp(16px,4vw,22px) }
+.leader-list :is(a,div) { display:grid; grid-template-columns:14% 1fr auto; align-items:center; min-height:39px; border-bottom:1px solid var(--line); font-size:14px; padding:3px }
+.leader-list div { font-size:12px; color:#c7c9d1; min-height:26px }
+.leader-list a span { display:flex; align-items:center; gap:9px }
+.leader-list :is(img,i) { width:30px; flex:none }
+.leader-list [data-rank="1"] b:first-child { color:var(--gold-light) }
+.leader-list [data-rank="2"] b:first-child { color:#c7c9d1 }
+.leader-list [data-rank="3"] b:first-child { color:#d5a180 }
+
+.duel-row span,.duel-row,.duel footer span,.duel small { font-weight:400 }
+.duel-row strong,.duel-row b { font-weight:700 }
+@media(max-width:800px) {
+  .rounds-page.rankings .page-intro:has(.season-filter) { grid-template-columns:1fr 44%; align-items:center; gap:5px }
+  .rankings .season-filter .news-filter { font-size:0; gap:6px; padding:6px 10px }
+  .rankings .season-filter .news-filter strong { font-size:14px; margin:0 auto 0 0 }
+  .rankings .season-filter .news-filter svg:first-child { display:none }
+}
+
+.leader-list a span span { display:grid; gap:0 }
+.leader-list small { color:#bfc0c6; font-size:11px }
+.leaders:empty { display:none }
+.squad-page .squad-switch { max-width:none; margin:0 0 12px }
+.legends { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px }
+.legends article { padding:24px 2px; text-align:center; border:1px solid #b49a6a85; border-radius:10px; background:linear-gradient(155deg,#302a20,#131416 65%) }
+.legends .laurel { display:inline-block; border:0; margin:0; padding:0; width:46px }
+.legends h2 { font-size:clamp(14px,4vw,25px); margin:8px 0 0 }
+main :is(.league-tabs.section-tabs,.match-view-switch,.performance nav,.rank-switch,.board-tabs,.squad-switch,.match-attendance .club-switch) { gap:6px }
+main :is(.league-tabs.section-tabs,.match-view-switch,.performance nav,.rank-switch,.board-tabs,.squad-switch,.match-attendance .club-switch)>:is(a,button) {
+  display:flex; align-items:center; justify-content:center; min-height:44px;
+  padding:6px 3px; border:1px solid #41454f; border-radius:6px; background:var(--black);
+  color:var(--cream); font:700 clamp(12px,3.3vw,15px)/1.2 'DM Sans',sans-serif;
+  text-transform:none; letter-spacing:0; text-align:center;
+}
+main :is(.league-tabs.section-tabs,.match-view-switch,.performance nav,.rank-switch,.board-tabs,.squad-switch,.match-attendance .club-switch)>:is(.active,[aria-pressed=true]) {
+  color:var(--black); background:var(--gold-light); border-color:var(--gold-light)
+}
+
+.pizarra-page .board-tabs { grid-template-columns:repeat(2,minmax(0,1fr)) }
+.pizarra-page .page-intro p { margin:10px 0 0; font-size:14px; line-height:1.45; color:#c2c3ca; text-align:justify }
+.collective summary { padding:12px 0; cursor:pointer; font-weight:700; color:var(--gold-light) }
+.collective p,.tactical-notes p { white-space:pre-line; text-align:justify }
+.collective textarea { width:100%; padding:10px; background:var(--black); color:white; margin-bottom:10px }
+.pizarra-builder .builder-workspace { width:100% }
+.pizarra-builder .pitch::before,.pizarra-builder .pitch::after,.league-pitch::before,.league-pitch::after { content:none }
+.pitch-lines { width:100%; height:100%; position:absolute; inset:0; color:#f0fff873; pointer-events:none }
+.league-pitch { width:100%; min-width:0; max-width:540px; aspect-ratio:68/105; margin-inline:auto; border:1px solid #f0fff873 }
+.sub-mark { position:absolute; top:-12px; left:-5px; z-index:3; color:white; font:700 10px/1.1 'DM Sans',sans-serif; background:#0b0c0ff5; padding:2px; border-radius:6px 6px 50% 50%; pointer-events:none }
+.sub-mark svg { display:block; width:19px; height:19px; margin:auto }
+.fixture-changes article { display:grid; grid-template-columns:28px 29px minmax(0,1fr) 22px 29px minmax(0,1fr); align-items:center }
+.fixture-changes article small { margin:0; text-align:center }
+.fixture-changes article small:last-child { grid-column:4/-1 }
+@media(max-width:365px) {
+  .fixture-changes article { padding-inline:5px; gap:3px; font-size:12px }
+  .sub-mark { left:-3px; font-size:9px }
+  .league-pitch-panel { padding:12px 8px }
+  .league-line { gap:3px }
+}
+
+.league-player-label>b { white-space:normal; overflow-wrap:anywhere; text-overflow:clip }
+.league-player-label { position:absolute; top:calc(100% - 12px) }
+.league-player { margin-bottom:9px }
+.league-player .league-player-label { margin-top:0 }
+.league-pitch-panel { min-width:0 }
+.pizarra-builder .formation-options button { border-radius:5px; min-height:36px; font-size:12px; color:var(--cream) }
+.pizarra-builder .formation-options button.active { background:var(--gold-light); color:var(--black) }

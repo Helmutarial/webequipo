@@ -4,6 +4,7 @@ import "./club.css";
 import "./matchday.css";
 import './mobile-club.css';
 import './fixture.css';
+import './competition.css';
 import { ClubNav } from "@/components/club-nav";
 import SiteNav from "@/components/site-nav";
 import { Welcome } from "@/components/welcome";

@@ -4,6 +4,7 @@ import { Check, ChevronDown, Funnel } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 type Props = {
+  icon?: React.ReactNode;
   filter?: boolean;
   label: string;
   options: { value: string; label: string }[];
@@ -11,7 +12,7 @@ type Props = {
   onChange: (value: string) => void;
 };
 
-export function ProfilePicker({ label, options, value, onChange, filter = false }: Props) {
+export function ProfilePicker({ icon, label, options, value, onChange, filter = false }: Props) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -42,10 +43,10 @@ export function ProfilePicker({ label, options, value, onChange, filter = false 
       buttons[(index + (event.key === "ArrowUp" ? -1 : 1) + buttons.length) % buttons.length]?.focus();
     }
   }}>
-    {!filter && label}
+    {!filter && !icon && label}
     <button ref={trigger} className={filter ? "news-filter" : undefined} type="button" aria-label={label + " · " + current.label}
       aria-expanded={open} onClick={() => setOpen(!open)}>
-      {filter ? <><Funnel size={17} aria-hidden />{label}<strong>{current.label}</strong></> : current.label}
+      {filter ? <><Funnel size={17} aria-hidden />{label}<strong>{current.label}</strong></> : <>{icon}{current.label}</>}
       <ChevronDown size={17} aria-hidden />
     </button>
     {open && <div className="profile-options" role="group" aria-label={label}>

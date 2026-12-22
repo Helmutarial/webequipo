@@ -3,7 +3,6 @@
 import { useMemo, useState } from "react";
 import SeasonNav from "@/components/season-nav";
 import { ProfilePicker } from "@/components/profile-picker";
-import { LeagueTools } from "@/components/league-tools";
 import { useMatches } from "@/components/matches-context";
 import { getSeasons } from "@/lib/season-utils";
 import { formatOfficialSync, useOfficialCompetition } from "@/components/official-competition";
@@ -21,7 +20,7 @@ export default function StandingsPage() {
 
   return <main className="content-page shell rounds-page league-page">
     <div className="page-intro">
-      <div><span className="section-label">TEMPORADA {visibleSeason}</span><h1>Clasificación<span>.</span></h1><p>Tabla de la temporada, posición, puntos y balance del Aldapan Gora.</p></div>
+      <div><span className="section-label">COMPETICIÓN OFICIAL</span><h1>Clasificación<span>.</span></h1></div>
       <ProfilePicker filter label="Temporada" value={visibleSeason} onChange={setSelectedSeason}
         options={seasons.map(value => ({ value, label:value }))} />
     </div>
@@ -32,7 +31,6 @@ export default function StandingsPage() {
       <div><span>Balance</span><strong>{aldapanStanding.won}-{aldapanStanding.drawn}-{aldapanStanding.lost}</strong></div>
       <div><span>Goles</span><strong>{aldapanStanding.goalsFor}-{aldapanStanding.goalsAgainst}</strong></div>
     </section> : null}
-    {!loading && <LeagueTools key={visibleSeason} official={official} matches={matches} season={visibleSeason} rows={visibleStandings} />}
     <section className="standings-card">
       <div className="detail-card-heading"><h2>Tabla</h2><span>{official?.standings.length ? `Oficial + resultados registrados · ${formatOfficialSync(official.syncedAt)}` : loading ? "Cargando clasificación oficial…" : visibleSeason === "2025/26" ? "Fuente: jdmmadrid.es" : "Pendiente de sincronización oficial"}</span></div>
       <div className="standings-table">

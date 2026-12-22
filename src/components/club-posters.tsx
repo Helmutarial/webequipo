@@ -1,5 +1,5 @@
-import { Layers, Download, MapPin } from "lucide-react";
-import { useState } from "react";
+import { Snowflake, Layers, Download, MapPin } from "lucide-react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import type { Player } from "@/lib/team";
 import type { Match } from "@/lib/matches";
 import { getTeamCrest } from "@/lib/team-crests";
@@ -56,30 +56,111 @@ function Export({make,id}:{make:()=>Promise<HTMLCanvasElement>;id:string}){
 }
 
 type Stats=Pick<Player,"minutes"|"appearances"|"goals"|"assists"|"mvpCount">;
-export function TradingCard({player,stats,season,competition}:{player:Player;stats:Stats;season:string;competition:string}){
+type CardProps={player:Player;stats:Stats;season:string;competition:string;christmas?:boolean};
+
+async function renderCard({player,stats,season,competition,christmas}:CardProps,value:string){
+  const {canvas,c,text,draw}=poster();
+  const [badge,photo,hat]=await Promise.all([picture("/aldapan-256.png"),picture(player.photo),christmas?picture("/navidad-2026.webp"):undefined]);
+  const gold="#f4cf8f";
+  const bg=c.createRadialGradient(510,575,35,540,545,810);
+  bg.addColorStop(0,"#101011");bg.addColorStop(.58,"#171719");bg.addColorStop(1,"#09090b");
+  c.fillStyle=bg;c.fillRect(0,0,1080,1350);
+  function path(d:string,color:string,width=0){
+    const p=new Path2D(d);
+    if(width){c.strokeStyle=color;c.lineWidth=width;c.stroke(p)}
+    else {c.fillStyle=color;c.fill(p)}
+  }
+  path("M30 520L820 30H1035L30 786Z","#ffffff04");
+  path("M1040 943L590 1320H1040Z","#ffffff04");
+  path("M30 326L150 410V880 M150 478a76 76 0 1 0 .1 0 M1054 492H976V707H1054 M976 561Q912 596 976 638","#f8e6c545",2);
+  if(player.number){
+    c.font="italic 700 370px 'Space Grotesk',sans-serif";c.textAlign="right";
+    c.strokeStyle="#f1c47d55";c.lineWidth=2;c.strokeText(String(player.number),960,585,305);
+  }
+  if(christmas){
+    let seed=2026;
+    const random=()=> (seed=seed*16807%2147483647)/2147483647;
+    for(let i=0;i<580;i++){
+      const x=34+random()*1012,y=35+random()*1280,r=random()**4*3+.6;
+      c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fillStyle="rgba(255,251,238,"+random()*.65+")";c.fill();
+    }
+    for(const d of ["M30 950 Q160 1050 250 1050 Q117 1020 30 1090Z","M1050 900 Q920 940 796 1050 Q920 996 1050 977Z","M30 1215 Q450 1370 620 1310 Q870 1210 1050 1235 L1050 1320H30Z"]){
+      path(d,"#49141d");path(d,"#dcbb81",2);
+    }
+    path("M80 1320Q293 1200 532 1316Q862 1198 1030 1235Q791 1260 692 1320Z","#173129");
+    path("M80 1320Q293 1200 532 1316Q862 1198 1030 1235",gold,2);
+    for(const [x,y,a] of [[40,66,-1.06],[1040,712,.25],[1040,813,1.10]]){
+      c.save();c.translate(x,y);c.rotate(a);
+      if(x===40)c.scale(.66,.66);
+      for(let j=0;j<130;j++){
+        const dy=j+random()*18,dx=(j%2?1:-1)*random()*38;
+        path("M0 "+dy+" l"+dx+" "+(25+random()*32),["#597258","#233e2e","#a3a98a","#2c4434"][j%4],2);
+      }
+      for(const [u,v] of [[0,47],[12,64],[-10,68]]){
+        c.beginPath();c.arc(u,v,10,0,Math.PI*2);c.fillStyle="#9f1925";c.fill();c.fillStyle="#f18f76";c.fillRect(u-5,v-6,4,3);
+      }
+      c.restore();
+    }
+  }
+  if(photo){
+    const layer=document.createElement("canvas");layer.width=1080;layer.height=1350;
+    const ctx=layer.getContext("2d")!;
+    const top=christmas?165:100,height=christmas?748:836;
+    const width=Math.min(900,height*photo.width/photo.height);
+    ctx.drawImage(photo,540-width/2,top,width,height);
+    ctx.globalCompositeOperation="destination-in";
+    const fade=ctx.createLinearGradient(0,730,0,christmas?866:896);
+    fade.addColorStop(0,"#000");fade.addColorStop(1,"transparent");
+    ctx.fillStyle=fade;ctx.fillRect(0,0,1080,1350);
+    const edge=ctx.createLinearGradient(540-width/2,0,540+width/2,0);
+    for(const pos of [0,.12,.88,1])edge.addColorStop(pos,pos===0||pos===1?"transparent":"#000");
+    ctx.fillStyle=edge;ctx.fillRect(0,0,1080,1350);
+    c.save();c.globalCompositeOperation="screen";c.drawImage(layer,0,0);c.restore();
+  } else text(player.name[0],540,684,470,445,gold);
+  if(hat)c.drawImage(hat,358,137,435,270);
+  path("M92 72H203 M877 72H988",gold,2);
+  text("ALDAPAN GORA     /     "+season+"     /     "+competition.toUpperCase(),540,82,30,635,gold);
+  if(christmas)text("E D I C I Ó N     N A V I D E Ñ A",540,121,22,540,gold);
+  draw(badge,925,christmas?228:199,166);
+  text(value,155,christmas?268:252,154,186,gold);
+  text(player.position.split("/")[0].trim(),155,christmas?326:310,47,194);
+  const offset=christmas?-27:0;
+  text(player.name.toUpperCase(),540,975+offset,132,885);
+  text([player.number?"#"+player.number:"",player.alias].filter(Boolean).join("   ·   "),540,1029+offset,39,christmas?631:890,gold);
+  [stats.appearances,stats.minutes,stats.goals,stats.assists,stats.mvpCount].forEach((n,i)=>{
+    const x=156+i*192;
+    if(i)path("M"+(x-96)+" "+(1098+offset)+"v130",gold,1.4);
+    text(String(n),x,1162+offset,76,176,gold);
+    text(["PJ","MIN","GOLES","ASIST.","MVP"][i],x,1214+offset,30,172);
+  });
+  const frame="M73 21H1007L1058 72V1278L1007 1329H73L22 1278V72Z";
+  if(christmas)path(frame,"#a67644",10);
+  path(frame,gold,4);
+  path("M32 403V76L77 31H248 M832 31H1003L1048 76V679 M1048 1000V1274L1003 1319H738 M342 1319H77L32 1274V1000",gold,2);
+  return canvas;
+}
+
+export function TradingCard(props:CardProps){
+  const {player,stats,season,competition,christmas}=props;
   const score=Math.min(99,Math.round(50+stats.minutes/90+stats.goals*3+stats.assists*2+stats.mvpCount*4));
   const value=stats.minutes?String(score):"—";
-  async function make(){
-    const {canvas,c,gold,text,draw}=poster();
-    const [badge,photo]=await Promise.all([picture("/aldapan-256.png"),picture(player.photo)]);
-    c.save();c.beginPath();c.moveTo(40,630);c.lineTo(1040,130);c.lineTo(1040,450);c.lineTo(40,950);c.fillStyle="#c7aa7620";c.fill();c.restore();
-    text("ALDAPAN GORA     /     "+season+"     /     "+competition.toUpperCase(),540,116,34,900,gold);
-    draw(badge,947,268,140);
-    text(value,132,329,124,145,gold);
-    text(player.position,132,395,34,145);
-    if(photo)draw(photo,540,505,650);else text(player.name[0],540,628,350,450,gold);
-    c.fillStyle="#101216";c.fillRect(38,840,1004,450);
-    text(player.name.toUpperCase(),540,966,96,912);
-    text(player.number?"#"+player.number+"   ·   "+player.alias:player.alias,540,1020,31,900,gold);
-    [stats.appearances,stats.minutes,stats.goals,stats.assists,stats.mvpCount].forEach((n,i)=>{
-      text(String(n),156+i*192,1170,66,182,gold);
-      text(["PJ","MIN","GOLES","ASIST.","MVP"][i],156+i*192,1224,29,172);
+  const [open,setOpen]=useState(false);
+  const preview=useRef<HTMLCanvasElement>(null);
+  const title=christmas?"Edición navideña":"Cromo del jugador";
+  const make=useCallback(()=>renderCard({player,stats,season,competition,christmas},value),[player,stats,season,competition,christmas,value]);
+  useEffect(()=>{
+    if(!open)return;
+    let cancelled=false;
+    document.fonts.ready.then(make).then(image=>{
+      if(!cancelled)preview.current?.getContext("2d")?.drawImage(image,0,0);
     });
-    return canvas;
-  }
-  return <details className="record player-card-export"><summary><Layers size={20}/>Cromo del jugador<Download size={18}/><span><small>Media</small><b>{value}</b> / 99</span></summary>
-    <p>Valoración recreativa de {competition} · {season}. Base 50, más 1 por 90 minutos, 3 por gol, 2 por asistencia y 4 por MVP. Máximo 99.</p>
-    <Export make={make} id={player.id}/></details>;
+    return ()=>{cancelled=true};
+  },[open,make]);
+  return <details className="record player-card-export" data-christmas={christmas||undefined} onToggle={e=>setOpen(e.currentTarget.open)}>
+    <summary>{christmas?<Snowflake size={20}/>:<Layers size={20}/>}{title}<Download size={18}/><span><small>Media</small><b>{value}</b> / 99</span></summary>
+    {open&&<canvas ref={preview} width={1080} height={1350} role="img" aria-label={title+" · "+player.name+" · "+stats.appearances+" partidos, "+stats.minutes+" minutos, "+stats.goals+" goles, "+stats.assists+" asistencias, "+stats.mvpCount+" MVP"}/>}
+    <p>{christmas?"Liga 2026/27 · Estadísticas fijas de 2026.":"Valoración recreativa de "+competition+" · "+season+". Base 50, más 1 por 90 minutos, 3 por gol, 2 por asistencia y 4 por MVP. Máximo 99."}</p>
+    <Export make={make} id={player.id+(christmas?"-navidad-2026":"")}/></details>;
 }
 
 export function CallPoster({game,names}:{game:Match;names:string[]}){

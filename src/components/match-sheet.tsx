@@ -5,7 +5,7 @@ import { useTeam } from "./team-context";
 import type { Match, MatchEvent } from "@/lib/matches";
 import { createPlayerResolver } from "@/lib/player-stats";
 
-const positions=[["DC"],["EI","MP","ED"],["MC izq.","MC der."],["LI","DFC izq.","DFC der.","LD"],["POR"]];
+const positions=[["DC"],["EI / MI","MP / MCO","ED / MD"],["MC izq.","MC der."],["LI","DFC izq.","DFC der.","LD"],["POR"]];
 const labels={goal:"Gol",substitution:"Cambio",red:"Expulsión",yellow:"Amarilla",mvp:"MVP"};
 
 export function MatchSheet({game,formation}:{game:Match;formation:string[][]}) {

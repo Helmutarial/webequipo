@@ -54,9 +54,9 @@ export function Timeline({match,playerName}:{match:Match; playerName:(id:string)
   return <div className="match-extras">
     {events.length > 0 && <details>
       <summary><Clock/>Cronología <small>{events.length} {events.length===1?"evento":"eventos"}</small><ChevronDown/></summary>
-      <ol>{events.map((event, index) => event.type !== "mvp" && <li key={index} data-kind={event.type}>
+      <ol>{events.map((event, index) => event.type !== "mvp" && <li key={index} data-kind={event.type==="goal" && event.player===match.opponent ? "against" : event.type}>
         <span>{event.minute ? event.minute + "′" : "Sin min."}</span>
-        <div><b>{labels[event.type]}</b> · {playerName(event.player)}
+        <div><b>{event.type==="goal" && event.player===match.opponent ? "Gol rival" : labels[event.type]}</b> · {playerName(event.player)}
           {event.relatedPlayer && <small>{event.type === "substitution" ? "Sale " : "Asiste "}{playerName(event.relatedPlayer)}</small>}
           {event.detail && event.type !== "goal" && <small>{event.detail}</small>}
         </div>

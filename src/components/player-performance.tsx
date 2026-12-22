@@ -59,6 +59,7 @@ export function PlayerPerformance({ player, players, matches, competition, ratin
         <div key={label}>{label}<b>{value}</b></div>)}</div>
       {!stats.minutes && <p>Sin minutos registrados para calcular las medias.</p>}
       <TradingCard player={player} stats={stats} season={games[0].season} competition={competition}/>
+      {games[0].season==="2026/27" && player.christmas2026 && <TradingCard christmas player={player} stats={player.christmas2026} season="2026/27" competition="Liga"/>}
     </> : tab === "Partidos" ? <Evolution ratings={ratings} player={player} players={players} matches={games} /> : <>
       <div className="peer-picker">
         <ProfilePicker label={`Comparar a ${player.name} con`} value={otherId} onChange={setOtherId}

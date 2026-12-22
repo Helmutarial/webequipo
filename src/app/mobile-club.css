@@ -348,3 +348,38 @@ main .fixture-date.section-label { font-size:clamp(10px,3vw,13px); letter-spacin
   .peer-picker .profile-options { top:auto; bottom:calc(100% + 5px); max-height:min(290px,35dvh) }
   .evolution .round-bars { grid-template-columns:repeat(auto-fit,minmax(10.5%,1fr)) }
 }
+
+/* Informe deportivo */
+.player-report .private-player-facts {
+  flex-wrap:nowrap; margin:9px 0 14px; gap:clamp(3px,1vw,8px);
+  white-space:nowrap; overflow-x:auto;
+}
+.player-report .private-player-facts span {
+  flex:1 0 auto; padding:7px 3px; border-radius:4px; text-align:center;
+  font-size:clamp(10px,2.95vw,13px); line-height:1.35;
+}
+.private-player-view .report-prose { display:grid; gap:1.35em; font-size:clamp(14px,3.55vw,16px) }
+.private-player-view .report-prose p {
+  margin:0; white-space:normal; text-align:justify; text-align-last:start;
+  line-height:1.52; font-weight:400; -webkit-hyphens:none; hyphens:none;
+  word-break:normal; overflow-wrap:break-word; text-wrap:pretty;
+}
+.report-prose strong { font-weight:700 }
+.player-report .private-player-view article.private-section { padding:13px 12px 16px }
+.player-report .private-section h3 { margin:0 0 8px }
+
+.news-grid .news-card .news-info :is(.tag,h3,p,.news-meta) { margin-inline:0; padding-inline:0; width:100%; box-sizing:border-box }
+.news-grid .news-card .news-info :is(h3,p) { text-align:justify; text-align-last:start; hyphens:none; text-wrap:wrap }
+.news-grid .news-card .news-meta button { padding-inline:0 }
+@media(max-width:800px) {
+  .news-grid .news-card .news-info h3 { font-size:clamp(14.5px,4.1vw,18px); letter-spacing:-.015em }
+  .news-grid .news-card .news-meta { flex-wrap:nowrap }
+  .news-grid .news-card .news-meta time { letter-spacing:.25px }
+}
+@media(max-width:360px) {
+  .news-grid .news-card .news-meta button { gap:3px; font-size:11px }
+}
+.player-page .player-card-export[open] { padding-bottom:12px }
+.player-page .player-card-export canvas { display:block; width:calc(100% - 24px); max-width:440px; height:auto; margin:4px auto 12px }
+.player-page .player-card-export p { font-size:13px; line-height:1.45; color:#c6c8cd; margin-bottom:12px }
+.player-page .player-card-export[data-christmas] summary svg:first-child { color:#f0cb8b }

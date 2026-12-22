@@ -11,7 +11,7 @@
 .fixture-team,.fixture-center { display:grid; justify-items:center; gap:5px; min-width:0 }
 .fixture-team { align-self:start; font-size:clamp(12px,3.35vw,17px); line-height:1.13; text-wrap:balance; overflow-wrap:anywhere }
 .fixture-team :is(img,b) { width:clamp(48px,15vw,80px); aspect-ratio:1; object-fit:contain; display:grid; place-items:center }
-.fixture-center>b { font:700 clamp(26px,9vw,54px)/1.1 'Space Grotesk',sans-serif; letter-spacing:-.04em; color:var(--gold-light); overflow-wrap:anywhere }
+.fixture-center>b { font:700 clamp(26px,9vw,54px)/1.1 'Space Grotesk',sans-serif; letter-spacing:0; font-variant-numeric:tabular-nums; color:var(--gold-light); overflow-wrap:anywhere }
 .fixture-center span,.fixture-venue span { display:inline-flex; align-items:center; gap:3px; border:1px solid currentColor; border-radius:30px; color:var(--gold-light); font-size:clamp(10px,2.7vw,13px); padding:2px 6px; font-weight:700 }
 .fixture-center [data-outcome=Victoria] { background:#173827; color:#a0e6ad }
 .fixture-center [data-outcome=Derrota] { background:#482225; color:#ffb1ab }
@@ -79,3 +79,16 @@
 .fixture-changes time { font-weight:700; min-width:25px; color:var(--gold-light) }
 .fixture-changes small { margin-left:auto; color:#aaa }
 .fixture-changes article span,.fixture-changes article strong { overflow-wrap:anywhere }
+
+.fixture-page .ballot .club-action {
+  display:inline-flex; align-items:center; justify-content:center; text-align:center;
+  line-height:1.2; margin:0;
+}
+.match-extras li[data-kind=against] { --tone:#ffa9a9; color:var(--tone) }
+.fixture-report .private-match-report { padding:10px }
+.fixture-report .private-report-content.private-player-view { padding:0; border:0; margin:0; display:grid; gap:8px }
+.fixture-report .private-report-content article.private-section { margin:0; padding:13px 12px 16px }
+.fixture-report .private-section h3 { margin:0 0 8px; font-size:16px }
+.fixture-report .private-player-view .report-prose p { margin:0; font-size:inherit; line-height:1.52; white-space:normal; overflow-wrap:break-word }
+.fixture-report .analysis-tools[data-open=false] { margin:12px 0 }
+.fixture-report .analysis-tools[data-open=false] select { margin-left:auto; font-size:13px; background:transparent; border:0 }

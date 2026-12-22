@@ -1,7 +1,7 @@
 "use client";
 
 import {useState} from "react";
-import {ClipboardCopy,ClipboardPaste,History,Pencil} from "lucide-react";
+
 import {instructions,parseReport,sections,type Entry,type Report,type Snapshot,type Version} from "@/lib/report-format";
 import {createPlayerResolver} from "@/lib/player-stats";
 import type {Match} from "@/lib/matches";
@@ -72,12 +72,19 @@ export function ReportEditor({game,formation,data,onSaved,editPlayer,onClose}:Pr
   }
   return <fieldset className="analysis-tools" data-open={mode!=="read"} disabled={busy}>
     {mode==="read"&&<>
-      <div className="analysis-actions">
-        <button onClick={copy}><ClipboardCopy/> Copiar para ChatGPT</button>
-        <button onClick={()=>{show("paste");tell("");setFallback("")}}><ClipboardPaste/> Importar análisis</button>
-        <button onClick={()=>{setDraft(data.report);show("edit");tell("");setFallback("")}}><Pencil/> Editar a mano</button>
-        <button onClick={()=>{show("history");tell("");setFallback("")}}><History/> Historial ({data.versions.length})</button>
-      </div>
+      <select aria-label="Gestionar análisis" value="" onChange={event=>{
+        tell("");setFallback("");
+        switch(event.target.value){
+          case "copy": void copy(); break;
+          case "paste": show("paste"); break;
+          case "edit": setDraft(data.report);show("edit"); break;
+          case "history": show("history"); break;
+        }
+      }}>
+        <option value="" disabled>Gestionar análisis</option>
+        <option value="edit">Editar</option><option value="paste">Importar</option>
+        <option value="copy">Copiar para ChatGPT</option><option value="history">Historial ({data.versions.length})</option>
+      </select>
       {fallback&&<textarea readOnly aria-label="Instrucciones" value={fallback} onFocus={e=>e.target.select()}/>}
     </>}
     {mode==="paste"&&<>
