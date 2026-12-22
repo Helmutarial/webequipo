@@ -2,7 +2,14 @@
   main, .club-box, .league-trend { animation:club-enter .18s ease-out; }
   @keyframes club-enter { from { opacity:.55; translate:0 3px; } }
 }
-.news-card { position:relative; isolation:isolate }
+.news-card { position:relative; isolation:isolate; border-radius:14px; border-color:#393b41 }
+.news-arrow { display:none }
+.news-detail.shell { max-width:680px }
+.news-detail :is(.news-lead,.news-content,.news-content p) {
+  margin-inline:0; width:100%; text-align:justify; text-align-last:start;
+  white-space:normal; overflow-wrap:break-word; hyphens:none;
+}
+.news-content p:empty { display:none }
 .news-card .news-info { position:static; min-width:0 }
 .news-card h3 a::after { content:""; position:absolute; inset:0; z-index:1 }
 .news-meta { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px }
@@ -100,7 +107,7 @@ button.install-app { display:flex; gap:6px; align-items:center; }
 }
 @media(max-width:800px) {
   .site-nav.topbar { height:64px; background:var(--black) }
-  html { background:var(--black); padding-top:env(safe-area-inset-top, 0px) }
+  html { background:var(--black) }
   .site-nav .nav-session,.site-nav .menu-button { display:none }
   html { scroll-padding-bottom:calc(86px + env(safe-area-inset-bottom)) }
   body { padding-bottom:calc(86px + env(safe-area-inset-bottom)) }
@@ -118,6 +125,15 @@ button.install-app { display:flex; gap:6px; align-items:center; }
   .club-dock a[aria-current] { color:#efd293; background:radial-gradient(ellipse 52% 58% at 50% 40%,#deb45333,transparent) }
   .club-dock a[aria-current]::before { content:""; position:absolute; top:0; width:23px; height:2px; background:#f3d288; border-radius:4px; box-shadow:0 1px 9px #f4c05499 }
   .club-dock a[aria-current] svg { filter:drop-shadow(0 1px 5px #f0bf5666) }
+}
+/* Keep scrolling content out of the system status bar, even past the header. */
+@media (display-mode:standalone) {
+  html { scroll-padding-top:env(safe-area-inset-top, 0px) }
+  body { padding-top:env(safe-area-inset-top, 0px) }
+  body::before {
+    content:""; position:fixed; inset:0 0 auto; z-index:9999; pointer-events:none;
+    height:env(safe-area-inset-top, 0px); background:var(--black);
+  }
 }
 @media(max-width:760px) {
   .club-box,.league-tools { padding:10px; }

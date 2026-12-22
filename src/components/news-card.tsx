@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Share2 } from "lucide-react";
+import { ChevronRight, Share2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { NewsItem } from "@/lib/news";
 
@@ -52,7 +52,8 @@ export function NewsCard({ item, preview = false, image = item.image }: {
       <span className="tag">{item.tag}</span>
       <h3><Link href={"/noticias/" + encodeURIComponent(item.slug)}>{item.title}</Link></h3>
       {!preview && <p>{item.excerpt}</p>}
-      <NewsMeta item={item} preview={preview} />
+      <NewsMeta item={item} preview />
     </div>
+    <ChevronRight className="news-arrow" size={20} strokeWidth={1.5} aria-hidden />
   </article>;
 }

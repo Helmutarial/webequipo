@@ -3,14 +3,22 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { House, Shield, ClipboardList, Trophy, Users, Download } from "lucide-react";
+import { House, Shield, Trophy, Users, Download } from "lucide-react";
+
+function Pitch({ size }: { size: number }) {
+  return <svg width={size + 5} height={size} viewBox="0 0 26 20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden>
+    <rect x="1.5" y="1.5" width="23" height="17" rx="2.5" />
+    <path d="M13 1.5v17M1.5 6.5h4v7h-4M24.5 6.5h-4v7h4" />
+    <circle cx="13" cy="10" r="3.3" />
+  </svg>;
+}
 
 const routes = [
   ["/", "Inicio", House, []],
   ["/equipo", "Plantilla", Users, []],
   ["/jornadas", "Competición", Shield, ["/partidos", "/clasificacion", "/amistosos", "/calendario"]],
   ["/rankings", "Rankings", Trophy, []],
-  ["/modelo", "Pizarra", ClipboardList, ["/alineaciones"]],
+  ["/modelo", "Pizarra", Pitch, ["/alineaciones"]],
 ] as const;
 
 export function ClubNav() {
@@ -33,7 +41,7 @@ export function InstallApp() {
   useEffect(() => {
     const ready = (event: Event) => { event.preventDefault(); setInstall(event as InstallPrompt); };
     const done = () => setInstalled(true);
-    if (matchMedia("(display-mode: standalone)").matches) done();
+    if (matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone) done();
     window.addEventListener("beforeinstallprompt", ready);
     window.addEventListener("appinstalled", done);
     return () => {
@@ -41,7 +49,7 @@ export function InstallApp() {
       window.removeEventListener("appinstalled", done);
     };
   }, []);
-  if (installed) return <Link className="install-app" href="/instalar">Configurar avisos</Link>;
+  if (installed) return null;
   return install ? <button className="install-app" onClick={() => { void install.prompt(); setInstall(undefined); }}><Download size={16}/> Instalar Aldapan</button> :
     <Link className="install-app" href="/instalar">Instalar la app</Link>;
 }

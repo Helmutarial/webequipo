@@ -48,9 +48,25 @@ main .fixture-date.section-label { font-size:clamp(10px,3vw,13px); letter-spacin
 .private-section .rich-text-display,.private-section .rich-text-display :is(p,li,div) { font-size:14px; line-height:1.42; overflow-wrap:anywhere; hyphens:none }
 .private-player-view .private-section .rich-text-display :is(p,ul,ol) { margin:6px 0 }
 @media (max-width:800px) {
-  .club-home .news-card .news-image span { font-size:36px }
-  .club-home .news-card .news-image { aspect-ratio:auto; width:100%; height:100%; position:relative }
-  .club-home .news-card .news-image img { position:absolute; inset:0; padding:0 }
+  .news-grid { grid-template-columns:minmax(0,1fr); gap:15px }
+  .news-grid .news-card {
+    display:grid; grid-template-columns:clamp(68px,21vw,100px) minmax(0,1fr) 28px;
+    min-height:100px; align-items:center; background:#121418;
+  }
+  .news-card .news-image span { font-size:32px }
+  .news-card .news-image { aspect-ratio:auto; width:100%; height:100%; position:relative }
+  .news-grid .news-card .news-image img {
+    position:absolute; inset:0; padding:0; object-fit:cover; object-position:50% 20%;
+  }
+  .news-grid .news-info { background:none; border:0; padding:12px 3px 12px 13px }
+  .news-grid .news-info .tag { display:block; font-size:10px; letter-spacing:1.6px; color:var(--gold-light) }
+  .news-grid .news-info h3 { font-size:clamp(15px,4.2vw,18px); line-height:1.18; margin:7px 0; overflow-wrap:break-word }
+  .news-grid .news-info p { display:none }
+  .news-grid .news-meta { margin-block:-4px -10px }
+  .news-grid .news-meta time { font-size:10px; letter-spacing:.6px }
+  .news-arrow { display:block; color:#bfc0c6 }
+  .news-detail .news-lead { font-size:19px; line-height:1.4; margin-block:18px }
+  .news-detail .news-content { font-size:16px; line-height:1.55 }
   .section-tabs.league-tabs a { font-size:clamp(11px,3.2vw,14px); padding:12px 1px; letter-spacing:0; text-transform:none }
   .rounds-page .official-match { grid-template-columns:minmax(0,1fr) 60px minmax(0,1fr); gap:7px 4px }
   .rounds-page .official-match>strong.official-team { display:grid; grid-template-columns:1fr; grid-template-rows:30px auto; align-self:stretch; justify-items:center; text-align:center; white-space:normal; overflow:visible; overflow-wrap:anywhere; text-wrap:balance; font-size:clamp(11px,3vw,14px); line-height:1.25; gap:4px }
@@ -63,12 +79,39 @@ main .fixture-date.section-label { font-size:clamp(10px,3vw,13px); letter-spacin
   .private-player-head { gap:6px }
   .private-player-head button { white-space:nowrap }
 }
-.club-welcome { position:fixed; inset:0; width:100%; height:100%; display:grid; place-content:center; justify-items:center; gap:24px; background:#0b0c0f; z-index:9999; color:var(--gold-light); font:600 clamp(20px,5vw,30px) 'Space Grotesk',sans-serif; padding:24px; animation:welcome-out 250ms 1.55s forwards }
+.club-welcome {
+  position:fixed; inset:0; width:100%; height:100%; z-index:10000; overflow:hidden;
+  display:grid; place-content:center; justify-items:center; gap:min(6vw,3.8vh,30px);
+  background:#090c0f; color:#faf6ed; font:600 min(5.3vw,3.5vh,28px)/1.2 'DM Sans',sans-serif;
+  text-align:center; cursor:pointer; animation:welcome-out 300ms 1700ms ease-in-out forwards;
+}
+.welcome-field {
+  position:absolute; inset:max(3.5%,env(safe-area-inset-top)) 2% max(4%,env(safe-area-inset-bottom));
+  max-width:52vh; margin-inline:auto; color:#d5c9b544; border:1px solid #ffffff24;
+  background:linear-gradient(#ffffff25,#ffffff25) center/100% 1px no-repeat;
+}
+.welcome-field::after {
+  content:""; position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+  width:83%; aspect-ratio:1; border-radius:50%; border:1px solid #ffffff19;
+}
+.welcome-field svg { position:absolute; inset:0 0 auto; width:100% }
+.welcome-field svg:last-child { top:auto; bottom:0; transform:rotate(180deg) }
+.club-welcome img { position:relative; width:min(34vw,19vh,180px); height:auto }
+.welcome-copy { position:relative; max-width:88vw }
+.welcome-copy strong { display:block; margin-top:.14em; color:var(--gold-light); font-size:2em; font-weight:800; line-height:1.04; overflow-wrap:anywhere; text-wrap:balance }
+.welcome-copy .long-name { font-size:1.4em }
+.welcome-copy::after { content:""; display:block; margin:.8em auto 0; width:2em; height:1px; background:var(--gold-light) }
 @media not all and (display-mode:standalone) {
   .club-welcome[data-installed=false] { display:none }
 }
-@media all {
-  @keyframes welcome-out { to { opacity:0; visibility:hidden } }
+@keyframes welcome-in { from { opacity:0 } to { opacity:1 } }
+@keyframes welcome-out { to { opacity:0; visibility:hidden } }
+@media (prefers-reduced-motion:no-preference) {
+  .club-welcome img { animation:welcome-in 500ms ease-out both }
+  .welcome-copy { animation:welcome-in 500ms 500ms ease-out both }
+}
+@media (prefers-reduced-motion:reduce) {
+  .club-welcome { animation:none }
 }
 .personal-page .birthdays h2 { display:flex; align-items:center; gap:8px; margin:0 0 6px }
 .birthdays summary,.birthdays label,.birthdays button { min-height:42px; cursor:pointer; font-size:14px; color:var(--gold-light); padding:8px 0 }

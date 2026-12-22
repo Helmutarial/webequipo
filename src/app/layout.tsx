@@ -12,7 +12,7 @@ import { NewsProvider } from "@/components/news-context";
 import { MatchesProvider } from "@/components/matches-context";
 import { UsersProvider } from "@/components/users-context";
 
-export const viewport: Viewport = { themeColor: "#0b0c0f" };
+export const viewport: Viewport = { themeColor: "#0b0c0f", viewportFit: "cover" };
 
 export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "Aldapan", statusBarStyle: "black" },
