@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronRight, Share2 } from "lucide-react";
+import { ChevronRight, Share } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { NewsItem } from "@/lib/news";
 
-export function NewsMeta({ item, preview = false }: { item: NewsItem; preview?: boolean }) {
+export function NewsMeta({ item }: { item: NewsItem }) {
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     if (!copied) return;
@@ -32,11 +32,11 @@ export function NewsMeta({ item, preview = false }: { item: NewsItem; preview?: 
   }
 
   return <div className="news-meta">
-    <time dateTime={item.date}>{preview
-      ? new Date(item.date + "T12:00:00").toLocaleDateString("es-ES", { day: "2-digit", month: "short", year: "numeric" }).toUpperCase()
-      : item.date}</time>
+    <time dateTime={item.date}>{new Date(item.date + "T12:00:00").toLocaleDateString("es-ES", {
+      day: "2-digit", month: "short", year: "numeric"
+    }).toUpperCase()}</time>
     {item.published && <button type="button" onClick={share} aria-label={"Compartir " + item.title}>
-      <Share2 size={15} aria-hidden />
+      <Share size={17} strokeWidth={1.8} aria-hidden />
       <span role="status">{copied ? "Copiado" : "Compartir"}</span>
     </button>}
   </div>;
@@ -52,7 +52,7 @@ export function NewsCard({ item, preview = false, image = item.image }: {
       <span className="tag">{item.tag}</span>
       <h3><Link href={"/noticias/" + encodeURIComponent(item.slug)}>{item.title}</Link></h3>
       {!preview && <p>{item.excerpt}</p>}
-      <NewsMeta item={item} preview />
+      <NewsMeta item={item} />
     </div>
     <ChevronRight className="news-arrow" size={20} strokeWidth={1.5} aria-hidden />
   </article>;

@@ -65,8 +65,11 @@ main .fixture-date.section-label { font-size:clamp(10px,3vw,13px); letter-spacin
   .news-grid .news-meta { margin-block:-4px -10px }
   .news-grid .news-meta time { font-size:10px; letter-spacing:.6px }
   .news-arrow { display:block; color:#bfc0c6 }
-  .news-detail .news-lead { font-size:19px; line-height:1.4; margin-block:18px }
-  .news-detail .news-content { font-size:16px; line-height:1.55 }
+  .news-detail.content-page { padding-top:18px }
+  .news-detail .news-detail-top { align-items:start; flex-direction:column; gap:16px }
+  .news-detail .news-detail-top .section-label { padding:0; border:0 }
+  .news-detail .news-lead { font-size:16px; line-height:1.45 }
+  .news-detail .news-content { font-size:15px; line-height:1.5 }
   .section-tabs.league-tabs a { font-size:clamp(11px,3.2vw,14px); padding:12px 1px; letter-spacing:0; text-transform:none }
   .rounds-page .official-match { grid-template-columns:minmax(0,1fr) 60px minmax(0,1fr); gap:7px 4px }
   .rounds-page .official-match>strong.official-team { display:grid; grid-template-columns:1fr; grid-template-rows:30px auto; align-self:stretch; justify-items:center; text-align:center; white-space:normal; overflow:visible; overflow-wrap:anywhere; text-wrap:balance; font-size:clamp(11px,3vw,14px); line-height:1.25; gap:4px }

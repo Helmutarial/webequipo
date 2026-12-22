@@ -9,7 +9,20 @@
   margin-inline:0; width:100%; text-align:justify; text-align-last:start;
   white-space:normal; overflow-wrap:break-word; hyphens:none;
 }
-.news-content p:empty { display:none }
+.news-detail .news-detail-top { margin-bottom:12px }
+.news-detail h1 {
+  margin:0; font-size:clamp(25px,7.3vw,40px); line-height:1.13;
+  letter-spacing:-.035em; text-wrap:balance; overflow-wrap:break-word;
+}
+.news-detail .news-meta { margin-block:14px 18px; font-size:13px }
+.news-detail .news-meta button { font-size:14px; padding-right:0; min-height:44px }
+.news-detail .news-lead { margin-block:0 22px; font-size:18px; line-height:1.5 }
+.news-detail .news-detail-image {
+  margin:0 0 22px; border-radius:16px; background:#000;
+}
+.news-detail .news-detail-image img { height:min(46vw,30svh,290px); object-fit:contain }
+.news-detail .news-content { color:#d5d5da }
+.news-content p + p { margin-top:1em }
 .news-card .news-info { position:static; min-width:0 }
 .news-card h3 a::after { content:""; position:absolute; inset:0; z-index:1 }
 .news-meta { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px }

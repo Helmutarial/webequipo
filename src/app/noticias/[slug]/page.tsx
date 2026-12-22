@@ -18,10 +18,10 @@ export default function NewsDetailPage() {
       <Link className="text-link" href="/noticias">← Volver a noticias</Link>
       <span className="section-label">{item.tag}</span>
     </div>
-    <h1>{item.title}<span>.</span></h1>
+    <h1>{item.title}{!/[.!?…]$/.test(item.title.trim()) && <span>.</span>}</h1>
     <NewsMeta key={item.id} item={item} />
-    {item.image ? <figure className="news-detail-image"><img src={item.image} alt={item.title} /></figure> : null}
-    <p className="news-lead">{item.excerpt}</p>
-    <div className="news-content">{item.content.split("\n").map((paragraph, index) => <p key={index}>{paragraph}</p>)}</div>
+    {item.excerpt && <p className="news-lead">{item.excerpt}</p>}
+    {item.image && <figure className="news-detail-image"><img src={item.image} alt={item.title} /></figure>}
+    <div className="news-content">{item.content.split("\n").filter(p => p.trim()).map((paragraph, index) => <p key={index}>{paragraph}</p>)}</div>
   </main>;
 }
