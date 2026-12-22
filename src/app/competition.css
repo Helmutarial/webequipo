@@ -55,10 +55,6 @@
 .leader-list small { color:#bfc0c6; font-size:11px }
 .leaders:empty { display:none }
 .squad-page .squad-switch { max-width:none; margin:0 0 12px }
-.legends { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px }
-.legends article { padding:24px 2px; text-align:center; border:1px solid #b49a6a85; border-radius:10px; background:linear-gradient(155deg,#302a20,#131416 65%) }
-.legends .laurel { display:inline-block; border:0; margin:0; padding:0; width:46px }
-.legends h2 { font-size:clamp(14px,4vw,25px); margin:8px 0 0 }
 main :is(.league-tabs.section-tabs,.match-view-switch,.performance nav,.rank-switch,.board-tabs,.squad-switch,.match-attendance .club-switch) { gap:6px }
 main :is(.league-tabs.section-tabs,.match-view-switch,.performance nav,.rank-switch,.board-tabs,.squad-switch,.match-attendance .club-switch)>:is(a,button) {
   display:flex; align-items:center; justify-content:center; min-height:44px;
@@ -191,3 +187,20 @@ main :is(.league-tabs.section-tabs,.match-view-switch,.performance nav,.rank-swi
 
 .attendance-vote .club-switch {width:100%;margin:0 auto}
 .ballot .poll-links {margin:12px 0}
+
+.legend-photo {background:linear-gradient(155deg,#302a20,#131416 65%)}
+.legend-photo .laurel {width:58%;height:auto;border:0;margin:0;padding:0}
+.legend-photo img {object-position:center 20%;filter:grayscale(1) sepia(.34)}
+.legend-photo:after {display:none}
+.legend-back {display:inline-block;color:var(--gold-light);font-weight:700;font-size:14px;padding:12px 0}
+.legend-detail header {display:flex;align-items:center;gap:16px;margin:12px 0 20px;overflow-wrap:anywhere}
+.legend-detail h1 {font-size:clamp(24px,6vw,42px);margin:7px 0}
+.legend-detail strong,.legend-detail h1 span {color:var(--gold-light)}
+.legend-detail .legend-photo,.legend-editor .legend-photo {flex:none;width:clamp(90px,25vw,190px);height:auto;aspect-ratio:4/5;border-radius:9px}
+.legend-detail section {padding:18px;border:1px solid var(--line);border-radius:9px;background:var(--surface)}
+.legend-detail section p {white-space:pre-line;text-align:justify;hyphens:none;overflow-wrap:anywhere;color:#cbcbd0;line-height:1.6}
+.legend-editor {max-width:860px;margin:12px auto}
+.legend-editor>label {display:grid;gap:6px;margin-bottom:16px}
+.legend-editor select,.legend-editor textarea {background:var(--black);color:var(--cream);padding:10px;border:1px solid #44454b;border-radius:6px;width:100%}
+.legend-editor label,.legend-editor .edit-grid {min-width:0}
+.legend-editor input {max-width:100%}

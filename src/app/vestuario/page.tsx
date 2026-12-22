@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useState } from "react";
+import { LegendEditor } from "@/components/legends";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useAuth } from "@/components/auth-context";
@@ -9,9 +10,15 @@ import Panel, { date } from "@/components/attendance-panel";
 
 export default function Room() {
   const { session } = useAuth();
+  const [legends,showLegends] = useState(false);
+  const admin = session?.role==="ADMIN";
   return <main className="shell content-page rounds-page">
     <div className="page-intro"><div><span className="section-label">Área privada</span><h1>Vestuario<span>.</span></h1></div></div>
-    {session ? <Suspense fallback={<p>Cargando…</p>}><Schedule key={session?.email}/></Suspense> :
+    {admin && <nav className="club-switch squad-switch" aria-label="Vestuario">
+      <button aria-pressed={!legends} onClick={()=>showLegends(false)}>Partidos y bajas</button>
+      <button aria-pressed={legends} onClick={()=>showLegends(true)}>Leyendas del club</button>
+    </nav>}
+    {admin && legends ? <LegendEditor/> : session ? <Suspense fallback={<p>Cargando…</p>}><Schedule key={session?.email}/></Suspense> :
       <Link className="squad-link" href="/iniciar-sesion">Inicia sesión para ver tu convocatoria →</Link>}
   </main>;
 }

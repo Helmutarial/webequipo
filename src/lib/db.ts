@@ -1046,6 +1046,16 @@ async function initializeDatabase() {
       endpoint TEXT NOT NULL, match_id TEXT NOT NULL, player TEXT NOT NULL, permission TEXT NOT NULL,
       PRIMARY KEY(endpoint,match_id)
     );
+    CREATE TABLE IF NOT EXISTS club_legends (
+      id TEXT PRIMARY KEY, name TEXT NOT NULL, alias TEXT NOT NULL DEFAULT '',
+      number TEXT NOT NULL DEFAULT '', position TEXT NOT NULL DEFAULT '',
+      bio TEXT NOT NULL DEFAULT '', photo TEXT NOT NULL DEFAULT ''
+    );
+    CREATE VIEW IF NOT EXISTS legend_roster(id,display_order,initial_name) AS VALUES
+      ('tono',1,'Toño'), ('beltran-jr',2,'Beltrán'), ('juanorro',3,'Juanorro'),
+      ('andres',4,'Andrés'), ('zuha',5,'Zuha'), ('saul',6,'Saúl'),
+      ('joaquin',7,'Joaquín'), ('vity',8,'Vity'), ('luaces',9,'Luaces'), ('bel',10,'Bel');
+    INSERT OR IGNORE INTO club_legends(id,name) SELECT id,initial_name FROM legend_roster;
     CREATE TABLE IF NOT EXISTS attendance_polls (
       match_id TEXT PRIMARY KEY REFERENCES matches(id) ON DELETE CASCADE,
       opened INTEGER NOT NULL DEFAULT 1
