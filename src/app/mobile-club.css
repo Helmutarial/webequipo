@@ -48,6 +48,9 @@ main .fixture-date.section-label { font-size:clamp(10px,3vw,13px); letter-spacin
 .private-section .rich-text-display,.private-section .rich-text-display :is(p,li,div) { font-size:14px; line-height:1.42; overflow-wrap:anywhere; hyphens:none }
 .private-player-view .private-section .rich-text-display :is(p,ul,ol) { margin:6px 0 }
 @media (max-width:800px) {
+  .news-list.content-page { padding-top:26px }
+  .news-list h1 { margin:18px 0 0; font-size:clamp(40px,12vw,50px); line-height:1.04; letter-spacing:-.055em }
+  .news-list .news-intro { font-size:14px; line-height:1.45 }
   .news-grid { grid-template-columns:minmax(0,1fr); gap:15px }
   .news-grid .news-card {
     display:grid; grid-template-columns:clamp(68px,21vw,100px) minmax(0,1fr) 28px;

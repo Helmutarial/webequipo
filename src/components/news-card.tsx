@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ChevronRight, Share } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { NewsItem } from "@/lib/news";
+import { useTeam } from "./team-context";
 
 export function NewsMeta({ item }: { item: NewsItem }) {
   const [copied, setCopied] = useState(false);
@@ -42,9 +43,12 @@ export function NewsMeta({ item }: { item: NewsItem }) {
   </div>;
 }
 
-export function NewsCard({ item, preview = false, image = item.image }: {
-  item: NewsItem; preview?: boolean; image?: string;
+export function NewsCard({ item, preview = false }: {
+  item: NewsItem; preview?: boolean;
 }) {
+  const { players } = useTeam();
+  const image = item.image || players.find(player => player.photo &&
+    item.title.toLowerCase().startsWith(player.name.toLowerCase() + " "))?.photo;
   return <article className={`news-card ${item.accent}`}>
     <div className="news-image">{image ? <img src={image} alt="" /> :
       <span>{item.accent === "gold" ? "AG" : item.accent === "dark" ? "✦" : "G"}</span>}</div>

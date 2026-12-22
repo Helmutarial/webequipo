@@ -2,7 +2,22 @@
   main, .club-box, .league-trend { animation:club-enter .18s ease-out; }
   @keyframes club-enter { from { opacity:.55; translate:0 3px; } }
 }
+.news-list .news-intro { max-width:620px; margin:14px 0 20px; font-size:15px; line-height:1.45; text-align:justify; text-align-last:start; hyphens:none }
+.news-filter {
+  position:relative; display:flex; align-items:center; gap:8px; max-width:440px;
+  min-height:44px; padding:8px 12px; color:#bdbec5; background:#101115;
+  border:1px solid #44454b; border-radius:11px; font-size:13px; white-space:nowrap;
+}
+.news-filter strong { margin-left:auto; overflow:hidden; text-overflow:ellipsis; font-size:14px; font-weight:600 }
+.news-filter strong::first-letter { text-transform:uppercase }
+.news-filter svg { flex:none }
+.news-filter strong,.news-filter svg:last-of-type { color:var(--cream) }
+.news-filter select { position:absolute; inset:0; width:100%; height:100%; opacity:0; font-size:16px; cursor:pointer }
+.news-filter:focus-within { outline:2px solid var(--gold-light); outline-offset:2px }
+.news-list .news-page-grid { margin-top:16px }
 .news-card { position:relative; isolation:isolate; border-radius:14px; border-color:#393b41 }
+.news-grid .news-card h3 { text-align:left; text-wrap:wrap; letter-spacing:normal; padding:0; margin-inline:0 }
+.news-grid .news-card h3 a { display:block }
 .news-arrow { display:none }
 .news-detail.shell { max-width:680px }
 .news-detail :is(.news-lead,.news-content,.news-content p) {
@@ -122,11 +137,14 @@ button.install-app { display:flex; gap:6px; align-items:center; }
   .site-nav.topbar { height:64px; background:var(--black) }
   html { background:var(--black) }
   .site-nav .nav-session,.site-nav .menu-button { display:none }
-  html { scroll-padding-bottom:calc(86px + env(safe-area-inset-bottom)) }
-  body { padding-bottom:calc(86px + env(safe-area-inset-bottom)) }
+  html {
+    --dock-bottom:max(8px, calc(env(safe-area-inset-bottom, 0px) * .55));
+    scroll-padding-bottom:calc(72px + var(--dock-bottom));
+  }
+  body { padding-bottom:calc(72px + var(--dock-bottom)) }
   .club-dock {
     display:grid; grid-template-columns:1fr 1.08fr 1.35fr 1.05fr 1fr;
-    position:fixed; bottom:calc(10px + env(safe-area-inset-bottom)); inset-inline:0; margin:auto;
+    position:fixed; bottom:var(--dock-bottom); inset-inline:0; margin:auto;
     width:min(560px,100% - 20px); z-index:40; padding:2px 6px;
     background:#1b1c21; border-radius:36px; border:1px solid #ffffff38;
     box-shadow:0 6px 24px #0007, inset 0 1px 5px #ffffff12;
@@ -139,13 +157,22 @@ button.install-app { display:flex; gap:6px; align-items:center; }
   .club-dock a[aria-current]::before { content:""; position:absolute; top:0; width:23px; height:2px; background:#f3d288; border-radius:4px; box-shadow:0 1px 9px #f4c05499 }
   .club-dock a[aria-current] svg { filter:drop-shadow(0 1px 5px #f0bf5666) }
 }
-/* Keep scrolling content out of the system status bar, even past the header. */
+/* Reserve a solid strip below the iOS status bar, including while scrolling. */
 @media (display-mode:standalone) {
-  html { scroll-padding-top:env(safe-area-inset-top, 0px) }
-  body { padding-top:env(safe-area-inset-top, 0px) }
+  html {
+    --status-strip:env(safe-area-inset-top, 0px);
+    background:var(--black);
+    scroll-padding-top:var(--status-strip);
+  }
+  body { padding-top:var(--status-strip) }
   body::before {
     content:""; position:fixed; inset:0 0 auto; z-index:9999; pointer-events:none;
-    height:env(safe-area-inset-top, 0px); background:var(--black);
+    height:var(--status-strip); background:var(--black);
+  }
+}
+@media (display-mode:standalone) and (orientation:portrait) {
+  @supports (-webkit-touch-callout:none) {
+    html { --status-strip:calc(env(safe-area-inset-top, 0px) + 22px) }
   }
 }
 @media(max-width:760px) {
