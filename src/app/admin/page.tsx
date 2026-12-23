@@ -1,5 +1,6 @@
 "use client";
 
+import { LegendEditor } from "@/components/legends";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -156,7 +157,12 @@ export default function AdminPage() {
       <button className={section === "news" ? "active" : ""} onClick={() => setSection("news")}>Noticias</button>
     </div>}
 
-    {section === "users" && isAdmin ? <UsersAdminEditor /> : section === "matches" && isAdmin ? <MatchAdminEditor players={players} /> : section === "players" && isAdmin ? <div className="admin-layout">
+    {section === "users" && isAdmin ? <UsersAdminEditor /> : section === "matches" && isAdmin ? <MatchAdminEditor players={players} /> : section === "players" && isAdmin ? <>
+      <details className="admin-legends">
+        <summary>Leyendas del club</summary>
+        <LegendEditor />
+      </details>
+      <div className="admin-layout">
       <div className="admin-player-list">
         <button className="save-button news-new-button" onClick={() => { setSelected(blankPlayer()); setSaved(false); setPhotoStatus(""); revealEditPanel(); }}>+ Nuevo jugador</button>
         {players.map((player) => <button className={`${selected?.id === player.id ? "admin-player active" : "admin-player"} ${player.active ? "" : "inactive-player"}`} onClick={() => { setSelected(player); setSaved(false); setPhotoStatus(""); revealEditPanel(); }} key={player.id}>
@@ -211,7 +217,7 @@ export default function AdminPage() {
         {selected.id && <button className="delete-button" onClick={async () => { if (!confirm(`¿Eliminar a ${selected.name}? Se quitará también de partidos y alineaciones guardadas.`)) return; await deletePlayer(selected.id); setSelected(null); }}>Eliminar jugador</button>}
         {saved && <span className="saved-notice">Cambios guardados.</span>}
       </section> : <section className="edit-empty"><span>←</span><p>Selecciona un jugador para editar su ficha.</p></section>}
-    </div> : <div className="admin-layout news-admin-layout">
+    </div></> : <div className="admin-layout news-admin-layout">
       {isAdmin && <div className="admin-player-list news-list">
         <button className="save-button news-new-button" onClick={() => { setSelectedNews(blankNews()); setNewsImageStatus(""); revealEditPanel(); }}>+ Nueva noticia</button>
         {news.map((item) => <button className={selectedNews?.id === item.id ? "admin-player active" : "admin-player"} onClick={() => { setSelectedNews(item); setNewsImageStatus(""); revealEditPanel(); }} key={item.id}>

@@ -1167,5 +1167,9 @@ async function initializeDatabase() {
     await database.run(`INSERT OR REPLACE INTO roster_birthdays(player_id,month_day)
       SELECT p.id,j.value FROM json_each(?) j JOIN players p ON p.id=j.key`, source);
   }
+  if (!await database.get("SELECT 1 FROM app_meta WHERE key='dani_height_180_v1'")) {
+    await database.run("UPDATE player_private_profiles SET height_cm=180, updated_at=datetime('now') WHERE player_id='dani'");
+    await database.run("INSERT OR IGNORE INTO app_meta (key,value) VALUES ('dani_height_180_v1','1')");
+  }
   return database;
 }

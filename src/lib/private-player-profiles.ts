@@ -21,7 +21,7 @@ export const privatePlayerProfileSeeds: Record<string, PrivatePlayerProfileSeed>
   pedro: { age: 25, heightCm: 178, weightKg: 92, dominantFoot: "Derecho", naturalPosition: "Delantero centro", secondaryPositions: "" },
   javi: { age: 23, heightCm: 177, weightKg: 78, dominantFoot: "Derecho", naturalPosition: "Portero", secondaryPositions: "" },
   Jones: { age: 26, heightCm: 178, weightKg: 74, dominantFoot: "Derecho", naturalPosition: "Lateral derecho", secondaryPositions: "Defensa central" },
-  dani: { age: 26, heightCm: 176, weightKg: 74, dominantFoot: "Izquierdo", naturalPosition: "Lateral izquierdo", secondaryPositions: "Defensa central" },
+  dani: { age: 26, heightCm: 180, weightKg: 74, dominantFoot: "Izquierdo", naturalPosition: "Lateral izquierdo", secondaryPositions: "Defensa central" },
   krepox: { age: 25, heightCm: 164, weightKg: 63, dominantFoot: "Derecho", naturalPosition: "Carrilero derecho", secondaryPositions: "Lateral derecho" },
   "juan-baroffi": { age: 26, heightCm: 179, weightKg: 74, dominantFoot: "Derecho", naturalPosition: "Mediapunta", secondaryPositions: "Falso 9" },
   molinpower: { age: 24, heightCm: 173, weightKg: 76, dominantFoot: "Derecho", naturalPosition: "Mediocentro", secondaryPositions: "Mediocentro defensivo" },

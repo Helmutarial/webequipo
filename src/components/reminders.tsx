@@ -7,18 +7,33 @@ import { useAuth } from "./auth-context";
 
 type Item={title:string; detail:string; href:string};
 
-export function Reminders(){
+type Vote = {candidate:string; votes:number};
+type Poll = {state:"idle"|"open"|"closed"; results:Vote[]};
+
+export function useHomePolls(game?:string) {
   const {session}=useAuth();
   const [open,setOpen]=useState(false);
   const [items,setItems]=useState<Item[]>();
   const [failed,setFailed]=useState(false);
-  const root=useRef<HTMLDivElement>(null);
-  const trigger=useRef<HTMLButtonElement>(null);
+  const [poll,setPoll]=useState<Poll>();
+  useEffect(()=>{setItems(undefined);setPoll(undefined);},[session,game]);
   useEffect(()=>{
-    if(!session) return;
+
     let active=true;
+    async function loadPoll(){
+      if(!game)return;
+      try {
+        const response=await fetch("/api/mvp?game="+encodeURIComponent(game),{cache:"no-store"});
+        if(response.ok){
+          const value=await response.json();
+          if(active)setPoll(value);
+        }
+      } catch { /* Keep the last known result until the next refresh. */ }
+    }
     async function refresh(){
       if(document.hidden) return;
+      void loadPoll();
+      if(!session)return;
       try{
         const response=await fetch("/api/reminders",{cache:"no-store"});
         if(!response.ok) throw Error();
@@ -30,7 +45,22 @@ export function Reminders(){
     document.addEventListener("visibilitychange",refresh);
     const timer=setInterval(refresh,60000);
     return ()=>{active=false;clearInterval(timer);document.removeEventListener("visibilitychange",refresh);};
-  },[session,open]);
+  },[session,game,open]);
+
+  return {open,setOpen,items:session && !failed ? items : undefined,failed,poll};
+}
+
+export function PendingPoll({item}:{item?:Item}) {
+  if(!item)return null;
+  return <Link className="pending-poll" href={item.href} prefetch={false}>
+    <strong>{item.title}</strong><span>{item.detail}</span><ChevronRight size={17}/>
+  </Link>;
+}
+
+export function Reminders({items,failed,open,setOpen}:ReturnType<typeof useHomePolls>){
+  const {session}=useAuth();
+  const root=useRef<HTMLDivElement>(null);
+  const trigger=useRef<HTMLButtonElement>(null);
   useEffect(()=>{
     if(!open)return;
     const close=(e:Event)=>{if(!root.current?.contains(e.target as Node))setOpen(false)};
@@ -43,9 +73,9 @@ export function Reminders(){
       document.removeEventListener("focusin",close);
       document.removeEventListener("keydown",esc);
     };
-  },[open]);
+  },[open,setOpen]);
   const pending=session && !failed && items?.length;
-  return <><div ref={root} className="reminders">
+  return <div ref={root} className="reminders">
     <button ref={trigger} aria-expanded={open} aria-controls="pending-items" aria-label={pending?"Recordatorios pendientes, "+pending:"Recordatorios"} onClick={()=>setOpen(!open)}>
       <Bell size={22} aria-hidden/>{!!pending && <i/>}
     </button>
@@ -58,10 +88,5 @@ export function Reminders(){
           <div>{item.title}<small>{item.detail}</small></div><ChevronRight size={17}/>
         </Link>)}
     </section>
-  </div>
-    {!!pending && items?.filter(item=>item.href.startsWith("/partidos/")).map(item=>
-      <Link className="pending-poll" key={item.href} href={item.href} prefetch={false}>
-        <strong>{item.title}</strong><span>{item.detail}</span><ChevronRight size={17}/>
-      </Link>)}
-  </>;
+  </div>;
 }

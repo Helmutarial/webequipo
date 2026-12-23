@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { InstallApp } from "@/components/club-nav";
-import { Reminders } from "@/components/reminders";
+import { Reminders, PendingPoll, useHomePolls } from "@/components/reminders";
 import NewsPreview from "@/components/news-preview";
 import { useMatches } from "@/components/matches-context";
 import { getTeamCrest } from "@/lib/team-crests";
@@ -29,7 +29,12 @@ export default function Home() {
     .sort((a,b) => b.date.localeCompare(a.date)).slice(0, 5).reverse();
   const latest = recent.at(-1);
   const award = latest?.events.find(event => event.type === "mvp");
-  const mvpId = createPlayerResolver(players)(award?.player);
+  const reminders = useHomePolls(latest?.id);
+  const {poll,items} = reminders;
+  const [first,second] = poll?.results ?? [];
+  const winner = poll?.state==="idle" ? award?.player :
+    poll?.state==="closed" && first && first.votes !== second?.votes ? first.candidate : undefined;
+  const mvpId = createPlayerResolver(players)(winner);
   const mvp = players.find(player => player.id === mvpId);
 
   const stats = latest && mvpId ? calculatePlayerStats([latest], players).get(mvpId) : undefined;
@@ -47,14 +52,17 @@ export default function Home() {
     <section id="inicio" className="shell">
       <header className="club-heading">
         <div><span className="section-label">Temporada 2026/27</span><h1>Aldapan Gora<em>.</em></h1></div>
-        <Reminders />
+        <Reminders {...reminders} />
       </header>
       <div id="partidos" className="club-fixtures">
         {[{ title: "Último resultado", match: latest }, { title: "Próximo partido", match: nextMatch }].map(({ title, match }) => {
           const home = match?.isHome !== false;
           const finished = match?.status === "finished";
           const result = finished ? form.at(-1)?.result : undefined;
-          return <article key={title}>
+          const href = match && "/partidos/"+encodeURIComponent(match.id)+"?vista="+(finished?"mvp":"convocatoria");
+          const pending = items?.find(item=>item.href===href);
+          return <div key={title} className="fixture-group">
+          <article>
             <header><h2>{title}</h2>{match && <time dateTime={match.date}>{matchDate(match.date)}</time>}</header>
             {match ? <>
               <div className="club-score">
@@ -71,17 +79,20 @@ export default function Home() {
               </div>
               <footer><span>{match.venue}</span><Link href={`/partidos/${match.id}`}>Ver ficha →</Link></footer>
             </> : <p>{loading ? "Cargando partidos…" : finished || title === "Último resultado" ? "Aún no hay resultados." : "Pendiente de programación."}</p>}
-          </article>;
-        })}
-      </div>
-      {latest && <section className="recent-games" aria-label="Estado del equipo">
-        {award && <Link className="match-star" href={`/partidos/${latest.id}`}>
-          {mvp?.photo ? <img src={mvp.photo} alt="" /> : <i>{(mvp?.name || award.player).slice(0,1)}</i>}
-          <div><small>MVP de la jornada</small><strong>{mvp?.name || award.player}</strong>
+          </article>
+          {finished ? poll?.state==="open" ? <PendingPoll item={pending}/> : (
+            latest && winner && <Link className="match-star" href={`/partidos/${latest.id}`}>
+          {mvp?.photo ? <img src={mvp.photo} alt="" /> : <i>{(mvp?.name || winner).slice(0,1)}</i>}
+          <div><small>MVP de la jornada</small><strong>{mvp?.name || winner}</strong>
             {stats && <span>{contributions || stats.minutes + " min"}</span>}
           </div>
           <Laurel />
-        </Link>}
+        </Link>
+          ) : <PendingPoll item={pending}/>}
+          </div>;
+        })}
+      </div>
+      {latest && <section className="recent-games" aria-label="Estado del equipo">
         <div className="recent-scores">
           <header><strong>{recent.length === 1 ? "Último partido" : "Últimos " + recent.length + " partidos"}</strong>
             <span>· AG primero</span>{recent.length > 1 && <small>Más reciente →</small>}
