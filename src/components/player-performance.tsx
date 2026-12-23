@@ -2,7 +2,7 @@ import { ArrowRight, ChevronDown, FileText } from "lucide-react";
 import { ProfilePicker } from "./profile-picker";
 import Link from "next/link";
 import { TradingCard } from "./club-posters";
-import { useState } from "react";
+import {useEntryState} from "./return-link";
 import type { Player } from "@/lib/team";
 import type { Match } from "@/lib/matches";
 import { calculateMatchMinutes, calculatePlayerStats } from "@/lib/player-stats";
@@ -24,8 +24,8 @@ function rates(stats: Totals) {
 type Props = { player: Player; players: Player[]; matches: Match[]; competition:string; ratings?: {matchId:string; evaluation:string}[]; tab: PlayerTab; setTab: (tab:PlayerTab)=>void };
 
 export function PlayerPerformance({ player, players, matches, competition, ratings, tab, setTab }: Props) {
-  const [otherId, setOtherId] = useState("");
-  const [expanded, setExpanded] = useState(false);
+  const [otherId, setOtherId] = useEntryState("otherId","");
+  const [expanded, setExpanded] = useEntryState("expanded",false);
   const games = matches.filter(m => m.status === "finished").sort((a,b) => a.date.localeCompare(b.date));
   const totals = calculatePlayerStats(games, players);
   const stats = totals.get(player.id)!;
@@ -86,7 +86,7 @@ function Evolution({ player, players, matches, ratings }: Omit<Props,"competitio
     match, stats: calculatePlayerStats([match], players).get(player.id)!,
     label: match.competition.match(/jornada\s+0*(\d+)/i)?.[1],
   }));
-  const [selected, setSelected] = useState("");
+  const [selected, setSelected] = useEntryState("selected","");
   const active = rounds.find(row => row.match.id === selected) ?? rounds[rounds.length - 1];
   const { match, stats } = active;
   const evaluation = ratings?.find(r => r.matchId === match.id)?.evaluation;

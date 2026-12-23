@@ -2,13 +2,14 @@ import { getRequestSession } from "@/lib/auth";
 import { getDatabase } from "@/lib/db";
 import { calculateMatchMinutes } from "@/lib/player-stats";
 
-export async function GET(){
+export async function GET(request:Request){
   const session=await getRequestSession();
   if(!session) return new Response(null,{status:403});
   const db=await getDatabase();
   const user=await db.get(`SELECT playerId FROM users JOIN players ON players.id=users.playerId
     WHERE email=? AND status='APPROVED' AND players.active=1`,session.email);
   const items:{title:string;detail:string;href:string}[]=[];
+  const attendance:typeof items=[];
   if(user){
     const id=user.playerId;
     const now=new Date().toLocaleString("sv-SE",{timeZone:"Europe/Madrid"}).replace(" ","T");
@@ -16,8 +17,8 @@ export async function GET(){
       LEFT JOIN match_responses r ON r.match_id=m.id AND r.player_id=?
       WHERE m.status='upcoming' AND m.date>? ORDER BY m.date`,id,now);
     for(const game of games){
-      if(game.confirmation && game.confirmation!=="Pendiente") continue;
-      items.push({title:"¿Vas al partido?",
+      const answered=game.confirmation && game.confirmation!=="Pendiente";
+      (answered ? attendance : items).push({title:answered ? "Ver convocatoria" : "¿Vas al partido?",
         detail:game.opponent+" · "+game.date.slice(0,10).split("-").reverse().join("/"),
         href:"/partidos/"+encodeURIComponent(game.id)+"?vista=convocatoria"});
     }
@@ -34,5 +35,5 @@ export async function GET(){
     if(await db.get("SELECT 1 FROM tactical_notes WHERE player_id=? AND seen=0 AND body<>''",id))
       items.push({title:"Lee tu nota táctica",detail:"Nueva indicación de la Junta",href:"/modelo?vista=personal"});
   }
-  return Response.json(items,{headers:{"Cache-Control":"private, no-store"}});
+  return Response.json(new URL(request.url).searchParams.has("home") ? {items,attendance} : items,{headers:{"Cache-Control":"private, no-store"}});
 }

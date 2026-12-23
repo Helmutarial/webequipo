@@ -1,5 +1,7 @@
 "use client";
 
+import { useOfficialCompetition } from "@/components/official-competition";
+import { standingsWithRegisteredResults } from "@/lib/registered-standings";
 import Image from "next/image";
 import Link from "next/link";
 import { InstallApp } from "@/components/club-nav";
@@ -18,22 +20,24 @@ function OpponentCrest({ team, short }: { team: string; short: string }) {
 const matchDate = (date: string) => new Date(date).toLocaleDateString("es-ES", { weekday: "short", day: "2-digit", month: "short" }).toUpperCase();
 const matchTime = (date: string) => new Date(date).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
 
+import { MvpCelebration } from "@/components/mvp-celebration";
 import { Laurel } from "@/components/laurel";
 
 export default function Home() {
   const { matches, loading } = useMatches();
+  const {data:official} = useOfficialCompetition("2026/27");
+  const standing = standingsWithRegisteredResults(official,matches,"2026/27").find(row=>row.team.toUpperCase().includes("ALDAPAN GORA"));
   const nextMatch = [...matches].filter((match) => match.season === "2026/27" && match.competition.startsWith("Liga") && match.status === "upcoming" && new Date(match.date).getTime() >= Date.now()).sort((a, b) => a.date.localeCompare(b.date))[0];
 
   const { players } = useTeam();
   const recent = matches.filter(match => match.season === "2026/27" && match.competition.startsWith("Liga") && match.status === "finished" && match.homeScore !== null && match.awayScore !== null)
-    .sort((a,b) => b.date.localeCompare(a.date)).slice(0, 5).reverse();
+    .sort((a,b) => b.date.localeCompare(a.date)).slice(0, 3).reverse();
   const latest = recent.at(-1);
   const award = latest?.events.find(event => event.type === "mvp");
   const reminders = useHomePolls(latest?.id);
   const {poll,items} = reminders;
   const [first,second] = poll?.results ?? [];
-  const winner = poll?.state==="idle" ? award?.player :
-    poll?.state==="closed" && first && first.votes !== second?.votes ? first.candidate : undefined;
+  const winner = poll?.state==="closed" && first && first.votes !== second?.votes ? first.candidate : award?.player;
   const mvpId = createPlayerResolver(players)(winner);
   const mvp = players.find(player => player.id === mvpId);
 
@@ -49,10 +53,15 @@ export default function Home() {
   });
 
   return <main className="club-home">
+    {latest&&mvp&&poll&&poll.state!=="open"&&<MvpCelebration key={latest.id+mvp.id} game={latest.id} player={mvp}/>}
     <section id="inicio" className="shell">
-      <header className="club-heading">
-        <div><span className="section-label">Temporada 2026/27</span><h1>Aldapan Gora<em>.</em></h1></div>
-        <Reminders {...reminders} />
+      <header className="content-page squad-page home-intro">
+        <div className="page-intro">
+          <span className="section-label">NUESTRA CASA</span>
+          <h1>Aldapan Gora<span>.</span></h1>
+          <Reminders {...reminders} />
+          <p>Bienvenido a la aplicación oficial del club.</p>
+        </div>
       </header>
       <div id="partidos" className="club-fixtures">
         {[{ title: "Último resultado", match: latest }, { title: "Próximo partido", match: nextMatch }].map(({ title, match }) => {
@@ -60,7 +69,7 @@ export default function Home() {
           const finished = match?.status === "finished";
           const result = finished ? form.at(-1)?.result : undefined;
           const href = match && "/partidos/"+encodeURIComponent(match.id)+"?vista="+(finished?"mvp":"convocatoria");
-          const pending = items?.find(item=>item.href===href);
+          const pending = items?.find(item=>item.href===href) ?? reminders.attendance.find(item=>item.href===href);
           return <div key={title} className="fixture-group">
           <article>
             <header><h2>{title}</h2>{match && <time dateTime={match.date}>{matchDate(match.date)}</time>}</header>
@@ -80,22 +89,22 @@ export default function Home() {
               <footer><span>{match.venue}</span><Link href={`/partidos/${match.id}`}>Ver ficha →</Link></footer>
             </> : <p>{loading ? "Cargando partidos…" : finished || title === "Último resultado" ? "Aún no hay resultados." : "Pendiente de programación."}</p>}
           </article>
-          {finished ? poll?.state==="open" ? <PendingPoll item={pending}/> : (
-            latest && winner && <Link className="match-star" href={`/partidos/${latest.id}`}>
+          {finished && latest && winner && <Link className="match-star" href={`/partidos/${latest.id}`}>
           {mvp?.photo ? <img src={mvp.photo} alt="" /> : <i>{(mvp?.name || winner).slice(0,1)}</i>}
           <div><small>MVP de la jornada</small><strong>{mvp?.name || winner}</strong>
             {stats && <span>{contributions || stats.minutes + " min"}</span>}
           </div>
           <Laurel />
         </Link>
-          ) : <PendingPoll item={pending}/>}
+          }
+          <PendingPoll item={pending}/>
           </div>;
         })}
       </div>
-      {latest && <section className="recent-games" aria-label="Estado del equipo">
-        <div className="recent-scores">
+      {latest && <section className="home-form" aria-label="Estado del equipo">
+        <div className="form-results">
           <header><strong>{recent.length === 1 ? "Último partido" : "Últimos " + recent.length + " partidos"}</strong>
-            <span>· AG primero</span>{recent.length > 1 && <small>Más reciente →</small>}
+            <Link href="/jornadas">Ver jornadas →</Link>
           </header>
           <div>{form.map(({game,result,scored,conceded}) => {
             const label = result + " ante " + game.opponent + " · " + scored + "–" + conceded;
@@ -104,6 +113,11 @@ export default function Home() {
             </Link>;
           })}</div>
         </div>
+        <Link href="/clasificacion" className="form-table">
+          <strong>Clasificación</strong>
+          <span><b>{standing ? standing.position + ".º" : "—"}</b>Posición</span>
+          <span><b>{standing?.points ?? "—"}</b>Puntos</span>
+        </Link>
       </section>}
     </section>
     <section id="noticias" className="section shell"><div className="section-heading"><div><span className="section-label">DESDE EL VESTUARIO</span><h2>Últimas noticias<em>.</em></h2></div><Link className="text-link" href="/noticias">Ver todas →</Link></div><NewsPreview /></section>

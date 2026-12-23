@@ -1,3 +1,5 @@
+import { after } from "next/server";
+import { clubAlert } from "./push";
 import path from "node:path";
 import { open, type Database } from "sqlite";
 import sqlite3 from "sqlite3";
@@ -73,6 +75,11 @@ export async function saveAnalysis(id:string,request:Request,singlePlayer?:strin
     }
     const versions=await reportHistory(db,id);
     await db.exec("COMMIT");
+    const path="/partidos/"+encodeURIComponent(id);
+    if (sections.some(([key])=>next.report[key] && next.report[key]!==before.report[key]))
+      after(()=>clubAlert("analysis","Hay novedades en el análisis del partido.",path,"analysis-"+id));
+    const updated=next.playerReports.filter(r=>r.evaluation && !before.playerReports.some(old=>old.playerId===r.playerId && old.evaluation===r.evaluation));
+    if (updated.length) after(()=>clubAlert("reports","Tu valoración del partido se ha actualizado.",path,"rating-"+id,updated.map(r=>r.playerId)));
     return Response.json({ok:true,...next,versions});
   }finally{
     // Cerrar la conexión también revierte cualquier transacción sin confirmar.

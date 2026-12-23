@@ -29,3 +29,9 @@ const displayNames: Record<string,string> = {
   ASOCIACIONALACRAN1997:"Asociación Alacrán 1997"
 };
 export const teamLabel = (name:string) => displayNames[normalize(name)] ?? name;
+
+export const teamKey=normalize;
+export const clubDirectory=Object.entries(displayNames)
+  .filter(([id])=>id!=="ALDAPANGORA")
+  .map(([id,name])=>({id,name,crest:crests[id]}));
+export type ClubTeam=typeof clubDirectory[number];

@@ -14,9 +14,10 @@ export function useHomePolls(game?:string) {
   const {session}=useAuth();
   const [open,setOpen]=useState(false);
   const [items,setItems]=useState<Item[]>();
+  const [attendance,setAttendance]=useState<Item[]>([]);
   const [failed,setFailed]=useState(false);
   const [poll,setPoll]=useState<Poll>();
-  useEffect(()=>{setItems(undefined);setPoll(undefined);},[session,game]);
+  useEffect(()=>{setItems(undefined);setAttendance([]);setPoll(undefined);},[session,game]);
   useEffect(()=>{
 
     let active=true;
@@ -35,10 +36,10 @@ export function useHomePolls(game?:string) {
       void loadPoll();
       if(!session)return;
       try{
-        const response=await fetch("/api/reminders",{cache:"no-store"});
+        const response=await fetch("/api/reminders?home",{cache:"no-store"});
         if(!response.ok) throw Error();
         const data=await response.json();
-        if(active){setItems(data);setFailed(false);}
+        if(active){setItems(data.items);setAttendance(data.attendance);setFailed(false);}
       }catch{if(active)setFailed(true);}
     }
     void refresh();
@@ -47,7 +48,7 @@ export function useHomePolls(game?:string) {
     return ()=>{active=false;clearInterval(timer);document.removeEventListener("visibilitychange",refresh);};
   },[session,game,open]);
 
-  return {open,setOpen,items:session && !failed ? items : undefined,failed,poll};
+  return {open,setOpen,attendance,items:session && !failed ? items : undefined,failed,poll};
 }
 
 export function PendingPoll({item}:{item?:Item}) {
@@ -87,6 +88,7 @@ export function Reminders({items,failed,open,setOpen}:ReturnType<typeof useHomeP
         items.map(item=><Link key={item.href} href={item.href} prefetch={false}>
           <div>{item.title}<small>{item.detail}</small></div><ChevronRight size={17}/>
         </Link>)}
+      <Link href="/personal#avisos" onClick={()=>setOpen(false)}>Preferencias de notificación<ChevronRight size={17}/></Link>
     </section>
   </div>;
 }

@@ -8,6 +8,7 @@ export type TeamUser = {
   name: string;
   playerId: string;
   playerName?: string;
+  lastEntry?: string | null;
   role: Role;
   status: UserStatus;
   createdAt: string;

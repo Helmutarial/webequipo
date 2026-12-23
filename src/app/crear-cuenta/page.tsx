@@ -1,4 +1,5 @@
 "use client";
+import {ReturnLink} from "@/components/return-link";
 
 import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
@@ -44,7 +45,7 @@ export default function SignupPage() {
   return <main className="auth-page">
     <div className="auth-card signup-card">
       <span className="section-label">ALDAPAN GORA</span>
-      {message?<><h1>¡Enviada<span>!</span></h1><p role="status">{message}</p><Link className="primary-button" href="/instalar">Volver a la guía</Link></>:<>
+      {message?<><h1>¡Enviada<span>!</span></h1><p role="status">{message}</p><ReturnLink fallback="/instalar" caption="Volver a la guía"/></>:<>
       <h1>Crear cuenta<span>.</span></h1>
       <p>Elige tu ficha. La junta revisará tu solicitud antes de que puedas entrar.</p>
       <form onSubmit={submit}>

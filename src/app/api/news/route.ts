@@ -2,16 +2,38 @@ import { NextRequest, NextResponse } from "next/server";
 import { after } from "next/server";
 import { publishedNews } from "@/lib/push";
 import { getDatabase } from "@/lib/db";
-import { canCreateNewsRequest, isAdminRequest } from "@/lib/auth";
+import { getRequestSession, canCreateNewsRequest, isAdminRequest } from "@/lib/auth";
 
 const fields = "id,title,slug,excerpt,content,tag,date,image,accent,published";
-const mapNews = (item: Record<string, unknown>) => ({ ...item, published: Boolean(item.published) });
+const mapNews = (item: Record<string, unknown>) => ({ ...item, unread: Boolean(item.unread), published: Boolean(item.published) });
+
+async function readerId() {
+  const session = await getRequestSession();
+  if (!session) return null;
+  const db = await getDatabase();
+  const user = await db.get("SELECT id FROM users WHERE email=? AND status='APPROVED'", session.email);
+  return user?.id ?? null;
+}
+
+export async function PATCH(request: NextRequest) {
+  const reader = await readerId();
+  if (!reader) return new Response(null,{status:403});
+  const body = await request.json();
+  if (typeof body?.id !== "string") return new Response(null,{status:400});
+  const db = await getDatabase();
+  await db.run("INSERT OR IGNORE INTO news_reads SELECT id,? FROM news WHERE id=? AND published=1",reader,body.id);
+  return new Response(null,{status:204});
+}
 
 export async function GET(request: NextRequest) {
   const database = await getDatabase();
   const includeDrafts = request.nextUrl.searchParams.get("all") === "1" && await canCreateNewsRequest();
-  const rows = await database.all(`SELECT ${fields} FROM news ${includeDrafts ? "" : "WHERE published = 1"} ORDER BY date DESC, updated_at DESC`);
-  return NextResponse.json(rows.map(mapNews));
+  const reader = await readerId();
+  const rows = await database.all(`SELECT ${fields}, (? IS NOT NULL AND published=1
+    AND EXISTS(SELECT 1 FROM news_publications WHERE news_id=news.id AND tracked=1)
+    AND NOT EXISTS(SELECT 1 FROM news_reads WHERE news_id=news.id AND user_id=?)) AS unread
+    FROM news ${includeDrafts ? "" : "WHERE published = 1"} ORDER BY date DESC, updated_at DESC`,reader,reader);
+  return NextResponse.json(rows.map(mapNews),{headers:{"Cache-Control":"private, no-store"}});
 }
 
 export async function POST(request: NextRequest) {

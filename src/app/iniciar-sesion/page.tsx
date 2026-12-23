@@ -16,6 +16,7 @@ export default function LoginPage() {
     if(!session)return;
     const query=new URLSearchParams(window.location.search);
     if(query.has("usuarios") && session.role==="ADMIN"){router.replace("/admin?usuarios");return;}
+    if(query.get("next")==="/vestuario"){router.replace("/vestuario");return;}
     const attendance=query.get("convocatoria");
     if(attendance){router.replace("/partidos/"+encodeURIComponent(attendance)+"?vista=convocatoria");return;}
     const game=query.get("mvp");

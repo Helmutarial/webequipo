@@ -1,3 +1,5 @@
+import { after } from "next/server";
+import { clubAlert } from "@/lib/push";
 import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/db";
 import { isAdminRequest } from "@/lib/auth";
@@ -30,7 +32,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
   const { id } = await params;
   const input = await request.json();
   const database = await getDatabase();
-  const before = await database.get("SELECT isHome,updated_at FROM matches WHERE id=?",id);
+  const before = await database.get("SELECT date,venue,status,homeScore,awayScore,isHome,updated_at FROM matches WHERE id=?",id);
   if (!before) return NextResponse.json({error:"Partido no encontrado"},{status:404});
   const match = cleanMatch({...input,isHome:input.isHome ?? Boolean(before.isHome)},id);
   if (match.lineup && (match.lineup.length!==5 || match.lineup.some((row,i)=>!Array.isArray(row)||row.length!==[1,3,2,4,1][i]) ||
@@ -40,6 +42,9 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
   const updated_at = new Date().toISOString();
   const result=await database.run("UPDATE matches SET lineup=?, season=?, opponent=?, opponentShort=?, date=?, competition=?, venue=?, status=?, isHome=?, duration=?, homeScore=?, awayScore=?, starters=?, substitutes=?, events=?, updated_at=? WHERE id=? AND updated_at=?", match.lineup ? JSON.stringify(match.lineup) : null, match.season, match.opponent, match.opponentShort, match.date, match.competition, match.venue, match.status, match.isHome ? 1 : 0, match.duration, match.homeScore, match.awayScore, JSON.stringify(match.starters), JSON.stringify(match.substitutes), JSON.stringify(match.events), updated_at, id, input.updated_at ?? before.updated_at);
   if (!result.changes) return NextResponse.json({error:"El acta cambió. Recarga antes de editar."},{status:409});
+  if (before.date!==match.date || before.venue!==match.venue || before.status!==match.status ||
+      before.homeScore!==match.homeScore || before.awayScore!==match.awayScore)
+    after(()=>clubAlert("round","Se ha actualizado el partido contra "+match.opponent+".","/partidos/"+encodeURIComponent(id),"round-"+id));
   return NextResponse.json({...match, updated_at});
 }
 

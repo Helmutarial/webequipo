@@ -1,4 +1,5 @@
 "use client";
+import {ReturnLink} from "@/components/return-link";
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -21,8 +22,8 @@ function useLegends() {
   return {list,setList,status};
 }
 
-function Portrait({player}:{player:Legend}) {
-  return <div className="team-card-photo legend-photo">
+function Portrait({player,profile=false}:{player:Legend;profile?:boolean}) {
+  return <div className={profile ? "profile-photo legend-photo" : "team-card-photo legend-photo"}>
     {player.photo ? <img src={player.photo} alt={player.name}/> : <Laurel/>}
   </div>;
 }
@@ -33,18 +34,18 @@ export function Legends({profile}:{profile:string|null}) {
   if (profile) {
     const player = list.find(item=>item.id===profile);
     return <>
-      <Link className="legend-back" href="/equipo?vista=leyendas">← Volver a las leyendas</Link>
-      {player ? <article className="legend-detail">
-        <header><Portrait player={player}/><div>
+      <ReturnLink fallback="/equipo?vista=leyendas" caption="Volver a las leyendas"/>
+      {player ? <>
+        <section className="player-profile legend-header"><Portrait player={player} profile/><div className="profile-copy">
           <span className="section-label">LEYENDA DEL CLUB</span>
-          <h1>{player.name}<span>.</span></h1>
-          {player.alias && <strong>“{player.alias}”</strong>}
+          <h1>{player.name}<em>.</em></h1>
+          {player.alias && <p className="profile-alias">“{player.alias}”</p>}
           <div>{[player.number && "#"+player.number,player.position].filter(Boolean).join(" · ")}</div>
-        </div></header>
-        <section><h2>Información</h2>
+        </div></section>
+        <section className="legend-info"><h2>Información</h2>
           <p>{player.bio || "Próximamente compartiremos su historia."}</p>
         </section>
-      </article> : <p>Esta leyenda no está disponible.</p>}
+      </> : <p>Esta leyenda no está disponible.</p>}
     </>;
   }
   return <section className="team-grid" aria-label="Leyendas del club">

@@ -2,7 +2,7 @@ import { getDatabase } from "@/lib/db";
 import { getRequestSession, isAdminRequest } from "@/lib/auth";
 import { calculateMatchMinutes } from "@/lib/player-stats";
 import { after } from "next/server";
-import { mvpDevices, sendAlerts } from "@/lib/push";
+import { clubAlert, memberDevices, sendAlerts } from "@/lib/push";
 
 const fail=(status=400)=>Response.json({error:"Operación no disponible"},{status});
 async function context(game:string) {
@@ -45,6 +45,13 @@ export async function POST(req:Request) {
   const info=await context(game);
   if(!info) return fail(404);
   const {db,voter,eligible}=info;
+  if(action==="seen"){
+    const session=await getRequestSession();
+    if(!session||!eligible.includes(player))return fail(403);
+    const result=await db.run(`INSERT OR IGNORE INTO mvp_views(user_id,game,winner)
+      SELECT id,?,? FROM users WHERE email=? AND status='APPROVED'`,game,player,session.email);
+    return Response.json({first:!!result.changes});
+  }
   if(action==="vote"){
     if(!voter||!eligible.includes(player)) return fail(403);
     const result=await db.run("INSERT OR IGNORE INTO mvp_votes(game,voter,candidate) SELECT game,?,? FROM mvp_polls WHERE game=? AND closed=0",voter,player,game);
@@ -52,7 +59,7 @@ export async function POST(req:Request) {
   } else {
     if(!await isAdminRequest()) return fail(403);
     if(action==="open" && eligible.length) {
-      const devices=await mvpDevices(eligible);
+      const devices=await memberDevices(eligible,"mvp");
       const opened=await db.run("INSERT OR IGNORE INTO mvp_polls(game) VALUES(?)",game);
       if(!opened.changes) return fail(409);
       after(()=>sendAlerts({
@@ -62,7 +69,10 @@ export async function POST(req:Request) {
       },devices,14400));
       return Response.json({ok:true,recipients:new Set(devices.map(d=>d.player)).size});
     }
-    else if(action==="close") await db.run("UPDATE mvp_polls SET closed=1 WHERE game=?",game);
+    else if(action==="close") {
+      const result=await db.run("UPDATE mvp_polls SET closed=1 WHERE game=? AND closed=0",game);
+      if(result.changes) after(()=>clubAlert("mvp","Ya puedes consultar el resultado de la votación del MVP contra "+info.opponent+".","/partidos/"+encodeURIComponent(game)+"?vista=mvp","result-"+game));
+    }
     else return fail();
   }
   return Response.json({ok:true});

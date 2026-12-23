@@ -1,9 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { FeedTools, fold } from "./admin-feed";
+import { ShieldCheck } from "lucide-react";
+import { useTeam } from "./team-context";
 import { useUsers } from "@/components/users-context";
+const entryDate=new Intl.DateTimeFormat("es-ES",{timeZone:"Europe/Madrid",dateStyle:"short",timeStyle:"short"});
 export default function UsersAdminEditor() {
   const { users, refreshUsers } = useUsers();
+  const {players}=useTeam();
+  const [query,search]=useState("");
+  const [filter,select]=useState("Todos");
   const [focus,setFocus]=useState("");
   useEffect(() => {
     setFocus(new URLSearchParams(window.location.search).get("usuarios")||"");
@@ -27,26 +34,42 @@ export default function UsersAdminEditor() {
     }catch{setMessage("Comprueba tu conexión e inténtalo otra vez.");}
     finally{setBusy(false);}
   }
-  return <section className="edit-card users-admin-card">
-    <span className="section-label">CUENTAS DEL EQUIPO</span>
-    <h2>Usuarios</h2>
-    <p className="muted">Confirma el correo con cada jugador antes de aprobar su ficha. Solo la junta puede editar el club.</p>
-    <p role="status">{message}</p>
-    <div className="users-admin-list">
-      {[...users].sort((a,b)=>Number(b.id===focus&&b.status==="PENDING")-Number(a.id===focus&&a.status==="PENDING")).map((user) => <article className={`user-request ${user.status.toLowerCase()} ${user.id===focus&&user.status==="PENDING"?"focused":""}`} key={user.id}>
-        <div>
-          <span>{user.role==="ADMIN"?"JUNTA · ADMINISTRADOR":"JUGADOR"}</span>
-          <h3>{user.name}</h3>
-          <p>{user.email}</p>
-          <small>Jugador: {user.playerName || user.playerId || "Sin jugador"}</small>
-        </div>
-        <div className="user-request-actions">{user.status==="PENDING"?<>
-          <button disabled={busy} onClick={()=>review(user.id,"approve")}>{user.role==="ADMIN"?"Aprobar junta":"Aprobar"}</button>
-          <button disabled={busy} onClick={()=>review(user.id,"reject")}>Rechazar</button>
-        </>:<small>{user.status==="APPROVED"?"Acceso activo":"Rechazado"}</small>}</div>
-      </article>)}
-      {!users.length && <p className="muted">Todavía no hay solicitudes de cuenta.</p>}
+  const groups=["Pendientes","Junta","Jugadores"];
+  const rows=users.filter(u=>fold(u.name+" "+u.email+" "+(u.playerName||"")).includes(fold(query)));
+  return <section className="admin-feed">
+    <FeedTools subject="usuario" filters={["Todos","Jugadores","Junta","Pendientes"]} {...{query,search,filter,select}}/>
+    <p className="feed-tip"><ShieldCheck size={17}/>Verifica el correo antes de aprobar una cuenta.</p>
+    {message && <p role="status">{message}</p>}
+    <div className="feed-list accounts-feed">
+      {groups.map(group=>{
+        const members=rows.filter(u=>(u.status==="PENDING"?"Pendientes":u.role==="ADMIN"?"Junta":"Jugadores")===group);
+        if (!members.length || (filter!=="Todos" && filter!==group)) return null;
+        return <section key={group}><h2 className="feed-tag">{group}</h2>
+          {members.map(u=>{
+            const photo=players.find(p=>p.id===u.playerId)?.photo;
+            const expanded=focus===u.id;
+            return <article key={u.id}>
+              <button className="feed-row" aria-expanded={expanded} onClick={()=>setFocus(expanded?"":u.id)}>
+                <span className="feed-picture">{u.name[0]}{photo && <img alt="" src={photo} onError={e=>{e.currentTarget.hidden=true}}/>}</span>
+                <span className="feed-copy">
+                  <strong>{u.name}{u.role==="ADMIN" && <em>Administrador</em>}</strong>
+                  <span>{u.email.replace(/^(.).*@/,"$1•••@")}</span>
+                  <small><i data-active={u.status==="APPROVED"}/>{u.status==="PENDING"?"Pendiente":u.status==="APPROVED"?"Acceso activo":"Rechazado"}</small>
+                  <small>Última entrada · {u.lastEntry?entryDate.format(new Date(u.lastEntry)):"Sin registro"}</small>
+                </span>
+                <b>{expanded?"Cerrar ↑":"Gestionar →"}</b>
+              </button>
+              {expanded && <div className="account-review">
+                <div>{u.email}</div><div>Ficha · {u.playerName || "Sin vincular"}</div>
+                {u.status==="PENDING" && <div className="user-request-actions">
+                  <button disabled={busy} onClick={()=>review(u.id,"approve")}>{u.role==="ADMIN"?"Aprobar junta":"Aprobar"}</button>
+                  <button disabled={busy} onClick={()=>review(u.id,"reject")}>Rechazar</button>
+                </div>}
+              </div>}
+            </article>;
+          })}
+        </section>;
+      })}
     </div>
   </section>;
 }
-

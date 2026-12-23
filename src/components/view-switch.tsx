@@ -1,10 +1,10 @@
 "use client";
 
-import { Eye, ShieldCheck } from "lucide-react";
+import { Eye } from "lucide-react";
 import { useState } from "react";
 import { useAuth } from "./auth-context";
 
-export function ViewSwitch() {
+export function ViewSwitch({menu=false}:{menu?:boolean} = {}) {
   const {session}=useAuth();
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState(false);
@@ -31,7 +31,7 @@ export function ViewSwitch() {
 
   return <button type="button" className="view-switch" disabled={busy}
     onClick={event=>{event.stopPropagation();void changeView()}}>
-    {preview?<ShieldCheck size={18}/>:<Eye size={18}/>}
-    {busy?"Cambiando vista…":error?"Error · Reintentar":preview?"Volver a la junta":"Vista de jugador"}
+    <Eye size={18}/>
+    {busy?"Cambiando vista…":error?"Error · Reintentar":menu ? (preview?"Cambiar a vista de junta":"Cambiar a vista de jugador") : preview?"Vista de junta":"Vista de jugador"}
   </button>;
 }

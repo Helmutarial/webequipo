@@ -9,20 +9,28 @@ const items = [
   { href: "/clasificacion", label: "Clasificación" },
 ];
 
-export function CompetitionHeader({title, season, seasons, onChange}: {
+type HeaderProps = {
   title: string;
   season: string;
   seasons: string[];
   onChange: (value: string) => void;
-}) {
+};
+
+export function CompetitionHeader(props: HeaderProps) {
   return <>
+    <SeasonIntro {...props} description="Cada jornada escribe una parte de nuestra historia. Sigue el calendario, los resultados y el camino que nos queda por recorrer." />
+    <SeasonNav season={props.season} />
+  </>;
+}
+
+export function SeasonIntro({title, season, seasons, onChange, description}: HeaderProps & {description:string}) {
+  return (
     <div className="page-intro">
-      <div><span className="section-label">COMPETICIÓN OFICIAL</span><h1>{title}<span>.</span></h1></div>
+      <div><span className="section-label">COMPETICIÓN OFICIAL</span><h1>{title}<span>.</span></h1><p>{description}</p></div>
       <ProfilePicker filter label="Temporada" value={season} onChange={onChange}
         options={seasons.map(value => ({ value, label:value }))} />
     </div>
-    <SeasonNav season={season} />
-  </>;
+  );
 }
 
 export default function SeasonNav({season}: {season?: string}) {

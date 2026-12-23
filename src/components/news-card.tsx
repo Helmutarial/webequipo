@@ -49,7 +49,7 @@ export function NewsCard({ item, preview = false }: {
   const { players } = useTeam();
   const image = item.image || players.find(player => player.photo &&
     item.title.toLowerCase().startsWith(player.name.toLowerCase() + " "))?.photo;
-  return <article className={`news-card ${item.accent}`}>
+  return <article data-unread={item.unread || undefined} aria-label={item.unread ? "Noticia sin leer" : undefined} className={`news-card ${item.accent}`}>
     <div className="news-image">{image ? <img src={image} alt="" /> :
       <span>{item.accent === "gold" ? "AG" : item.accent === "dark" ? "✦" : "G"}</span>}</div>
     <div className="news-info">

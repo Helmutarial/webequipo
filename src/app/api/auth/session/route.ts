@@ -23,3 +23,11 @@ export async function POST(request:Request) {
   else response.cookies.delete(viewCookie);
   return response;
 }
+
+export async function PATCH() {
+  const session=await getRequestSession();
+  if (!session) return new Response(null,{status:401});
+  const db=await getDatabase();
+  await db.run("UPDATE users SET last_entry=? WHERE email=? AND status='APPROVED'",new Date().toISOString(),session.email);
+  return new Response(null,{status:204});
+}

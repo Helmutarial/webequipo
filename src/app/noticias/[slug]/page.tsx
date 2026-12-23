@@ -1,21 +1,26 @@
 "use client";
+import {ReturnLink} from "@/components/return-link";
 
-import Link from "next/link";
+import { useEffect } from "react";
 import { useParams } from "next/navigation";
 import { useNews } from "@/components/news-context";
 import { NewsMeta } from "@/components/news-card";
 
 export default function NewsDetailPage() {
   const { slug } = useParams<{ slug: string }>();
-  const { news, loading } = useNews();
+  const { news, loading, markRead } = useNews();
   const item = news.find((entry) => entry.slug === slug);
 
+  useEffect(()=>{
+    if (item?.unread && !loading) void markRead(item.id);
+  },[item?.id,item?.unread,loading,markRead]);
+
   if (loading) return <main className="content-page shell"><p className="muted">Cargando…</p></main>;
-  if (!item) return <main className="content-page shell"><h1>Noticia no encontrada<span>.</span></h1><Link className="text-link" href="/noticias">Volver a noticias</Link></main>;
+  if (!item) return <main className="content-page shell"><h1>Noticia no encontrada<span>.</span></h1><ReturnLink fallback="/noticias" caption="Volver a noticias"/></main>;
 
   return <main className="content-page shell news-detail">
     <div className="news-detail-top">
-      <Link className="text-link" href="/noticias">← Volver a noticias</Link>
+      <ReturnLink fallback="/noticias" caption="Volver a noticias"/>
       <span className="section-label">{item.tag}</span>
     </div>
     <h1>{item.title}{!/[.!?…]$/.test(item.title.trim()) && <span>.</span>}</h1>

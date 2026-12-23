@@ -7,9 +7,10 @@ El proceso comprueba los cumpleaños al arrancar y cada 15 minutos entre las 10 
 Solo envía una tanda por día. Si se registra otra fecha después del envío, el nombre se verá en Personal.
 El 29 de febrero solo coincide en años bisiestos.
 
-En Personal → Cumpleaños cada jugador puede guardar o borrar su día y mes y elegir si recibe recordatorios.
-Para recibirlos debe activar también los avisos de convocatorias con su cuenta aprobada en el dispositivo.
-El aviso no incluye nombres. Al abrirlo, Personal muestra los cumpleaños del día.
+La junta edita o borra el día y mes en Administración → Jugadores (DD/MM).
+Las fechas anteriores se conservan. El archivo de importación solo completa fichas sin registro.
+Cada jugador activa «Cumpleaños de mis compañeros» en Mi perfil → Notificaciones → Preferencias de avisos.
+El aviso del día incluye los nombres de los jugadores que cumplen años y abre Plantilla.
 
 ### Cargar las fechas de la plantilla
 

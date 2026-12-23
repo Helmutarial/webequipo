@@ -1,7 +1,8 @@
 "use client";
+import {useEntryState} from "@/components/return-link";
+import {ReturnLink} from "@/components/return-link";
 
 import { FileText, ChevronDown } from "lucide-react";
-import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useTeam } from "@/components/team-context";
@@ -22,7 +23,6 @@ export default function PlayerPage() {
 
 function PlayerContent() {
   const { id } = useParams<{ id: string }>();
-  const fromSquad = useSearchParams().get("desde")==="plantilla";
   const origin = useSearchParams().get("partido");
   const { players } = useTeam();
   const { matches, loading } = useMatches();
@@ -30,8 +30,8 @@ function PlayerContent() {
   const player = players.find((item) => item.id === id);
   const league = useMemo(() => matches.filter(match => match.competition.startsWith("Liga")), [matches]);
   const seasons = getSeasons(league);
-  const [tab, setTab] = useState<PlayerTab>("Resumen");
-  const [selectedSeason, setSelectedSeason] = useState("2026/27");
+  const [tab, setTab] = useEntryState<PlayerTab>("tab","Resumen");
+  const [selectedSeason, setSelectedSeason] = useEntryState("selectedSeason","2026/27");
   const visibleSeason = seasons.includes(selectedSeason) ? selectedSeason : seasons[0];
   const scopedMatches = league.filter(match => getMatchSeason(match) === visibleSeason);
   const [privateProfile, setPrivateProfile] = useState<{ ratings:{matchId:string;evaluation:string}[]; age: number | null; heightCm: number | null; weightKg: number | null; dominantFoot: string; naturalPosition: string; secondaryPositions: string; analysis: string; keysToUse: string; cautions: string; tacticalFit: string; comments: { id: string; authorName: string; body: string; createdAt: string; authorPhoto?: string }[] } | null>(null);
@@ -66,10 +66,10 @@ function PlayerContent() {
     setPrivateProfile({ ...data.profile, ratings:data.ratings||[], comments: data.comments || [] });
   };
 
-  if (!player) return <main className="content-page shell"><p>Jugador no encontrado.</p><Link className="text-link" href="/equipo">Volver al equipo</Link></main>;
+  if (!player) return <main className="content-page shell"><p>Jugador no encontrado.</p><ReturnLink fallback="/equipo" caption="Volver al equipo"/></main>;
 
   const sections = [["Análisis", "analysis", "analysis"], ["Claves de aprovechamiento", "keysToUse", "positive"], ["Precauciones", "cautions", "warning"], ["Encaje táctico", "tacticalFit", "fit"]] as const;
-  return <main className="content-page shell player-page">{origin ? <Link className="text-link" href={`/partidos/${encodeURIComponent(origin)}?vista=alineacion`}>← Volver a la alineación</Link> : <Link className="text-link" scroll={!fromSquad} href={fromSquad?"/equipo#volver":"/equipo"}>← Volver a la plantilla</Link>}<section className="player-profile"><div className="profile-photo">{player.photo ? <img src={player.photo} alt={player.name} /> : <span>{player.name.slice(0, 1)}</span>}<b>{player.number ? `#${player.number}` : "Sin dorsal"}</b></div><div className="profile-copy"><span className="section-label">FICHA DEL JUGADOR</span><h1>{player.name}<em>.</em></h1><p className="profile-alias">“{player.alias}”</p>{player.bio && player.bio !== "Jugador del Aldapan Gora." && <p>{player.bio}</p>}<div className="player-stats-filter">
+  return <main className="content-page shell player-page"><ReturnLink fallback={origin?"/partidos/"+encodeURIComponent(origin)+"?vista=alineacion":"/equipo"} caption={origin?"Volver a la alineación":"Volver a la plantilla"}/><section className="player-profile"><div className="profile-photo">{player.photo ? <img src={player.photo} alt={player.name} /> : <span>{player.name.slice(0, 1)}</span>}<b>{player.number ? `#${player.number}` : "Sin dorsal"}</b></div><div className="profile-copy"><span className="section-label">FICHA DEL JUGADOR</span><h1>{player.name}<em>.</em></h1><p className="profile-alias">“{player.alias}”</p>{player.bio && player.bio !== "Jugador del Aldapan Gora." && <p>{player.bio}</p>}<div className="player-stats-filter">
           <ProfilePicker label="Temporada" value={visibleSeason} options={seasons.map(value => ({ value, label:value }))} onChange={setSelectedSeason} />
           <div className="profile-competition">Competición<strong>Liga</strong></div>
         </div>

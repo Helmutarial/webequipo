@@ -1,3 +1,4 @@
+import type { Topic } from "./preferences";
 import webpush from "web-push";
 import { getDatabase } from "./db";
 
@@ -54,13 +55,20 @@ export async function notifyApproval(subscription:string) {
   },[{endpoint,subscription}],86400);
 }
 
-export async function mvpDevices(players:string[]) {
+export async function memberDevices(players:string[] | null, topic:Topic) {
   const db=await getDatabase();
   return db.all<(Device & {player:string})[]>(`
     SELECT d.endpoint,d.subscription,c.player FROM push_devices d
     JOIN push_calls c ON c.endpoint=d.endpoint AND c.match_id=''
     JOIN users u ON u.id=c.permission AND u.playerId=c.player AND u.status='APPROVED'
-    WHERE c.player IN (SELECT value FROM json_each(?))`,JSON.stringify(players));
+    JOIN players p ON p.id=c.player AND p.active=1
+    WHERE (? IS NULL OR c.player IN (SELECT value FROM json_each(?)))
+      AND COALESCE(json_extract(d.preferences,?),1)=1`,players ? 1 : null,JSON.stringify(players),"$."+topic);
+}
+
+export async function clubAlert(topic:Topic,body:string,path:string,tag:string,players:string[]|null=null) {
+  const devices=await memberDevices(players,topic);
+  await sendAlerts({title:"Aldapan Gora",body,path,tag},devices,86400);
 }
 
 export async function notify(alert: Alert, call?: {match:string;player:string}) {

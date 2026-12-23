@@ -1,5 +1,5 @@
 import { after } from "next/server";
-import { mvpDevices, sendAlerts } from "@/lib/push";
+import { memberDevices, sendAlerts } from "@/lib/push";
 import { getRequestSession } from "@/lib/auth";
 import { getDatabase } from "@/lib/db";
 
@@ -35,7 +35,7 @@ export async function POST(request:Request){
     if(!saved.changes) return new Response(null,{status:409});
     if(body) after(async()=>{
       const players=await user.db.all<{playerId:string}[]>("SELECT DISTINCT playerId FROM users WHERE status='APPROVED' AND playerId IS NOT NULL");
-      await sendAlerts({title:"Pizarra · Aldapan Gora",body:"Hay novedades en el modelo de juego.",path:"/modelo?vista=modelo",tag:"club-model"},await mvpDevices(players.map(p=>p.playerId)),86400);
+      await sendAlerts({title:"Pizarra · Aldapan Gora",body:"Hay novedades en el modelo de juego.",path:"/modelo?vista=modelo",tag:"club-model"},await memberDevices(players.map(p=>p.playerId),"model"),86400);
     });
     return Response.json({body});
   }
@@ -57,6 +57,6 @@ export async function POST(request:Request){
   if(body) after(async()=>sendAlerts({
     title:"Mi táctica · Aldapan Gora",body:"La Junta ha actualizado tu nota táctica.",
     path:"/modelo?vista=personal",tag:"personal-tactics"
-  },await mvpDevices([input.player]),86400));
+  },await memberDevices([input.player],"tactics"),86400));
   return Response.json({body,updated,seen:0,version:input.version+1});
 }

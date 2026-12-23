@@ -1,6 +1,7 @@
 "use client";
 
-import { Bell } from "lucide-react";
+import { defaults, groups, topics } from "@/lib/preferences";
+import { Bell, ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useAuth } from "./auth-context";
@@ -22,17 +23,26 @@ export async function subscribeDevice(){
   return reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
 }
 
-export function Alerts({inline=false}:{inline?:boolean}) {
+export function Alerts() {
   const {session}=useAuth();
-  const [news,setNews]=useState(true);
-  const [calls,setCalls]=useState(false);
+  const [expanded,setExpanded]=useState(true);
+  const [prefs,setPrefs]=useState(()=>defaults(true,true,true));
+  const member=!!session?.playerId;
+  const news=prefs.news;
+  const calls=member && topics.some(key=>key!=="news" && prefs[key]);
   const [active,setActive]=useState(false);
-  const [saved,setSaved]=useState({news:false,personal:false});
   const [linked,setLinked]=useState(false);
   const [link,setLink]=useState("");
   const [message,setMessage]=useState("");
   const [busy,setBusy]=useState(true);
   const [blocked,setBlocked]=useState("");
+  useEffect(()=>{
+    const showPreferences=()=>{
+      if(location.hash==="#avisos") setExpanded(true);
+    };
+    window.addEventListener("hashchange",showPreferences);
+    return ()=>window.removeEventListener("hashchange",showPreferences);
+  },[]);
   useEffect(()=>{
     const ios=/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
     if(ios && !matchMedia("(display-mode: standalone)").matches) {
@@ -45,30 +55,28 @@ export function Alerts({inline=false}:{inline?:boolean}) {
       .then(reg=>reg.pushManager.getSubscription()).then(async sub=>{
         if(!sub || Notification.permission!=="granted") return;
         const state=await post(sub,"status");
-        setSaved(state);
-        setNews(state.news);setCalls(state.calls);setLinked(state.calls);setActive(state.news||state.calls);
+        setPrefs(state.preferences);setLinked(state.calls);setActive(state.news||state.calls);
       }).catch(()=>setMessage("No se pudo consultar la configuración. Vuelve a abrir la app.")).finally(()=>setBusy(false));
   },[]);
   async function save(stop=false) {
     setBusy(true);setMessage("");
     try {
       let token="",match="";
-      if (!stop && calls && link.trim()) {
+      if (!stop && !member && link.trim()) {
         const url=new URL(link.trim());
         if (url.origin!==location.origin || url.pathname!=="/vestuario" || !url.hash || !url.searchParams.get("partido")) throw Error("Pega el enlace completo de Vestuario.");
         token=url.hash.slice(1);match=url.searchParams.get("partido")!;
       }
-      if (!stop && !news && !calls) throw Error("Selecciona al menos un aviso.");
-      if (!stop && calls && !token && !session?.playerId && !linked) throw Error("Pega tu enlace privado para recibir avisos de ese partido.");
+      if (!stop && !news && !calls && !token) { if(active) stop=true; else throw Error("Selecciona al menos un aviso."); }
       if(!stop && await Notification.requestPermission()!=="granted") throw Error("Permite las notificaciones de Aldapan en los ajustes del móvil.");
       if(stop) {
         const sub=await (await navigator.serviceWorker.ready).pushManager.getSubscription();
         if(sub) {await post(sub,"stop");await sub.unsubscribe();}
-        setSaved({news:false,personal:false});setActive(false);setLinked(false);setCalls(false);setNews(true);setMessage("Avisos desactivados en este dispositivo.");return;
+        setActive(false);setLinked(false);setPrefs(defaults(false,false));setMessage("Avisos desactivados en este dispositivo.");return;
       }
       const sub=await subscribeDevice();
-      setSaved(await post(sub,"save",{news,calls,token,match}));
-      setActive(true);setLinked(calls);setLink("");setMessage("Avisos guardados en este dispositivo.");
+      await post(sub,"save",{news,calls:calls||!!token,token,match,preferences:member ? prefs : undefined});
+      setActive(true);setLinked(calls||!!token);setLink("");setMessage("Avisos guardados en este dispositivo.");
     } catch(error) {
       setMessage(error instanceof Error && !(error instanceof TypeError || error instanceof DOMException) ? error.message : "No se pudo activar. Revisa el permiso de notificaciones y el enlace.");
     } finally {setBusy(false);}
@@ -89,27 +97,28 @@ export function Alerts({inline=false}:{inline?:boolean}) {
     } catch {setMessage(remote?"El servidor no pudo enviar la prueba. Vuelve a activar los avisos.":"Revisa el permiso de notificaciones del móvil.");}
     finally {setBusy(false);}
   }
-  const panel=<div>{blocked ? <p>{blocked}</p> : <>
-      {inline ? <p role="status">{busy?"Comprobando avisos…":active?
-        [saved.news && "Noticias",saved.personal && "Convocatorias y MVP", linked && !saved.personal && "Convocatorias por enlace u otra cuenta"].filter(Boolean).join(" · ")+" ✓":
-        "Elige los avisos y acepta el permiso del móvil."}</p> : <strong>Notificaciones en este móvil</strong>}
-      <label><input type="checkbox" checked={news} onChange={e=>setNews(e.target.checked)}/> Noticias del club</label>
-      <label><input type="checkbox" checked={calls} onChange={e=>setCalls(e.target.checked)}/> {session?.role==="ADMIN"?"Convocatorias, MVP y solicitudes de alta":"Convocatorias y MVP"}</label>
-      {calls && <p>Para recibir avisos de MVP, guarda los cambios con tu cuenta de jugador. Solo te avisaremos si has jugado.</p>}
-      {calls && (!session?.playerId || linked) && <>
-        <p>{session?.playerId ? "Tu cuenta cubre tus convocatorias." : "Cada enlace solo cubre su partido. Pégalo antes de que te convoquen."}</p>
-        <input type="password" autoComplete="off" aria-label="Enlace privado" placeholder={linked?"Añadir otro enlace privado":"Enlace privado de Vestuario"} value={link} onChange={e=>setLink(e.target.value)}/>
-      </>}
-      <button disabled={busy} onClick={()=>save()}>{active?"Guardar cambios":"Activar avisos"}</button>
+  return <details className="notice-prefs" open={expanded} onToggle={e=>setExpanded(e.currentTarget.open)}>
+    <summary><Bell size={21}/><span><strong>Preferencias de avisos</strong><small>Elige qué avisos quieres recibir.</small></span><ChevronDown size={16}/></summary>
+    {blocked && <p>{blocked}</p>}
+    {groups.map(([group,items])=>(member || group==="Club") && <fieldset key={group} disabled={busy || !!blocked}>
+      <legend>{group}</legend>
+      {items.map(([key,title,description])=>(member || key==="news") && <label key={key}>
+        <span>{title}{description && <small>{description}</small>}</span>
+        <input type="checkbox" role="switch" checked={prefs[key]} onChange={e=>setPrefs({...prefs,[key]:e.target.checked})}/>
+      </label>)}
+    </fieldset>)}
+    {!member && <p>Inicia sesión con tu ficha de jugador para configurar los avisos del equipo.</p>}
+    <button className="notice-save" disabled={busy || !!blocked} onClick={()=>save()}>Guardar cambios</button>
+    <p role="status">{message}</p>
+    <details className="notice-more">
+      <summary>Opciones avanzadas<ChevronDown size={16}/></summary>
+      {!member && <input type="password" autoComplete="off" aria-label="Enlace privado" placeholder={linked?"Añadir otro enlace privado":"Enlace privado de Vestuario"} value={link} onChange={e=>setLink(e.target.value)}/>}
       {active && <>
-        <button style={{width:"100%"}} disabled={busy} onClick={()=>test(true)}>Probar desde el servidor</button>
-        <button disabled={busy} onClick={()=>test(false)}>Prueba local</button><button disabled={busy} onClick={()=>save(true)}>Desactivar</button>
+        <button disabled={busy} onClick={()=>test(true)}>Probar desde el servidor</button>
+        <button disabled={busy} onClick={()=>test(false)}>Prueba local</button>
+        <button disabled={busy} onClick={()=>save(true)}>Desactivar avisos en este dispositivo</button>
       </>}
-      <p role="status">{message}</p>
-    </>}{!inline && <Link className="text-link" href="/instalar">Guía de instalación y avisos →</Link>}</div>;
-  if(inline)return <section className="alert-settings setup-alerts">{panel}</section>;
-  return <details className="alert-settings">
-    <summary><Bell size={16}/> Avisos {active && "✓"}</summary>
-    {panel}
+      <Link className="text-link" href="/instalar">Guía de instalación y avisos →</Link>
+    </details>
   </details>;
 }

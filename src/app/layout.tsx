@@ -1,3 +1,5 @@
+import {Suspense} from "react";
+import {NavigationMemory} from "@/components/return-link";
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "./club.css";
@@ -29,7 +31,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="es">
-      <body><AuthProvider><Welcome /><TeamProvider><NewsProvider><MatchesProvider><UsersProvider><SiteNav />{children}<ClubNav /></UsersProvider></MatchesProvider></NewsProvider></TeamProvider></AuthProvider></body>
+      <body><Suspense fallback={null}><NavigationMemory/></Suspense><AuthProvider><Welcome /><TeamProvider><NewsProvider><MatchesProvider><UsersProvider><SiteNav />{children}<ClubNav /></UsersProvider></MatchesProvider></NewsProvider></TeamProvider></AuthProvider></body>
     </html>
   );
 }

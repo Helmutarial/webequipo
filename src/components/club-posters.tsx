@@ -163,26 +163,93 @@ export function TradingCard(props:CardProps){
     <Export make={make} id={player.id+(christmas?"-navidad-2026":"")}/></details>;
 }
 
-export function CallPoster({game,names}:{game:Match;names:string[]}){
-  async function make(){
-    const {canvas,gold,text,draw}=poster();
-    const teams=["Aldapan Gora",game.opponent];
-    if(game.isHome===false)teams.reverse();
-    const badges=await Promise.all(teams.map(team=>picture(getTeamCrest(team))));
-    text("CONVOCATORIA",540,148,88,910,gold);
-    teams.forEach((team,i)=>{draw(badges[i],278+i*524,282,172);text(team,278+i*524,424,38,443);});
-    text("VS",540,293,38,90,gold);
-    text(new Date(game.date).toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"})+" · "+game.date.slice(11,16),540,510,42,928);
-    text(game.venue,540,568,32,928,gold);
-    const count=Math.ceil(names.length/2),step=Math.min(76,590/count);
-    names.forEach((name,i)=>text(name,names.length===1?540:300+i%2*480,640+step/2+Math.floor(i/2)*step,Math.min(42,step*.8),430));
-    text(game.competition+"   ·   "+game.season,540,1280,28,900,gold);
-    return canvas;
+type Called=Pick<Player,"name"|"position"|"number">;
+
+function groupOf(position:string){
+  const first=position.trim().toUpperCase().split(/[\s/,-]+/)[0];
+  if(/^(POR|PT|GK|PORTERO)$/.test(first))return 0;
+  if(/^(DF|LI|LD|CAR|DEF|LAT)/.test(first))return 1;
+  if(/^(M|CENTRO|VOL)/.test(first))return 2;
+  if(/^(DC|DEL|EI|ED|EXT|SD|ATA)/.test(first))return 3;
+  return 4;
+}
+
+async function renderCall(game:Match,squad:Called[]){
+  await document.fonts.ready;
+  const {canvas,c,draw}=poster();
+  const teams=["Aldapan Gora",game.opponent];
+  if(game.isHome===false)teams.reverse();
+  const [field,...badges]=await Promise.all([picture("/convocatoria.png"),...teams.map(team=>picture(getTeamCrest(team)))]);
+  if(!field)throw Error("Fondo no disponible");
+  c.drawImage(field,0,0,1080,1350);
+  const shade=c.createLinearGradient(0,0,0,1350);
+  shade.addColorStop(0,"#15397144");shade.addColorStop(.4,"#12346144");shade.addColorStop(.5,"#00000000");
+  shade.addColorStop(.58,"#00160892");shade.addColorStop(1,"#00110885");
+  c.fillStyle=shade;c.fillRect(0,0,1080,1350);
+  const gold="#ffe19c";
+  function label(value:string,x:number,y:number,size:number,width:number,color="white",space=0){
+    c.textAlign="left";c.fillStyle=color;c.font="700 "+size+"px 'Space Grotesk',sans-serif";
+    c.letterSpacing=space+"px";c.shadowColor="#0006";c.shadowBlur=5;
+    c.fillText(value,x,y,width);c.shadowBlur=0;c.letterSpacing="0px";
   }
-  return <details className="record"><summary>Cartel de asistentes · {names.length}</summary>
-    <p>{names.join(" · ")||"Todavía no hay asistentes confirmados."}</p>
-    {!!names.length&&<Export make={make} id={"convocatoria-"+game.id}/>}
-    <MapLink venue={game.venue}/></details>;
+  function rule(x:number,y:number,w:number,h=3){c.fillStyle=gold;c.fillRect(x,y,w,h)}
+  badges.forEach((badge,i)=>{
+    if(badge)draw(badge,170+i*184,171,126);
+    else label(teams[i].slice(0,3).toUpperCase(),119+i*184,185,40,108);
+  });
+  rule(261,145,3,54);
+  label("CONVOCATORIA",110,314,46,850,"white",10);rule(112,349,69,4);
+  label(teams.join(" vs "),110,411,35,880);
+  label(game.competition,110,446,26,870,gold,1);
+  const day=new Date(game.date).toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"}).replace(",","").replace(/^./,s=>s.toUpperCase());
+  label(day+" · "+game.date.slice(11,16),110,504,30,870);
+  label(game.venue.split("·").map(s=>s.trim().replace(/^Fútbol 11\s*/i,"")).reverse().filter(Boolean).join(" · "),110,540,26,870,gold,1);
+  const groups=["Porteros","Defensas","Centrocampistas","Delanteros","Sin posición"].map((title,i)=>({
+    title,rows:squad.filter(p=>groupOf(p.position)===i).sort((a,b)=>(a.number||999)-(b.number||999)||a.name.localeCompare(b.name,"es"))
+  }));
+  const columns=[[groups[0],groups[1]],[groups[2]],[groups[3],groups[4]]];
+  const height=Math.max(...columns.map(col=>col.reduce((total,g)=>total+(g.rows.length?g.rows.length+1.9:0),0)));
+  const step=Math.min(37,420/height);
+  columns.forEach((col,i)=>{
+    const x=[110,350,658][i],width=[220,286,330][i];
+    let y=799;
+    for(const {title,rows} of col){
+      if(!rows.length)continue;
+      label(title.toUpperCase(),x,y,Math.min(20,step*.64),width,gold,3.8);
+      rule(x,y+step*.4,33);y+=step*1.48;
+      for(const player of rows){
+        const size=Math.min(27,step*.78);
+        label(player.number?String(player.number).padStart(2,"0"):"—",x,y,size,48,gold);
+        label(player.name.replace(/^Juan Baroffi$/i,"Baroffi"),x+57,y,size,width-57);
+        y+=step;
+      }
+      y+=step*.42;
+    }
+  });
+  rule(112,1227,45,2);label("TEMPORADA "+game.season,110,1266,23,800,"white",4);
+  return canvas;
+}
+
+export function CallPoster({game,squad,expanded=false}:{game:Match;squad:Called[];expanded?:boolean}){
+  const [show,setShow]=useState(expanded);
+  const [preview,setPreview]=useState("");
+  const signature=JSON.stringify([game,squad]);
+  useEffect(()=>{
+    if(!show)return;
+    let live=true;
+    const [match,players]=JSON.parse(signature);
+    renderCall(match,players).then(canvas=>{if(live)setPreview(canvas.toDataURL("image/png"))})
+      .catch(()=>{if(live)setPreview("error")});
+    return ()=>{live=false};
+  },[show,signature]);
+  return <details className="call-letter" open={show} onToggle={e=>setShow(e.currentTarget.open)}>
+    <summary>Carta de convocatoria · {squad.length}</summary>
+    {show&&<>
+      {preview&&preview!=="error"?<img src={preview} alt={"Convocatoria contra "+game.opponent+" · "+squad.map(p=>p.name).join(", ")}/>:<p>{preview?"No se pudo cargar la carta.":"Generando carta…"}</p>}
+      <Export make={()=>renderCall(game,squad)} id={"convocatoria-"+game.id}/>
+      <MapLink venue={game.venue}/>
+    </>}
+  </details>;
 }
 
 export function MapLink({venue,compact}:{venue:string;compact?:boolean}){

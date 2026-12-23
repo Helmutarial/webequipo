@@ -1,5 +1,8 @@
 "use client";
+import {ReturnLink} from "@/components/return-link";
 
+import { Search } from "lucide-react";
+import { birthdayKey } from "@/lib/club-date";
 import { LegendEditor } from "@/components/legends";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -7,7 +10,8 @@ import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/components/auth-context";
 import { useTeam } from "@/components/team-context";
 import { useNews } from "@/components/news-context";
-import MatchAdminEditor from "@/components/match-admin-editor";
+import { TeamsAdminEditor } from "@/components/teams-admin-editor";
+import { NewsFeed } from "@/components/admin-feed";
 import UsersAdminEditor from "@/components/users-admin-editor";
 import { PendingBadge } from "@/components/users-context";
 import { NewsItem } from "@/lib/news";
@@ -15,7 +19,7 @@ import { Player } from "@/lib/team";
 
 const blankNews = (): NewsItem => ({ id: "", title: "", slug: "", excerpt: "", content: "", tag: "CLUB", date: new Date().toISOString().slice(0, 10), image: "", accent: "gold", published: true });
 const blankPlayer = (): Player => ({ id: "", name: "", alias: "", number: 0, position: "Jugador", photo: "", goals: 0, assists: 0, appearances: 0, minutes: 0, starterAppearances: 0, substituteAppearances: 0, mvpCount: 0, bio: "Jugador del Aldapan Gora.", active: true });
-type PrivateProfile = { playerId: string; age: number | null; heightCm: number | null; weightKg: number | null; dominantFoot: string; naturalPosition: string; secondaryPositions: string; analysis: string; keysToUse: string; cautions: string; tacticalFit: string };
+type PrivateProfile = { birthday?:string; playerId: string; age: number | null; heightCm: number | null; weightKg: number | null; dominantFoot: string; naturalPosition: string; secondaryPositions: string; analysis: string; keysToUse: string; cautions: string; tacticalFit: string };
 type ProfileComment = { id: string; authorName: string; body: string; createdAt: string };
 const blankPrivateProfile = (playerId: string): PrivateProfile => ({ playerId, age: null, heightCm: null, weightKg: null, dominantFoot: "", naturalPosition: "", secondaryPositions: "", analysis: "", keysToUse: "", cautions: "", tacticalFit: "" });
 
@@ -24,6 +28,10 @@ export default function AdminPage() {
   const { session } = useAuth();
   const { players, updatePlayer, createPlayer, deletePlayer } = useTeam();
   const { news, refresh, saveNews, createNews, deleteNews } = useNews();
+  const [legends,setLegends]=useState(false);
+  const [query,setQuery]=useState("");
+  const normalize=(text:string)=>text.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+  const filtered=players.filter(p=>normalize([p.name,p.alias,p.number].join(" ")).includes(normalize(query.trim())));
   const [section, setSection] = useState<"players" | "news" | "matches" | "users">("players");
   const [selected, setSelected] = useState<Player | null>(null);
   const [selectedNews, setSelectedNews] = useState<NewsItem | null>(null);
@@ -53,14 +61,18 @@ export default function AdminPage() {
       setProfileComments([]);
       return;
     }
+    let active=true;
+    setPrivateProfile(null);
     setProfileStatus("Cargando ficha interna…");
     void fetch(`/api/admin/player-profiles/${selected.id}`, { cache: "no-store" }).then(async (response) => {
       if (!response.ok) throw new Error();
       const data = await response.json();
+      if (!active) return;
       setPrivateProfile(data.profile || blankPrivateProfile(selected.id));
       setProfileComments(data.comments || []);
       setProfileStatus("");
-    }).catch(() => setProfileStatus("No se ha podido cargar la ficha interna."));
+    }).catch(() => active && setProfileStatus("No se ha podido cargar la ficha interna."));
+    return ()=>{active=false;};
   }, [selected?.id, isAdmin]);
 
   if (!isAdmin || !session) return <main className="shell"><a className="text-link" href="/iniciar-sesion?usuarios">Iniciar sesión · Junta</a></main>;
@@ -71,14 +83,19 @@ export default function AdminPage() {
         setPhotoStatus("El nombre del jugador es obligatorio.");
         return;
       }
+      if (privateProfile && birthdayKey(privateProfile.birthday ?? "")===null) {
+        setProfileStatus("Revisa el cumpleaños. Usa día y mes, por ejemplo 08/04.");
+        return;
+      }
       if (selected.id) await updatePlayer(selected);
       else {
         const created = await createPlayer(selected);
         if (created) { setSelected(created); setSaved(true); return; }
       }
-      if (selected.id && privateProfile) {
+      if (selected.id && privateProfile?.playerId===selected.id) {
         const response = await fetch(`/api/admin/player-profiles/${selected.id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(privateProfile) });
-        setProfileStatus(response.ok ? "Ficha interna guardada." : "No se ha podido guardar la ficha interna.");
+        if (!response.ok) { setProfileStatus("No se ha podido guardar la ficha interna."); return; }
+        setProfileStatus("Ficha interna guardada.");
       }
       setSaved(true);
     }
@@ -140,36 +157,36 @@ export default function AdminPage() {
     setSelectedNews(isNewsEditor ? blankNews() : null);
   };
 
-  return <main className="content-page shell">
-    <div className="admin-heading">
-      <div>
-        <span className="section-label">{isNewsEditor ? "EDITOR DE NOTICIAS" : "PANEL DE ADMINISTRACION"}</span>
-        <h1>Hola, {session.name}<span>.</span></h1>
-        <p>{isNewsEditor ? "Crea nuevas noticias para publicarlas en la web del club." : "Edita la informacion publica de la plantilla y del club."}</p>
-      </div>
-      <Link className="text-link" href="/noticias">Ver noticias</Link>
+  return <main className="content-page shell management">
+    <ReturnLink optional fallback="/personal" caption="Mi perfil"/>
+    <header className="management-title">
+      <span className="section-label">GESTIÓN DEL CLUB</span>
+      <h1>Administración<span>.</span></h1>
+      <p>Gestiona la información y los miembros del club.</p>
+    </header>
+    <div className="admin-tabs">
+      {([["news","Noticias"],["players","Jugadores"],["matches","Equipos"],["users","Usuarios"]] as const).map(([key,title])=>
+        <button key={key} className={section===key?"active":""} aria-pressed={section===key} onClick={()=>setSection(key)}>{title}{key==="users" && <PendingBadge/>}</button>)}
     </div>
-
-    {isAdmin && <div className="admin-tabs">
-      <button className={section === "players" ? "active" : ""} onClick={() => setSection("players")}>Jugadores</button>
-      <button className={section === "matches" ? "active" : ""} onClick={() => setSection("matches")}>Partidos</button>
-      <button className={section === "users" ? "active" : ""} onClick={() => setSection("users")}>Usuarios <PendingBadge/></button>
-      <button className={section === "news" ? "active" : ""} onClick={() => setSection("news")}>Noticias</button>
-    </div>}
-
-    {section === "users" && isAdmin ? <UsersAdminEditor /> : section === "matches" && isAdmin ? <MatchAdminEditor players={players} /> : section === "players" && isAdmin ? <>
-      <details className="admin-legends">
-        <summary>Leyendas del club</summary>
-        <LegendEditor />
-      </details>
-      <div className="admin-layout">
-      <div className="admin-player-list">
-        <button className="save-button news-new-button" onClick={() => { setSelected(blankPlayer()); setSaved(false); setPhotoStatus(""); revealEditPanel(); }}>+ Nuevo jugador</button>
-        {players.map((player) => <button className={`${selected?.id === player.id ? "admin-player active" : "admin-player"} ${player.active ? "" : "inactive-player"}`} onClick={() => { setSelected(player); setSaved(false); setPhotoStatus(""); revealEditPanel(); }} key={player.id}>
-          <span className="player-avatar">{player.name.slice(0, 1)}</span>
-          <span><strong>{player.name}</strong><small>{player.active ? "Activo" : "Inactivo"} · {player.number ? `#${player.number}` : "Sin dorsal"} - {player.position}</small></span>
-          <b>Editar</b>
+    {section === "users" && isAdmin ? <UsersAdminEditor /> : section === "matches" && isAdmin ? <TeamsAdminEditor players={players} /> : section === "players" && isAdmin ? <>
+      <nav className="club-switch squad-switch" aria-label="Jugadores">
+        <button aria-pressed={!legends} onClick={()=>setLegends(false)}>Plantilla actual</button>
+        <button aria-pressed={legends} onClick={()=>setLegends(true)}>Leyendas del club</button>
+      </nav>
+      {legends ? <LegendEditor/> : <div className="admin-layout roster-layout">
+      <div className="roster-browser">
+        <div className="roster-tools">
+          <label><Search size={18}/><input aria-label="Buscar jugador" type="search" placeholder="Buscar jugador…" value={query} onChange={e=>setQuery(e.target.value)}/></label>
+        <button className="save-button" onClick={() => { setSelected(blankPlayer()); setSaved(false); setPhotoStatus(""); revealEditPanel(); }}>+ Nuevo jugador</button>
+        </div>
+        <div className="admin-player-list">
+        {!filtered.length && <p>Sin resultados.</p>}
+        {filtered.map((player) => <button className={`${selected?.id === player.id ? "admin-player active" : "admin-player"} ${player.active ? "" : "inactive-player"}`} onClick={() => { setSelected(player); setSaved(false); setPhotoStatus(""); revealEditPanel(); }} key={player.id}>
+          <span className="player-avatar">{player.name.slice(0, 1)}{player.photo && <img src={player.photo} key={player.photo} alt="" onError={e=>{e.currentTarget.hidden=true}}/>}</span>
+          <span><strong>{player.name}</strong><small>{player.active ? "Activo" : "Inactivo"} · {player.number ? `#${player.number}` : "Sin dorsal"} · {player.position}</small></span>
+          <b>Editar →</b>
         </button>)}
+      </div>
       </div>
       {selected ? <section className="edit-card" ref={editPanelRef}>
         <span className="section-label">{selected.id ? "EDITANDO JUGADOR" : "NUEVO JUGADOR"}</span>
@@ -200,6 +217,7 @@ export default function AdminPage() {
           <div className="private-profile-heading"><div><span className="section-label">FICHA INTERNA · SOLO JUNTA</span><h3>Perfil deportivo</h3><p>Estos datos no se muestran en la web pública.</p></div><span>Privado</span></div>
           {privateProfile ? <div className="edit-grid private-profile-grid">
             <label>Edad<input type="number" value={privateProfile.age ?? ""} onChange={(e) => updatePrivateProfile("age", e.target.value ? Number(e.target.value) : null)} /></label>
+            <label>Cumpleaños (DD/MM)<input placeholder="08/04" maxLength={5} value={privateProfile.birthday ?? ""} onChange={e=>updatePrivateProfile("birthday",e.target.value)} /></label>
             <label>Altura (cm)<input type="number" value={privateProfile.heightCm ?? ""} onChange={(e) => updatePrivateProfile("heightCm", e.target.value ? Number(e.target.value) : null)} /></label>
             <label>Peso (kg)<input type="number" value={privateProfile.weightKg ?? ""} onChange={(e) => updatePrivateProfile("weightKg", e.target.value ? Number(e.target.value) : null)} /></label>
             <label>Pie dominante<input value={privateProfile.dominantFoot} onChange={(e) => updatePrivateProfile("dominantFoot", e.target.value)} /></label>
@@ -217,21 +235,14 @@ export default function AdminPage() {
         {selected.id && <button className="delete-button" onClick={async () => { if (!confirm(`¿Eliminar a ${selected.name}? Se quitará también de partidos y alineaciones guardadas.`)) return; await deletePlayer(selected.id); setSelected(null); }}>Eliminar jugador</button>}
         {saved && <span className="saved-notice">Cambios guardados.</span>}
       </section> : <section className="edit-empty"><span>←</span><p>Selecciona un jugador para editar su ficha.</p></section>}
-    </div></> : <div className="admin-layout news-admin-layout">
-      {isAdmin && <div className="admin-player-list news-list">
-        <button className="save-button news-new-button" onClick={() => { setSelectedNews(blankNews()); setNewsImageStatus(""); revealEditPanel(); }}>+ Nueva noticia</button>
-        {news.map((item) => <button className={selectedNews?.id === item.id ? "admin-player active" : "admin-player"} onClick={() => { setSelectedNews(item); setNewsImageStatus(""); revealEditPanel(); }} key={item.id}>
-          <span className="player-avatar">{item.title.slice(0, 1)}</span>
-          <span><strong>{item.title}</strong><small>{item.published ? "Publicada" : "Borrador"} - {item.date}</small></span>
-          <b>Editar</b>
-        </button>)}
-      </div>}
+    </div>}</> : <div className="feed-news-editor">
+      <NewsFeed news={news} edit={item=>{setSelectedNews(item || blankNews());setNewsImageStatus("");revealEditPanel()}}/>
       {selectedNews ? <section className="edit-card" ref={editPanelRef}>
         <span className="section-label">{selectedNews.id ? "EDITANDO NOTICIA" : "NUEVA NOTICIA"}</span>
         <h2>{selectedNews.id ? selectedNews.title : "Nueva noticia"}</h2>
         <div className="edit-grid">
           <label className="full-field">Titulo<input value={selectedNews.title} onChange={(e) => updateSelectedNews("title", e.target.value)} /></label>
-          <label>Etiqueta<input value={selectedNews.tag} onChange={(e) => updateSelectedNews("tag", e.target.value)} /></label>
+          <label>Etiqueta<input list="club-tags" value={selectedNews.tag} onChange={(e) => updateSelectedNews("tag", e.target.value)} /><datalist id="club-tags">{["Club","Cumpleaños","Jugadores","Partidos"].map(tag=><option key={tag} value={tag}/>)}</datalist></label>
           <label>Fecha<input type="date" value={selectedNews.date} onChange={(e) => updateSelectedNews("date", e.target.value)} /></label>
           <label>Estilo<select value={selectedNews.accent} onChange={(e) => updateSelectedNews("accent", e.target.value)}><option value="gold">Dorado</option><option value="dark">Oscuro</option><option value="cream">Crema</option></select></label>
           <label className="full-field">Resumen<textarea value={selectedNews.excerpt} onChange={(e) => updateSelectedNews("excerpt", e.target.value)} /></label>
@@ -247,7 +258,7 @@ export default function AdminPage() {
         </div>
         <button className="save-button" onClick={saveNewsItem}>{selectedNews.id ? "Guardar noticia" : "Crear noticia"}</button>
         {isAdmin && selectedNews.id && <button className="delete-button" onClick={async () => { await deleteNews(selectedNews.id); setSelectedNews(null); }}>Eliminar</button>}
-      </section> : <section className="edit-empty"><span>←</span><p>{isNewsEditor ? "Prepara una nueva noticia." : "Selecciona una noticia o crea una nueva."}</p></section>}
+      </section> : <Link className="text-link" href="/noticias">Ver noticias →</Link>}
     </div>}
   </main>;
 }

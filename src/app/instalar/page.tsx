@@ -1,11 +1,11 @@
 "use client";
+import {ReturnLink} from "@/components/return-link";
 
 import {useEffect,useState} from "react";
 import Link from "next/link";
-import {Bell,CheckCircle2,EllipsisVertical,PlusSquare,Share,Smartphone,UserRound,Download} from "lucide-react";
+import {ArrowRight,Check,CheckCircle2,ChevronRight,Smartphone,UserRound,Download} from "lucide-react";
 import {useAuth} from "@/components/auth-context";
 import {useTeam} from "@/components/team-context";
-import {Alerts} from "@/components/alerts";
 import "./install.css";
 
 type Prompt=Event & {prompt:()=>Promise<void>};
@@ -13,12 +13,12 @@ export default function InstallPage(){
   const {session}=useAuth();
   const {players}=useTeam();
   const player=players.find(p=>p.id===session?.playerId);
-  const [android,choose]=useState(false);
+  const [guide,choose]=useState("");
   const [standalone,setMode]=useState(false);
   const [added,setAdded]=useState(false);
   const [prompt,offer]=useState<Prompt>();
   useEffect(()=>{
-    choose(/Android/i.test(navigator.userAgent));
+
     const display=matchMedia("(display-mode: standalone)");
     const update=()=>setMode(display.matches||!!(navigator as Navigator & {standalone?:boolean}).standalone);
     const ready=(event:Event)=>{event.preventDefault();offer(event as Prompt)};
@@ -33,36 +33,44 @@ export default function InstallPage(){
       window.removeEventListener("appinstalled",done);
     };
   },[]);
+  const installed=standalone||added;
+  const platforms=["iPhone / iPad","Android"];
   return <main className="setup shell">
-    <span className="section-label">Aldapan Gora · Guía rápida</span>
+    <ReturnLink optional fallback="/personal" caption="Mi perfil"/>
+    <span className="section-label">GUÍA DE INSTALACIÓN</span>
     <h1>El equipo en tu móvil<span>.</span></h1>
-    <section>
-      <h2>{standalone||added?<CheckCircle2/>:<Smartphone/>}{standalone?"App abierta desde el inicio":added?"App instalada":"Instala la app"}</h2>
-      {!standalone&&!added&&<>
-        <div className="setup-tabs">
-          <button aria-pressed={!android} onClick={()=>choose(false)}>iPhone</button>
-          <button aria-pressed={android} onClick={()=>choose(true)}>Android</button>
+    <p>Accede al club directamente desde tu pantalla de inicio.</p>
+    <section className="setup-status">
+      <div>{installed?<CheckCircle2/>:<Smartphone/>}
+        <div><h2>{installed?"Aplicación instalada":"Instala la aplicación"}</h2>
+          <p>{installed?"El Aldapan Gora ya está en tu dispositivo.":"Añade Aldapan Gora a tu pantalla de inicio. Si ya tienes el icono, abre la app desde ahí."}</p>
         </div>
-        <p>Abre este enlace en <b>{android?"Chrome":"Safari"}</b>. Si estás en WhatsApp, usa el menú para abrirlo en el navegador.</p>
-        {android&&prompt&&<button className="setup-install" onClick={()=>{void prompt.prompt().catch(()=>{});offer(undefined)}}><Download size={18}/> Instalar Aldapan</button>}
-        <ol>
-          <li>{android?<EllipsisVertical/>:<Share/>}<span>{android?"Toca los tres puntos de arriba a la derecha.":<>Toca <b>Compartir</b> (Share). Si no lo ves, abre el menú.</>}</span></li>
-          <li><PlusSquare/><span>Elige <b>Añadir a pantalla de inicio</b>{android?" y pulsa Instalar.":" (Add to Home Screen)."}</span></li>
-          {!android&&<li><CheckCircle2/><span>Activa <b>Abrir como app web</b> (Open as Web App) si aparece y toca <b>Añadir</b>.</span></li>}
-        </ol>
-      </>}
-      {!standalone&&<p className="setup-note">¿Ya la tienes? Abre el icono de Aldapan y entra en <b>Inicio → Avisos</b>.</p>}
+      </div>
+      <div><UserRound/>
+        {session ? <><b>{player?"Cuenta vinculada":"Sesión iniciada"}</b><span>{player?.name || session.name}{player && <Check size={16}/>}</span></> :
+          <><Link href="/iniciar-sesion?instalar">Iniciar sesión</Link><Link href="/crear-cuenta">Crear cuenta →</Link></>}
+      </div>
     </section>
-    <section>
-      <h2>{session?<CheckCircle2/>:<UserRound/>} {session?"Sesión iniciada":"Cuenta de jugador"}</h2>
-      {session?<p>{session.name} · {player?"Ficha vinculada a "+player.name:"Sin ficha vinculada. Consulta con la junta."}</p>:
-        <><p>Elige tu ficha al crear la cuenta. Cuando la junta la apruebe, inicia sesión desde el icono de la app.</p>
-        <Link href="/crear-cuenta">Crear cuenta →</Link> · <Link href="/iniciar-sesion?instalar">Iniciar sesión →</Link></>}
+    {installed ? <Link className="setup-action" href="/">Ir al inicio <ArrowRight/></Link> :
+      <button className="setup-action" onClick={async()=>{
+        if(prompt){offer(undefined);try {await prompt.prompt();return;} catch { /* Show the manual steps. */ }}
+        choose(platforms[Number(/Android/i.test(navigator.userAgent))]);
+        document.getElementById("pasos")?.scrollIntoView({block:"start"});
+      }}><Download/> {prompt?"Instalar app":"Ver cómo instalar"}</button>}
+    <h2 id="pasos">{installed?"Instalación en otro dispositivo":"Instalación paso a paso"}</h2>
+    <p>Consulta los pasos para instalar la app en {installed?"otro":"tu"} móvil.</p>
+    <section className="setup-guides">
+      {platforms.map((name,i)=><div key={name}>
+        <button aria-expanded={guide===name} onClick={()=>choose(guide===name?"":name)}><Smartphone/>
+          <span>{name}<small>{i?"Chrome":"Safari"}</small></span><ChevronRight/>
+        </button>
+        {guide===name && <ol>
+          <li>Abre aldapangora.es en {i?"Chrome":"Safari"}.</li>
+          <li>{i?"Pulsa los tres puntos del menú.":"Pulsa Compartir en la barra del navegador."}</li>
+          <li>Elige <b>Añadir a pantalla de inicio</b>. {i?"Confirma con Instalar.":"Activa Abrir como app web si aparece y toca Añadir."}</li>
+          <li>Abre el icono de Aldapan Gora e inicia sesión. Puedes configurar los avisos en <Link href="/personal#avisos">Mi perfil → Notificaciones</Link>.</li>
+        </ol>}
+      </div>)}
     </section>
-    <section>
-      <h2><Bell/> Avisos en este móvil</h2>
-      {standalone?<Alerts key={session?.email||"guest"} inline/>:<p>Desde el icono de la app, abre <b>Avisos</b>, marca <b>Noticias del club</b> y pulsa <b>Activar avisos</b>. Acepta el permiso. Con tu cuenta vinculada, marca también <b>Convocatorias y MVP</b>.</p>}
-    </section>
-    <Link href="/">Volver a Inicio →</Link>
   </main>;
 }

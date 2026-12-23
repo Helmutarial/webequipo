@@ -9,7 +9,7 @@ import { useTeam } from "./team-context";
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { Bell, ChevronRight, CircleUserRound, Menu, Newspaper, ShieldCheck, X } from "lucide-react";
+import { Bell, ChevronRight, CircleUserRound, Menu, Newspaper, X } from "lucide-react";
 
 function AccountMenu({photo}:{photo?:string}) {
   const { session } = useAuth();
@@ -44,10 +44,9 @@ function AccountMenu({photo}:{photo?:string}) {
     </button>
     <div hidden={!open} id="account-links" onClick={()=>setOpen(false)}>
       <Link href="/noticias"><Newspaper/>Noticias<ChevronRight/></Link>
-      <Link href="/personal"><CircleUserRound/>{session ? "Mi perfil" : "Mi cuenta"}<ChevronRight/></Link>
-      <Link href="/personal#avisos"><Bell/>Notificaciones<ChevronRight/></Link>
-      <ViewSwitch/>
-      {session?.role==="ADMIN" && <Link className="board-link" href="/admin"><ShieldCheck/>Administración <PendingBadge/><ChevronRight/></Link>}
+      <Link href="/personal"><CircleUserRound/>Mi perfil<ChevronRight/></Link>
+      <Link href="/personal#avisos" onClick={()=>{const panel=document.querySelector<HTMLDetailsElement>(".personal-page .notice-prefs");if(panel) panel.open=true;}}><Bell/>Notificaciones<ChevronRight/></Link>
+      <ViewSwitch menu/>
     </div>
   </div>;
 }
@@ -55,5 +54,5 @@ function AccountMenu({photo}:{photo?:string}) {
 export default function SiteNav() {
   const { session, logout } = useAuth(); const { players } = useTeam();
   const accountPlayer = players.find((player) => player.id === session?.playerId);
-  return <nav className="topbar shell site-nav"><Link className="brand" href="/"><Image unoptimized src="/aldapan-256.png" alt="Escudo Aldapan Gora" width={42} height={42} className="crest small" priority /><span>ALDAPAN<br /><i>GORA</i></span></Link><AccountMenu photo={accountPlayer?.photo}/><div className="navlinks"><Link href="/equipo">Plantilla</Link><div className="nav-season-group"><Link className="season-trigger" href="/jornadas">Temporada</Link><div className="season-dropdown"><Link href="/jornadas">Jornadas</Link><Link href="/clasificacion">Clasificación</Link><Link href="/rankings">Rankings</Link><Link href="/personal">Mi perfil</Link></div></div><Link href="/noticias">Noticias</Link><Link href="/modelo" prefetch={false}>Pizarra</Link>{session?.role==="ADMIN" && <Link href="/admin">Junta <PendingBadge/></Link>}{session && <Link href="/vestuario">Vestuario</Link>}</div>{session ? <div className="nav-session">{accountPlayer?.photo ? <img className="nav-user-photo" src={accountPlayer.photo} alt="" /> : <span className="nav-user-initial">{session.name.slice(0, 1)}</span>}<span>Hola, {session.name}</span><ViewSwitch/><button onClick={logout}>Salir</button></div> : <Link className="menu-button" href="/iniciar-sesion">Iniciar sesión <span>↗</span></Link>}</nav>;
+  return <nav className="topbar shell site-nav"><Link className="brand" href="/"><Image unoptimized src="/aldapan-256.png" alt="Escudo Aldapan Gora" width={42} height={42} className="crest small" priority /><span>ALDAPAN<br /><i>GORA</i></span></Link><AccountMenu photo={accountPlayer?.photo}/><div className="navlinks"><Link href="/equipo">Plantilla</Link><div className="nav-season-group"><Link className="season-trigger" href="/jornadas">Temporada</Link><div className="season-dropdown"><Link href="/jornadas">Jornadas</Link><Link href="/clasificacion">Clasificación</Link><Link href="/rankings">Rankings</Link><Link href="/personal">Mi perfil</Link></div></div><Link href="/noticias">Noticias</Link><Link href="/modelo" prefetch={false}>Pizarra</Link>{session && <Link href="/vestuario">Vestuario</Link>}</div>{session ? <div className="nav-session">{accountPlayer?.photo ? <img className="nav-user-photo" src={accountPlayer.photo} alt="" /> : <span className="nav-user-initial">{session.name.slice(0, 1)}</span>}<span>Hola, {session.name}</span><ViewSwitch/><button onClick={logout}>Salir</button></div> : <Link className="menu-button" href="/iniciar-sesion">Iniciar sesión <span>↗</span></Link>}</nav>;
 }

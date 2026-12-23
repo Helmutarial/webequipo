@@ -19,7 +19,7 @@ export function Welcome() {
     setInstalled(true);
     // Let the CSS fade finish even if the first paint was delayed.
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const timer = setTimeout(()=>setVisible(false), reduced ? 2000 : 3500);
+    const timer = setTimeout(()=>setVisible(false), reduced ? 2000 : 4000);
     return ()=>clearTimeout(timer);
   },[visible]);
   if (!visible || path !== "/") return null;

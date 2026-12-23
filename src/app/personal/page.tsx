@@ -1,11 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { ClipboardList, Newspaper, Users, Shield, Contact, LogIn, UserPlus, Smartphone, LogOut } from "lucide-react";
+import { CalendarCheck, ChevronRight, ClipboardList, Newspaper, Shield, Contact, LogIn, UserPlus, Smartphone, LogOut } from "lucide-react";
 import { ViewSwitch } from "@/components/view-switch";
 import { PendingBadge } from "@/components/users-context";
 import { Alerts } from "@/components/alerts";
-import { Birthdays } from "@/components/birthdays";
 import { useAuth } from "@/components/auth-context";
 import { useTeam } from "@/components/team-context";
 
@@ -26,17 +25,16 @@ export default function Personal() {
         <Link href="/iniciar-sesion"><LogIn aria-hidden />Iniciar sesión</Link>
         <Link href="/crear-cuenta"><UserPlus aria-hidden />Crear cuenta</Link>
       </>}
-      <Link href="/instalar"><Smartphone aria-hidden />Instalar app</Link>
+      <Link className="guide-link" href="/instalar"><Smartphone aria-hidden />Guía de instalación<ChevronRight aria-hidden /></Link>
     </nav>
     <h2>Club</h2>
     <nav aria-label="Club">
       <Link href="/noticias"><Newspaper aria-hidden />Noticias</Link>
-      <Link href="/modelo" prefetch={false}><ClipboardList aria-hidden />Pizarra</Link>
-      {session && <Link href="/vestuario"><Users aria-hidden />Vestuario</Link>}
-      {session?.role === "ADMIN" && <Link href="/admin"><Shield aria-hidden />Junta <PendingBadge /></Link>}
+      {session && <Link href="/vestuario"><CalendarCheck aria-hidden />Convocatorias</Link>}
+      {session?.role === "ADMIN" && <Link href="/admin"><Shield aria-hidden />Administración <PendingBadge /></Link>}
+      {session && <Link href="/personal/reclamaciones"><ClipboardList aria-hidden />Reclamaciones</Link>}
     </nav>
-    {session?.playerId && <Birthdays key={session.playerId} />}
     <h2 id="avisos">Notificaciones</h2>
-    <Alerts inline />
+    <Alerts key={session?.email || "guest"} />
   </main>;
 }

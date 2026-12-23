@@ -1,5 +1,5 @@
 import { after } from "next/server";
-import { mvpDevices, sendAlerts } from "@/lib/push";
+import { clubAlert, memberDevices, sendAlerts } from "@/lib/push";
 import { getRequestSession } from "@/lib/auth";
 import { getDatabase } from "@/lib/db";
 
@@ -25,9 +25,20 @@ export async function GET(request: Request) {
   const account = await access();
   if (!account) return fail(403);
   const { db, admin, playerId } = account;
-  const poll=await db.get("SELECT opened FROM attendance_polls WHERE match_id=?",match);
+  if(new URL(request.url).searchParams.has("feed")){
+    const now=madridNow();
+    const polls=await db.all(`SELECT m.id, CASE WHEN f.match_id IS NOT NULL THEN 'defined'
+      WHEN a.opened=1 AND m.date>? AND m.status='upcoming' THEN 'open' ELSE 'closed' END AS state
+      FROM attendance_polls a JOIN matches m ON m.id=a.match_id
+      LEFT JOIN attendance_final f ON f.match_id=a.match_id`,now);
+    const votes=await db.all(`SELECT r.match_id AS game,r.player_id AS id,p.name,p.number,p.position,r.confirmation
+      FROM match_responses r JOIN players p ON p.id=r.player_id
+      JOIN attendance_polls a ON a.match_id=r.match_id ORDER BY p.number,p.name`);
+    return Response.json({admin,playerId,now,polls,votes},{headers:{"Cache-Control":"private, no-store"}});
+  }
+  const poll=await db.get("SELECT opened,f.match_id AS finalized FROM attendance_polls LEFT JOIN attendance_final f USING(match_id) WHERE match_id=?",match);
   const upcoming=await db.get("SELECT id FROM matches WHERE id=? AND status='upcoming' AND date>?",match,madridNow());
-  const state=!upcoming?"expired":!poll?"idle":poll.opened?"open":"closed";
+  const state=poll?.finalized?"defined":!upcoming?"expired":!poll?"idle":poll.opened?"open":"closed";
   const responses = await db.all(`SELECT player_id AS playerId, availability, called, confirmation
     FROM match_responses WHERE match_id=? AND (?=1 OR player_id=?)`, match, Number(admin), playerId);
   const history = admin ? await db.all(`SELECT id,player_id AS playerId,kind,since,until_date AS untilDate,note
@@ -41,6 +52,16 @@ export async function POST(request: Request) {
   const account = await access();
   if (!account) return fail(403);
   const { db, admin, playerId } = account;
+  if(body?.action==="define"){
+    if(!admin || typeof body.match!=="string")return fail(403);
+    const result=await db.run(`INSERT OR IGNORE INTO attendance_final(match_id)
+      SELECT a.match_id FROM attendance_polls a JOIN matches m ON m.id=a.match_id
+      WHERE a.match_id=? AND a.opened=0 AND m.status='upcoming' AND m.date>?
+      AND EXISTS(SELECT 1 FROM match_responses WHERE match_id=a.match_id AND confirmation='Confirmado')`,body.match,madridNow());
+    if(!result.changes)return fail(409);
+    after(()=>clubAlert("closed","La junta ha confirmado la lista definitiva.","/vestuario?partido="+encodeURIComponent(body.match),"defined-"+body.match));
+    return Response.json({ok:true});
+  }
   if (body?.action==="poll" || body?.action==="vote") {
     const {match,action,value}=body;
     if(typeof match!=="string") return fail();
@@ -48,6 +69,7 @@ export async function POST(request: Request) {
       if(!admin || typeof value!=="boolean")return fail(403);
       const result=await db.run(`INSERT INTO attendance_polls(match_id,opened)
         SELECT id,? FROM matches WHERE id=? AND status='upcoming' AND date>?
+        AND NOT EXISTS (SELECT 1 FROM attendance_final WHERE match_id=matches.id)
         ON CONFLICT(match_id) DO UPDATE SET opened=excluded.opened WHERE attendance_polls.opened<>excluded.opened`,Number(value),match,madridNow());
       if(!result.changes)return fail(409);
       if(value) after(async()=>{
@@ -60,7 +82,7 @@ export async function POST(request: Request) {
           body:"¿Vienes contra "+game.opponent+"? Toca para responder.",
           tag:"convocatoria-"+match,
           path:"/partidos/"+encodeURIComponent(match)+"?vista=convocatoria"
-        },await mvpDevices(pending.map(p=>p.id)),14400);
+        },await memberDevices(pending.map(p=>p.id),"open"),14400);
       });
     }else{
       if(!playerId || typeof value!=="boolean")return fail(403);

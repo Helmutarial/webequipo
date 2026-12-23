@@ -10,12 +10,12 @@ export async function GET(request:Request) {
     return NextResponse.json(await database.get("SELECT count(*) AS pending FROM users WHERE status='PENDING'"),{headers:{"Cache-Control":"no-store"}});
   }
   const users = await database.all(`
-    SELECT users.id, users.email, users.name, users.playerId, users.role, users.status, users.created_at as createdAt, users.updated_at as updatedAt, users.approved_at as approvedAt, players.name as playerName
+    SELECT users.last_entry as lastEntry, users.id, users.email, users.name, users.playerId, users.role, users.status, users.created_at as createdAt, users.updated_at as updatedAt, users.approved_at as approvedAt, players.name as playerName
     FROM users
     LEFT JOIN players ON players.id = users.playerId
     ORDER BY CASE users.status WHEN 'PENDING' THEN 0 WHEN 'APPROVED' THEN 1 ELSE 2 END, users.created_at DESC
   `);
-  return NextResponse.json(users);
+  return NextResponse.json(users,{headers:{"Cache-Control":"private, no-store"}});
 }
 
 export async function PATCH(request:Request) {

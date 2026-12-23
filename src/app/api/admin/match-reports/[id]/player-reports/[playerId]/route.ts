@@ -8,8 +8,8 @@ export async function GET(_: NextRequest, { params }: { params: Promise<{ id: st
   const { id: matchId, playerId } = await params;
   const database = await getDatabase();
   const report = await database.get("SELECT match_id as matchId, player_id as playerId, evaluation, updated_at as updatedAt FROM match_player_reports WHERE match_id=? AND player_id=?", matchId, playerId);
-  const comments = await database.all("SELECT comments.id, comments.user_email as userEmail, comments.author_name as authorName, comments.body, comments.created_at as createdAt, comments.updated_at as updatedAt, players.photo as authorPhoto FROM match_player_report_comments comments LEFT JOIN users ON users.email=comments.user_email LEFT JOIN players ON players.id=users.playerId WHERE comments.match_id=? AND comments.player_id=? ORDER BY comments.created_at DESC", matchId, playerId);
-  return NextResponse.json({ report: report || { matchId, playerId, evaluation: "" }, comments });
+  const comments = await database.all("SELECT comments.id, comments.author_name as authorName, comments.body, comments.created_at as createdAt, comments.updated_at as updatedAt, players.photo as authorPhoto FROM match_player_report_comments comments LEFT JOIN users ON users.email=comments.user_email LEFT JOIN players ON players.id=users.playerId WHERE comments.match_id=? AND comments.player_id=? ORDER BY comments.created_at DESC", matchId, playerId);
+  return NextResponse.json({ report: report || { matchId, playerId, evaluation: "" }, comments }, {headers:{"Cache-Control":"private, no-store"}});
 }
 
 export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string; playerId: string }> }) {

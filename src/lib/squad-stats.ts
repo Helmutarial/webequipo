@@ -15,7 +15,7 @@ export function squadStats(matches: Match[], players: Player[]) {
       score: stats.minutes / 90 + stats.goals + stats.assists + 2 * stats.mvpCount };
   });
   const byId = new Map(individuals.map(p => [p.player.id,p]));
-  const pairs = new Map<string,{ names: string; minutes: number; games: number }>();
+  const pairs = new Map<string,{ ids: string[]; minutes: number; games: number }>();
   for (const game of games) {
     const margin = game.homeScore == null || game.awayScore == null ? null :
       (game.homeScore - game.awayScore) * (game.isHome === false ? -1 : 1);
@@ -50,7 +50,7 @@ export function squadStats(matches: Match[], players: Player[]) {
         if (overlap <= 0) continue;
         const ids = [row.playerId, partner.playerId].sort();
         const key = JSON.stringify(ids);
-        const pair = pairs.get(key) ?? { names: ids.map(id=>byId.get(id)!.player.name).join(" · "), minutes:0, games:0 };
+        const pair = pairs.get(key) ?? { ids, minutes:0, games:0 };
         pair.minutes += overlap;
         pair.games++;
         pairs.set(key,pair);

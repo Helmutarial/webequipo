@@ -1,8 +1,10 @@
 "use client";
+import {ReturnLink} from "@/components/return-link";
 
 import { MatchAttendance } from "@/components/attendance-panel";
 
-import { PitchLines } from "@/components/pitch-lines";
+import { GiSoccerBall } from "react-icons/gi";
+import { StartingEleven, MatchChanges } from "@/components/starting-eleven";
 import { PlayerReportText } from "@/components/player-report-text";
 import { ReportEditor } from "@/components/report-editor";
 import { sections,type Version } from "@/lib/report-format";
@@ -12,7 +14,6 @@ import { Rival } from "@/components/rival";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { GiSoccerBall, GiSoccerKick } from "react-icons/gi";
 import { useMatches } from "@/components/matches-context";
 import { useTeam } from "@/components/team-context";
 import { useAuth } from "@/components/auth-context";
@@ -22,10 +23,7 @@ import { Laurel } from "@/components/laurel";
 import { ShareResult, Timeline } from "@/components/match-extras";
 import { FixtureActions } from "@/components/fixture-actions";
 import { createPlayerResolver } from "@/lib/player-stats";
-const roleByIndex = (index: number) => index === 0 ? "POR" : index < 5 ? "DEF" : index < 8 ? "MED" : "ATA";
 const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/gi, "").toLowerCase();
-const GoalIcon = () => <GiSoccerBall className="match-event-icon" aria-label="Gol" role="img" />;
-const AssistIcon = () => <GiSoccerKick className="match-event-icon assist" aria-label="Asistencia" role="img" />;
 
 type MatchReport = { overview: string; offensive: string; defensive: string; transitions: string; setPieces: string; strengths: string; conclusions: string; needs: string };
 type MatchReportComment = { id: string; authorName: string; body: string; createdAt: string; authorPhoto?: string };
@@ -46,7 +44,7 @@ function MatchContent() {
     const url = new URL(window.location.href);
     if (label === "Resumen") url.searchParams.delete("vista");
     else url.searchParams.set("vista", normalize(label));
-    window.history.replaceState(null, "", url);
+    window.history.replaceState({clubFrom:history.state?.clubFrom}, "", url);
   }
   const { matches, loading } = useMatches();
   const { players } = useTeam();
@@ -66,6 +64,8 @@ function MatchContent() {
 
   const [commentDraft, setCommentDraft] = useState("");
   const [playerCommentDraft, setPlayerCommentDraft] = useState("");
+  const [savingNote,setSavingNote] = useState(false);
+  const [notesVersion,refreshNotes] = useState(0);
   const match = matches.find((item) => item.id === id);
   const resolvePlayer = createPlayerResolver(players);
   const playerFor = (reference: string | undefined) => {
@@ -106,7 +106,7 @@ function MatchContent() {
 
   const addComment = async () => {
     const body = commentDraft.trim();
-    if (!body) return;
+    if (!isAdmin || !body) return;
     const response = await fetch(`/api/admin/match-reports/${id}/comments`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ body }) });
     if (!response.ok) return;
     setCommentDraft("");
@@ -131,19 +131,23 @@ function MatchContent() {
       if(!controller.signal.aborted)setNotice("No se pudieron cargar las notas del jugador.");
     });
     return ()=>controller.abort();
-  },[isAdmin,selectedPlayerId,id,loaded,playerReports]);
+  },[isAdmin,selectedPlayerId,id,loaded,playerReports,notesVersion]);
 
   const addPlayerComment = async () => {
     const body = playerCommentDraft.trim();
-    if (!body || !selectedPlayerId) return;
-    const response = await fetch(`/api/admin/match-reports/${id}/player-reports/${encodeURIComponent(selectedPlayerId)}/comments`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ body }) });
-    if (!response.ok) return;
-    setPlayerCommentDraft("");
-    await loadPlayerReport();
+    if (!isAdmin || !body || !selectedPlayerId || selectedPlayerReport?.playerId!==selectedPlayerId) return;
+    setSavingNote(true);
+    try {
+      const response = await fetch(`/api/admin/match-reports/${id}/player-reports/${encodeURIComponent(selectedPlayerId)}/comments`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ body }) });
+      if (!response.ok) throw Error();
+      setPlayerCommentDraft("");
+      refreshNotes(n=>n+1);
+    } catch {setNotice("No se pudo guardar la nota privada.");}
+    finally {setSavingNote(false);}
   };
 
   if (loading) return <main className="content-page shell"><p className="muted">Cargando partido...</p></main>;
-  if (!match) return <main className="content-page shell"><h1>Partido no encontrado<span>.</span></h1><Link className="text-link" href="/jornadas">Volver a jornadas</Link></main>;
+  if (!match) return <main className="content-page shell"><h1>Partido no encontrado<span>.</span></h1><ReturnLink fallback="/jornadas" caption="Volver a jornadas"/></main>;
 
   const goals = match.events.filter((event) => event.type === "goal");
   const substitutions = match.events.filter((event) => event.type === "substitution");
@@ -152,8 +156,6 @@ function MatchContent() {
   const mvpPlayer = mvp ? playerFor(mvp.player) : undefined;
 
   const substitutionOut = new Map(substitutions.map((event) => [playerFor(event.relatedPlayer)?.id || event.relatedPlayer, event.minute]));
-  const substitutionByIncomingPlayer = new Map(substitutions.map((event) => [playerFor(event.player)?.id || event.player, event]));
-  const hasLineup = match.starters.length || match.substitutes.length;
   const aldapanFirst = match.isHome !== false;
   const clubScore = aldapanFirst ? match.homeScore : match.awayScore;
   const pendingGoals = goals.filter(goal => goal.player !== match.opponent).length < (clubScore ?? 0);
@@ -187,8 +189,8 @@ function MatchContent() {
     return ref;
   }));
   const unplaced = [...remaining];
-  const formation = match.lineup?.map(row=>row.filter(Boolean)) ??
-    template.map(row => row.flatMap(id => id ?? unplaced.shift() ?? []));
+  const positions = match.lineup ?? template.map(row=>row.map(id=>id ?? unplaced.shift() ?? ""));
+  const formation = positions.map(row=>row.filter(Boolean));
 
   const league = match.competition.startsWith("Liga");
   const games = matches.filter(game => game.season === match.season && game.status !== "bye" &&
@@ -234,6 +236,7 @@ function MatchContent() {
   if (view==="convocatoria" || view==="mvp") {
     const attendance=view==="convocatoria";
     return <main className="content-page shell fixture-page poll-page">
+    <ReturnLink optional fallback="/personal" caption="Mi perfil"/>
       <span className="section-label">{attendance?"Convocatoria":"Votación MVP"}</span>
       <h1>Aldapan Gora · {match.opponent}</h1>
       <p>{date} · {match.date.slice(11,16)}</p>
@@ -249,6 +252,7 @@ function MatchContent() {
     </main>;
   }
   return <main className="content-page shell match-detail fixture-page">
+    <ReturnLink optional fallback="/jornadas" caption="Volver a jornadas"/>
     <nav className="fixture-nav" aria-label="Partidos del Aldapan">
       {adjacent(-1)}
       <Link href={league ? { pathname: "/jornadas", query: { temporada: match.season, jornada: match.competition.match(/jornada\s+(\d+)/i)?.[1] } } : "/jornadas"}>Jornadas</Link>
@@ -310,55 +314,18 @@ function MatchContent() {
     </section>}
     <Timeline match={match} playerName={playerName}/>
     </>}
-    {tab === "Alineación" && (hasLineup ? match.competition.startsWith("Liga") ?
-      <section className="match-detail-card league-lineup-card">
-        <div className="league-pitch-panel">
-          <div className="detail-card-heading"><h2>Alineación</h2><span>{match.starters.length} jugadores</span></div>
-          <div className="league-pitch">
-            <PitchLines/>
-            <div className="league-formation">{formation.map((row, rowIndex) => <div className={`league-line league-line-${rowIndex}`} key={rowIndex}>{row.map((playerId) => {
-              const player = playerFor(playerId); const marks = eventMarks.get(player?.id || playerId);
-              return <div className="league-player" key={playerId}>{player && <Link className="pitch-profile" aria-label={`Ver ficha de ${player.name}`} href={`/equipo/${encodeURIComponent(player.id)}?partido=${encodeURIComponent(match.id)}`} />}{player?.photo ? <img src={player.photo} alt={player.name} /> : <span className="league-player-placeholder">{playerName(playerId).slice(0, 1)}</span>}<span className="league-player-label">{player?.number ? <i>#{player.number}</i> : null}<b>{playerName(playerId).replace(/^Juan Baroffi$/i,"Baroffi")}</b></span>{marks?.goals || marks?.assists ? <span className="league-event-markers">{marks?.goals ? <em className="league-event goal"><GoalIcon />{marks.goals > 1 ? marks.goals : null}</em> : null}{marks?.assists ? <em className="league-event assist"><AssistIcon />{marks.assists > 1 ? marks.assists : null}</em> : null}</span> : null}{substitutionOut.has(player?.id || playerId) ? <span className="sub-mark" aria-label={"Sustituido en el minuto "+substitutionOut.get(player?.id || playerId)}>
-                {substitutionOut.get(player?.id || playerId)}′
-                <svg viewBox="0 0 24 24" fill="none" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                  <path d="M10 21A9 9 0 0 1 8 4L3 4M8 4L8 9" stroke="#52e99a"/>
-                  <path d="M14 3A9 9 0 0 1 16 20L21 20M16 20V15" stroke="#ff6868"/>
-                </svg></span> : null}</div>;
-            })}</div>)}</div>
-          </div>
-        </div>
-      </section> : <section className="match-detail-card lineup-overview-card">
-      <div className="detail-card-heading">
-        <h2>Alineacion titular</h2>
-        <span>{match.starters.length} jugadores</span>
-      </div>
-      <div className="lineup-list lineup-starters">
-        {match.starters.map((playerId, index) => {
-          const changedAt = substitutionOut.get(playerId);
-          return <div className={changedAt ? "changed-player" : ""} key={playerId}>
-            <b>{index + 1}</b>
-            <span>{playerName(playerId)}{changedAt ? <i className="change-badge">↕ {changedAt}′</i> : null}</span>
-            <small>{roleByIndex(index)}</small>
-          </div>;
-        })}
-      </div>
-      </section> : <p className="muted">Alineación pendiente de registrar.</p>)}
-    {tab !== "Resumen" && <section className="fixture-changes">
-      <h2>Cambios</h2>
-      {match.substitutes.length ? match.substitutes.map(playerId => {
-        const player = playerFor(playerId);
-        const change = substitutionByIncomingPlayer.get(player?.id || playerId);
-        const out = playerFor(change?.relatedPlayer);
-        return <article key={playerId}>
-          <time>{change ? change.minute+"′" : "—"}</time>
-          {player?.photo ? <img src={player.photo} alt=""/> : <i>{playerName(playerId)[0]}</i>}
-          <strong>{playerName(playerId)}</strong>
-          {change?.relatedPlayer ? <><small>por</small>
-            {out?.photo ? <img src={out.photo} alt=""/> : <i>{playerName(change.relatedPlayer)[0]}</i>}<span>{playerName(change.relatedPlayer)}</span>
-          </> : <small>Sin minutos</small>}
-        </article>;
-      }) : <p>Sin cambios registrados.</p>}
-    </section>}
+    {tab==="Alineación" && <>
+      {match.starters.length ? <StartingEleven match={match.id} rows={positions.map(row=>row.map(ref=>{
+        if(!ref)return null;
+        const player=playerFor(ref);
+        const key=player?.id||ref;
+        return {id:player?.id,name:playerName(ref),number:player?.number,photo:player?.photo,
+          ...eventMarks.get(key),exit:substitutionOut.get(key)};
+      }))}/> : <p className="muted">Alineación pendiente de registrar.</p>}
+      <MatchChanges changes={substitutions.sort((a,b)=>a.minute-b.minute).map(event=>({
+        minute:event.minute,incoming:playerName(event.player),outgoing:event.relatedPlayer?playerName(event.relatedPlayer):undefined
+      }))} unused={match.substitutes.filter(ref=>!substitutions.some(e=>canonical(e.player)===canonical(ref))).map(playerName)}/>
+    </>}
     </>}
     {canRead && finished && tab==="Resumen" ? <details key={"report-"+match.id} id="analisis" className="fixture-report">
       <summary><FileChartColumn/>Análisis del partido <small><LockKeyhole size={12}/> Privado</small><ChevronDown/></summary>
@@ -378,20 +345,22 @@ function MatchContent() {
           setNotice("Informe guardado.");
         }}/>
       <div className="private-comments">
-        <div className="private-comments-head"><h3>Notas de la junta</h3><span>{comments.length}</span></div>
-        <div className="comment-compose"><textarea value={commentDraft} onChange={(event) => setCommentDraft(event.target.value)} placeholder="Añade una nota interna sobre el partido..." maxLength={3000} /><button className="admin-save-button" type="button" onClick={() => void addComment()}>Añadir comentario</button></div>
+        <div className="private-comments-head"><h3>Notas del partido</h3><span>{comments.length}</span></div>
+        <small className="board-only"><LockKeyhole size={13}/> Solo visible para la junta</small>
+        <div className="comment-compose"><textarea value={commentDraft} onChange={(event) => setCommentDraft(event.target.value)} placeholder="Añade una nota interna sobre el partido..." maxLength={3000} /><button className="admin-save-button" type="button" onClick={() => void addComment()}>Guardar nota privada</button></div>
         <div className="comment-list">{comments.map((comment) => <article className="comment-bubble" key={comment.id}>{comment.authorPhoto ? <img src={comment.authorPhoto} alt="" /> : <span>{comment.authorName.slice(0, 1)}</span>}<div><b>{comment.authorName}</b><small>{new Date(comment.createdAt).toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" })}</small><p>{comment.body}</p></div></article>)}</div>
       </div>
       </>}
       {playerReports.length ? <div className="match-player-reports">
         {isAdmin && <>
         <div className="private-comments-head"><div><span className="section-label">RENDIMIENTO INDIVIDUAL</span><h3>Valoraciones por jugador</h3></div><span>{playerReports.length}</span></div>
-        <div className="match-player-report-grid">{playerReports.map((item) => { const player = playerFor(item.playerId); return <button className={selectedPlayerId === item.playerId ? "active" : ""} type="button" key={item.playerId} onClick={() => { setPlayerCommentDraft("");setSelectedPlayerId(item.playerId); setEditingPlayerReport(false); }}>{player?.photo ? <img src={player.photo} alt="" /> : <span>{playerName(item.playerId).slice(0, 1)}</span>}<b>{playerName(item.playerId)}</b></button>; })}</div>
+        <div className="match-player-report-grid">{playerReports.map((item) => { const player = playerFor(item.playerId); return <button disabled={savingNote} className={selectedPlayerId === item.playerId ? "active" : ""} type="button" key={item.playerId} onClick={() => { setPlayerCommentDraft("");setSelectedPlayerId(item.playerId); setEditingPlayerReport(false); }}>{player?.photo ? <img src={player.photo} alt="" /> : <span>{playerName(item.playerId).slice(0, 1)}</span>}<b>{playerName(item.playerId)}</b></button>; })}</div>
         </>}
-        {selectedPlayerReport ? <div className="match-player-report-detail private-player-view"><header className="review-title"><span>Rendimiento · {match.opponent}</span><strong>{playerName(selectedPlayerReport.playerId)}</strong></header>
+        {selectedPlayerReport && selectedPlayerReport.playerId===selectedPlayerId ? <div className="match-player-report-detail private-player-view"><header className="review-title"><span>Rendimiento · {match.opponent}</span><strong>{playerName(selectedPlayerReport.playerId)}</strong></header>
           <PlayerReportText field="analysis" value={selectedPlayerReport.evaluation || "Pendiente de valoración."}/>
           {isAdmin && <><button className="admin-edit-button" type="button" onClick={()=>{setEditingPlayerReport(true);document.querySelector(".analysis-tools")?.scrollIntoView();}}>Editar valoración</button>
-          <div className="private-comments player-report-comments"><div className="private-comments-head"><h3>Comentarios sobre este rendimiento</h3><span>{playerReportComments.length}</span></div><div className="comment-compose"><textarea value={playerCommentDraft} onChange={(event) => setPlayerCommentDraft(event.target.value)} placeholder={`Añade una nota sobre ${playerName(selectedPlayerReport.playerId)}...`} maxLength={3000} /><button className="admin-save-button" type="button" onClick={() => void addPlayerComment()}>Añadir comentario</button></div><div className="comment-list">{playerReportComments.map((comment) => <article className="comment-bubble" key={comment.id}>{comment.authorPhoto ? <img src={comment.authorPhoto} alt="" /> : <span>{comment.authorName.slice(0, 1)}</span>}<div><b>{comment.authorName}</b><small>{new Date(comment.createdAt).toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" })}</small><p>{comment.body}</p></div></article>)}</div></div>
+          <div className="private-comments player-report-comments"><div className="private-comments-head"><h3>Notas sobre {playerName(selectedPlayerReport.playerId)}</h3><span>{playerReportComments.length}</span></div>
+          <small className="board-only"><LockKeyhole size={13}/> Solo visible para la junta</small><div className="comment-compose"><textarea disabled={savingNote} value={playerCommentDraft} onChange={(event) => setPlayerCommentDraft(event.target.value)} placeholder={`Añade una nota sobre ${playerName(selectedPlayerReport.playerId)}...`} maxLength={3000} /><button className="admin-save-button" type="button" disabled={savingNote} onClick={() => void addPlayerComment()}>Guardar nota privada</button></div><div className="comment-list">{playerReportComments.map((comment) => <article className="comment-bubble" key={comment.id}>{comment.authorPhoto ? <img src={comment.authorPhoto} alt="" /> : <span>{comment.authorName.slice(0, 1)}</span>}<div><b>{comment.authorName}</b><small>{new Date(comment.createdAt).toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" })}</small><p>{comment.body}</p></div></article>)}</div></div>
           </>}
         </div> : null}
       </div> : null}

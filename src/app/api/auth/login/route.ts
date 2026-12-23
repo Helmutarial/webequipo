@@ -12,6 +12,7 @@ export async function POST(request: NextRequest) {
   if (user?.status === "REJECTED") return NextResponse.json({ error: "Tu cuenta no esta autorizada." }, { status: 403 });
   if (user?.status === "APPROVED" && verifyPassword(String(password), user.passwordHash)) profile = { email: user.email, name: user.name, role: user.role, playerId: user.playerId };
   if (!profile) return NextResponse.json({ error: "Correo o contrasena incorrectos." }, { status: 401 });
+  await database.run("UPDATE users SET last_entry=? WHERE email=?",new Date().toISOString(),profile.email);
   const response = NextResponse.json({ session: profile });
   response.cookies.set(sessionCookie, createSessionToken(profile), { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", maxAge: 60 * 60 * 24 * 7, path: "/" });
   response.cookies.delete(viewCookie);

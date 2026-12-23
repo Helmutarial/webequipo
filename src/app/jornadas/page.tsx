@@ -2,6 +2,7 @@
 
 import { Suspense, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
+import { CalendarDays, MapPin, ArrowLeft, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { CompetitionHeader } from "@/components/season-nav";
 import { useMatches } from "@/components/matches-context";
@@ -10,7 +11,7 @@ import { formatOfficialSync, useOfficialCompetition } from "@/components/officia
 import type { OfficialMatch } from "@/lib/madrid-competition";
 import { getTeamCrest, teamLabel } from "@/lib/team-crests";
 
-const formatDate = (value: string, time: string) => new Date(`${value}T${time || "00:00"}:00`).toLocaleDateString("es-ES", { weekday: "long", day: "2-digit", month: "short" }).toUpperCase();
+const formatDate = (value: string, time: string) => new Date(`${value}T${time || "00:00"}:00`).toLocaleDateString("es-ES", { weekday: "long", day: "2-digit", month: "short" }).replace(/^./, c=>c.toUpperCase());
 const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/gi, "").toUpperCase();
 
 function withRegisteredResult(fixture: OfficialMatch, matches: ReturnType<typeof useMatches>["matches"], season: string) {
@@ -62,45 +63,50 @@ function Matchdays() {
   const index = days.indexOf(day);
   const restingTeam = (match: OfficialMatch) => [match.homeTeam, match.awayTeam].some(team => normalize(team).startsWith("DESCANS")) ||
     registeredAldapanMatch(match, matches, visibleSeason)?.status === "bye";
-  const dayMatches = [...(matchdays[day] ?? [])].sort((a, b) => Number(restingTeam(b)) - Number(restingTeam(a)) || Number(isClubFixture(b)) - Number(isClubFixture(a)));
+  const dayMatches = [...(matchdays[day] ?? [])].sort((a, b) => Number(isClubFixture(b)) - Number(isClubFixture(a)) || Number(restingTeam(b)) - Number(restingTeam(a)));
   const venueParts = (venue:string) => {
     const parts = venue.match(/^Fútbol 11\s+(C-?\d+)\s*(.*)$/i);
-    return {pitch:parts?.[1]??"", location:parts?.[2]??venue};
+    return {pitch:parts?.[1]??"", location:parts?.[2]?.replace(/^·\s*/,"")??venue};
   };
   const games = dayMatches.filter(m=>!restingTeam(m));
   const dates = new Set(games.map(m=>m.date));
   const venues = new Set(games.map(m=>venueParts(m.venue).location));
   const commonDate = dates.size===1 ? games[0].date : "";
   const commonVenue = venues.size===1 ? venueParts(games[0].venue).location : "";
-  function team(name:string){
-    const crest=getTeamCrest(name);
-    return <strong>{crest && <img src={crest} alt=""/>}{teamLabel(name)}</strong>;
+  const start=Math.max(0,Math.min(index-2,days.length-5));
+  const others=games.filter(m=>!isClubFixture(m));
+  function team(name:string, id?:string){
+    const crest=normalize(name).includes("ALDAPAN")?"/aldapan-256.png":getTeamCrest(name);
+    return <strong>{crest && <img src={crest} alt=""/>}{teamLabel(name)}{id && <Link href={"/partidos/"+encodeURIComponent(id)}>Ver ficha →</Link>}</strong>;
   }
   return <main className="content-page shell rounds-page league-page schedule">
     <CompetitionHeader title="Jornadas" season={visibleSeason} seasons={seasons} onChange={selectRound} />
     {loading || matchesLoading ? <p className="muted">Cargando jornadas…</p> : days.length ? <>
 
-        <nav className="round-picker" aria-label="Cambiar de jornada">
-          <button type="button" disabled={index === 0} onClick={() => setPicked(days[index - 1])} aria-label="Jornada anterior">←</button>
-          <select aria-label="Jornada" value={day} onChange={event => setPicked(Number(event.target.value))}>
-            {days.map(number => <option key={number} value={number}>Jornada {number}</option>)}
-          </select>
-          <button type="button" disabled={index === days.length - 1} onClick={() => setPicked(days[index + 1])} aria-label="Jornada siguiente">→</button>
-          {(latest || next) && <div className="round-shortcuts">
-            {latest && <button type="button" aria-pressed={day === latest.jornada} onClick={() => setPicked(latest.jornada)}>Último resultado</button>}
-            {next && <button type="button" aria-pressed={day === next.jornada} onClick={() => setPicked(next.jornada)}>Próximo partido</button>}
-          </div>}
-        </nav>
-      <section className="round-board" aria-label={"Jornada "+day}>
-        {commonDate && <time dateTime={commonDate}>{formatDate(commonDate,"")}</time>}
-        {commonVenue && <small>{commonVenue}</small>}
+      <nav className="day-selector" aria-label="Cambiar de jornada">
+        <h2><CalendarDays size={17}/> Jornada {day}</h2>
+        <div className="day-numbers">
+          <button disabled={index===0} onClick={()=>setPicked(days[index-1])} aria-label="Jornada anterior"><ArrowLeft size={17}/></button>
+          {days.slice(start,start+5).map(n=><button key={n} aria-label={"Jornada "+n} aria-pressed={day===n} onClick={()=>setPicked(n)}>{n}</button>)}
+          <button disabled={index===days.length-1} onClick={()=>setPicked(days[index+1])} aria-label="Jornada siguiente"><ArrowRight size={17}/></button>
+        </div>
+        <div className="day-jump">
+          <button disabled={!latest} aria-pressed={day===latest?.jornada} onClick={()=>setPicked(latest.jornada)}>Último resultado</button>
+          <button disabled={!next} aria-pressed={day===next?.jornada} onClick={()=>setPicked(next.jornada)}>Próximo partido</button>
+        </div>
+      </nav>
+      <section className="day-board" aria-label={"Jornada "+day}>
+        {(commonDate||commonVenue)&&<div className="day-meta">
+          {commonDate && <time dateTime={commonDate}><CalendarDays/>{formatDate(commonDate,"")}</time>}
+          {commonVenue && <span><MapPin/>{commonVenue}</span>}
+        </div>}
         {dayMatches.map(match => {
           const detail = registeredAldapanMatch(match, matches, visibleSeason);
           if (restingTeam(match)) {
             const resting = normalize(match.homeTeam).startsWith("DESCANS") ? match.awayTeam : match.homeTeam;
-            return <div key={resting} className="resting-club">
+            return <div key={resting} className="day-rest">
               {getTeamCrest(resting) && <img src={getTeamCrest(resting)!} alt=""/>}
-              <div><small>Descansa</small><strong>{teamLabel(resting)}</strong></div>
+              <div>Descansa: <strong>{teamLabel(resting)}</strong></div>
             </div>;
           }
           const margin = match.homeScore == null || match.awayScore == null ? null :
@@ -108,16 +114,18 @@ function Matchdays() {
           const result = margin === null ? null : margin > 0 ? "Victoria" : margin < 0 ? "Derrota" : "Empate";
           const {pitch,location}=venueParts(match.venue);
           const info=[!commonDate && formatDate(match.date,""),match.time,pitch,!commonVenue && location].filter(Boolean).join(" · ");
-          return <div className="round-game" data-club={isClubFixture(match)||undefined} key={match.homeTeam + match.awayTeam}>
+          return <div key={match.homeTeam + match.awayTeam}>
+            {match===others[0]&&<h2>Resto de la jornada</h2>}
+            <article className="day-game" data-club={isClubFixture(match)||undefined}>
             {team(match.homeTeam)}
             <div>
+              {isClubFixture(match)&&<em>ALDAPAN GORA</em>}
               <b>{margin===null?"— —":match.homeScore+" – "+match.awayScore}</b>
               <small>{info}</small>
               {isClubFixture(match) && result && <span data-result={result}>{result}</span>}
-              {detail && <Link href={"/partidos/"+encodeURIComponent(detail.id)} aria-label={"Ver ficha de "+match.homeTeam+" contra "+match.awayTeam}>Ver ficha →</Link>}
             </div>
-            {team(match.awayTeam)}
-          </div>;
+            {team(match.awayTeam,detail?.id)}
+          </article></div>;
         })}
       </section>
       <p className="official-source">Ayuntamiento de Madrid · Última consulta: {formatOfficialSync(data?.syncedAt ?? null)} · Los resultados del Aldapan los registra el club.</p>

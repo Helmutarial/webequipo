@@ -1,5 +1,6 @@
 export type NewsItem = {
   id: string;
+  unread?: boolean;
   title: string;
   slug: string;
   excerpt: string;

@@ -26,7 +26,7 @@ const blankMatch = (): Match => ({
 
 const eventLabels = { goal: "Gol", substitution: "Cambio", yellow: "Tarjeta amarilla", red: "Expulsión", mvp: "MVP" };
 
-export default function MatchAdminEditor({ players }: { players: Player[] }) {
+export default function MatchAdminEditor({ players,rivals=[] }: { players: Player[]; rivals?:{id:string;name:string}[] }) {
   const { matches, saveMatch, createMatch, deleteMatch } = useMatches();
   const [selected, setSelected] = useState<Match | null>(null);
   const [saved, setSaved] = useState(false);
@@ -128,7 +128,8 @@ export default function MatchAdminEditor({ players }: { players: Player[] }) {
       <span className="section-label">{selected.id ? "EDITANDO PARTIDO" : "NUEVO PARTIDO"}</span>
       <h2>{selected.opponent || "Nuevo partido"}</h2>
       <div className="edit-grid">
-        <label>Rival<input value={selected.opponent} onChange={(event) => update("opponent", event.target.value)} /></label>
+        <datalist id="registered-rivals">{rivals.map(rival=><option key={rival.id} value={rival.name}/>)}</datalist>
+        <label>Rival<input list="registered-rivals" value={selected.opponent} onChange={(event) => update("opponent", event.target.value)} /></label>
         <label>Temporada<input value={selected.season} onChange={(event) => update("season", event.target.value)} placeholder="2025/26" /></label>
         <label>Siglas rival<input maxLength={5} value={selected.opponentShort} onChange={(event) => update("opponentShort", event.target.value)} placeholder="RIV" /></label>
         <label>Fecha y hora<input type="datetime-local" value={selected.date.slice(0, 16)} onChange={(event) => update("date", event.target.value)} /></label>

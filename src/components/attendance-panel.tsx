@@ -8,13 +8,13 @@ import { PollLink } from "./poll-link";
 import { CallPoster } from "@/components/club-posters";
 
 type Data = {
-  state:"idle"|"open"|"closed"|"expired"; admin:boolean; playerId:string;
+  state:"idle"|"open"|"closed"|"expired"|"defined"; admin:boolean; playerId:string;
   responses:{playerId:string; availability:string; called:number; confirmation:string}[];
   history:{id:number; playerId:string; kind:string; since:string; untilDate:string|null; note:string}[];
 };
 export const date = (value:string) => value.slice(0,10).split("-").reverse().join("/");
 
-export default function Panel({match,history,setHistory,picker}:{match:string;day:string;history:boolean;setHistory:(v:boolean)=>void;picker:React.ReactNode}) {
+export default function Panel({match,history,setHistory,picker,onlyAbsences}:{onlyAbsences?:boolean;match:string;day:string;history:boolean;setHistory:(v:boolean)=>void;picker:React.ReactNode}) {
   const {players} = useTeam();
   const game=useMatches().matches.find(m=>m.id===match);
   const [data,setData] = useState<Data>();
@@ -43,14 +43,14 @@ export default function Panel({match,history,setHistory,picker}:{match:string;da
     } catch {setNotice("No se pudo guardar. Revisa los datos y vuelve a intentarlo.");setBusy(false);}
   }
   if(!data) return <p role="status">{notice || "Cargando vestuario…"}</p>;
-  const roster=players.filter(p=>p.active && (data.admin || p.id===data.playerId)).sort((a,b)=>a.name.localeCompare(b.name,"es"));
+  const roster=players.filter(p=>(p.active || data.responses.some(r=>r.playerId===p.id)) && (data.admin || p.id===data.playerId)).sort((a,b)=>a.name.localeCompare(b.name,"es"));
   const answer=(id:string)=>data.responses.find(r=>r.playerId===id)?.confirmation;
   const groups=["Confirmado","No asiste","Pendiente"].map(status=>roster.filter(p=>(answer(p.id)||"Pendiente")===status));
   const open=data.state==="open";
   const mine=answer(data.playerId);
   const entries=data.history.filter(h=>!filter || h.playerId===filter);
   return <section className="club-box room">
-    {data.admin && <div className="club-switch"><button aria-pressed={!history} onClick={()=>setHistory(false)}>Convocatoria</button>
+    {data.admin && !onlyAbsences && <div className="club-switch"><button aria-pressed={!history} onClick={()=>setHistory(false)}>Convocatoria</button>
       <button aria-pressed={history} onClick={()=>setHistory(true)}>Historial de bajas</button></div>}
     <div role="status">{notice}</div>
     {data.admin && history ? <>
@@ -73,7 +73,7 @@ export default function Panel({match,history,setHistory,picker}:{match:string;da
     </> : <>
       {picker}
       {game && <div className="attendance-vote">
-        {data.state==="expired"?<p>El plazo para responder ha terminado.</p>:<>
+        {data.state==="defined"?<p>Convocatoria definida. <a className="text-link" href={"/vestuario?partido="+encodeURIComponent(match)}>Ver lista →</a></p>:data.state==="expired"?<p>El plazo para responder ha terminado.</p>:<>
           {!open && <p>{data.state==="idle"?"La convocatoria aún no está abierta.":"Convocatoria cerrada."}</p>}
           {data.admin && !open && <button className="club-action" disabled={busy} onClick={()=>save({action:"poll",value:true})}>
             {data.state==="idle"?"Abrir convocatoria y avisar":"Reabrir y avisar a pendientes"}
@@ -89,8 +89,9 @@ export default function Panel({match,history,setHistory,picker}:{match:string;da
         {mine && mine!=="Pendiente" && <p>Tu respuesta · {mine==="Confirmado"?"Sí, voy":"No puedo"}</p>}
         {data.admin && data.state!=="idle" && <>
           {groups.map((list,i)=><div className="vote-group" key={i}><strong>{["Van","No pueden","Sin responder"][i]} · {list.length}</strong><p>{list.map(p=>p.name).join(" · ")||"—"}</p></div>)}
-          {!!groups[0].length && <CallPoster game={game} names={groups[0].map(p=>p.name)}/>}
+          {!open && !!groups[0].length && <CallPoster game={game} squad={groups[0]} expanded/>}
           <div className="club-switch"><button disabled={busy} onClick={()=>refresh(n=>n+1)}>Actualizar</button>
+            {data.state==="closed" && !!groups[0].length && <button disabled={busy} onClick={()=>save({action:"define"})}>Confirmar a todos los disponibles</button>}
             {open && <button disabled={busy} onClick={()=>save({action:"poll",value:false})}>Cerrar convocatoria</button>}</div>
         </>}
       </div>}

@@ -1068,6 +1068,17 @@ async function initializeDatabase() {
       confirmation TEXT NOT NULL DEFAULT 'Pendiente',
       PRIMARY KEY(match_id, player_id)
     );
+    CREATE TABLE IF NOT EXISTS attendance_final (
+      match_id TEXT PRIMARY KEY REFERENCES attendance_polls(match_id) ON DELETE CASCADE
+    );
+    CREATE TRIGGER IF NOT EXISTS attendance_snapshot AFTER INSERT ON attendance_polls BEGIN
+      INSERT OR IGNORE INTO match_responses(match_id,player_id)
+        SELECT NEW.match_id,id FROM players WHERE active=1;
+    END;
+    INSERT OR IGNORE INTO match_responses(match_id,player_id)
+      SELECT a.match_id,p.id FROM attendance_polls a CROSS JOIN players p
+      WHERE p.active=1 AND NOT EXISTS (SELECT 1 FROM app_meta WHERE key='attendance_snapshot_v1');
+    INSERT OR IGNORE INTO app_meta(key,value) VALUES ('attendance_snapshot_v1','1');
     CREATE TABLE IF NOT EXISTS response_links (
       match_id TEXT NOT NULL REFERENCES matches(id) ON DELETE CASCADE,
       player_id TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
@@ -1084,6 +1095,7 @@ async function initializeDatabase() {
     snapshot TEXT NOT NULL, author TEXT NOT NULL, created_at TEXT NOT NULL
   )`);
   const userFields = await database.all<{name:string}[]>("PRAGMA table_info(users)");
+  if (!userFields.some(field=>field.name==="last_entry")) await database.exec("ALTER TABLE users ADD COLUMN last_entry TEXT");
   if (!userFields.some(field=>field.name==="approval_push")) await database.exec("ALTER TABLE users ADD COLUMN approval_push TEXT");
   if (!matchFields.some(field=>field.name==="lineup")) await database.exec("ALTER TABLE matches ADD COLUMN lineup TEXT");
   const goalMinutes: Record<string,[Record<string,number[]>,number[]]> = {
@@ -1096,14 +1108,18 @@ async function initializeDatabase() {
   };
   for (const [slug,[ours,theirs]] of Object.entries(goalMinutes)) {
     const id = "liga-2026-27-"+slug;
-    const key = "goal_minutes_v1_"+id;
+    const key = (slug==="ef-tejar" ? "goal_minutes_v2_" : "goal_minutes_v1_")+id;
     const game = await database.get("SELECT opponent,events FROM matches WHERE id=? AND status='finished' AND NOT EXISTS (SELECT 1 FROM app_meta WHERE key=?)",id,key);
     if (!game) continue;
     const events: MatchEvent[] = JSON.parse(game.events);
     const scored = events.filter(e=>e.type==="goal" && e.player!==game.opponent);
     const conceded = events.filter(e=>e.type==="goal" && e.player===game.opponent);
     if (scored.length!==Object.values(ours).flat().length || conceded.length>theirs.length) continue;
-    const minutes = scored.map(event=>ours[event.player]?.shift());
+    const minutes = scored.map(event=>{
+      const player = event.player.trim().toLowerCase();
+      const key = slug==="ef-tejar" ? (player==="sergio" ? "corisco" : player==="mauro" ? "mauro-m" : player) : event.player;
+      return ours[key]?.shift();
+    });
     if (minutes.some(minute=>minute===undefined)) continue;
     scored.forEach((event,i)=>{
       event.minute=minutes[i]!;
@@ -1113,6 +1129,7 @@ async function initializeDatabase() {
       if (conceded[i]) conceded[i].minute=minute;
       else events.push({type:"goal",player:game.opponent,minute});
     });
+    events.sort((a,b)=>a.minute-b.minute);
     await database.run("UPDATE matches SET events=?,updated_at=datetime('now') WHERE id=?",JSON.stringify(events),id);
     await database.run("INSERT OR IGNORE INTO app_meta (key,value) VALUES (?, '1')",key);
   }
@@ -1148,9 +1165,19 @@ async function initializeDatabase() {
     }
   }
   await database.exec(`
+    CREATE TABLE IF NOT EXISTS mvp_views(user_id TEXT,game TEXT,winner TEXT,PRIMARY KEY(user_id,game,winner));
     CREATE TABLE IF NOT EXISTS mvp_polls (game TEXT PRIMARY KEY, closed INTEGER NOT NULL DEFAULT 0);
     CREATE TABLE IF NOT EXISTS mvp_votes (game TEXT NOT NULL, voter TEXT NOT NULL, candidate TEXT NOT NULL, PRIMARY KEY(game,voter));
     CREATE TABLE IF NOT EXISTS mvp_links (game TEXT NOT NULL, voter TEXT NOT NULL, digest TEXT NOT NULL UNIQUE, PRIMARY KEY(game,voter));
+  `);
+  const deviceFields = await database.all("PRAGMA table_info(push_devices)");
+  if (!deviceFields.some(field=>field.name==="preferences"))
+    await database.exec("ALTER TABLE push_devices ADD COLUMN preferences TEXT");
+  await database.exec(`
+    INSERT OR REPLACE INTO roster_birthdays(player_id,month_day)
+      SELECT b.player_id,b.month_day FROM birthdays b JOIN users u ON u.id=b.user_id AND u.playerId=b.player_id
+      WHERE NOT EXISTS (SELECT 1 FROM app_meta WHERE key='player_birthdays_v1');
+    INSERT OR IGNORE INTO app_meta(key,value) VALUES ('player_birthdays_v1','1');
   `);
   const file = path.join(getDataDirectory(), "birthdays.json");
   const source = await fs.readFile(file, "utf8").catch(error => {
@@ -1164,12 +1191,33 @@ async function initializeDatabase() {
         Number.isFinite(Date.parse("2000-"+value)) && new Date("2000-"+value).toISOString().slice(5,10) === value)) {
       throw new Error("Formato de birthdays.json incorrecto");
     }
-    await database.run(`INSERT OR REPLACE INTO roster_birthdays(player_id,month_day)
+    await database.run(`INSERT OR IGNORE INTO roster_birthdays(player_id,month_day)
       SELECT p.id,j.value FROM json_each(?) j JOIN players p ON p.id=j.key`, source);
   }
   if (!await database.get("SELECT 1 FROM app_meta WHERE key='dani_height_180_v1'")) {
     await database.run("UPDATE player_private_profiles SET height_cm=180, updated_at=datetime('now') WHERE player_id='dani'");
     await database.run("INSERT OR IGNORE INTO app_meta (key,value) VALUES ('dani_height_180_v1','1')");
+  }
+  // Preserve the initial catalogue, including when an older story is edited.
+  await database.exec(`
+    CREATE TABLE IF NOT EXISTS club_teams(id TEXT PRIMARY KEY, name TEXT NOT NULL, lookup TEXT NOT NULL UNIQUE, crest TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS club_claims(
+      id INTEGER PRIMARY KEY, author_id TEXT NOT NULL, body TEXT NOT NULL,
+      created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE TABLE IF NOT EXISTS news_publications(news_id TEXT PRIMARY KEY, tracked INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS news_reads(news_id TEXT, user_id TEXT, PRIMARY KEY(news_id,user_id));
+    INSERT OR IGNORE INTO news_publications SELECT id,0 FROM news WHERE published=1;
+    CREATE TRIGGER IF NOT EXISTS news_first_insert AFTER INSERT ON news WHEN NEW.published=1
+      BEGIN INSERT OR IGNORE INTO news_publications VALUES(NEW.id,1); END;
+    CREATE TRIGGER IF NOT EXISTS news_first_publish AFTER UPDATE OF published ON news
+      WHEN OLD.published=0 AND NEW.published=1
+      BEGIN INSERT OR IGNORE INTO news_publications VALUES(NEW.id,1); END;
+  `);
+  const claimFields=await database.all("PRAGMA table_info(club_claims)");
+  for (const column of ["category","subject"]) {
+    if (!claimFields.some(field=>field.name===column))
+      await database.exec(`ALTER TABLE club_claims ADD COLUMN ${column} TEXT NOT NULL DEFAULT ''`);
   }
   return database;
 }
