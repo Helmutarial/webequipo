@@ -1,5 +1,6 @@
 "use client";
 
+import {ProfilePicker} from "./profile-picker";
 import {useState} from "react";
 import {ArrowLeft,ArrowRight,ChevronDown} from "lucide-react";
 import {useAuth} from "./auth-context";
@@ -17,13 +18,11 @@ function Portrait({player}:{player:Player}){
   </span>;
 }
 
-// Leave extra room for the name and figures below each portrait.
-const six=[[50,14],[85,30],[85,70],[50,86],[15,70],[15,30]];
-const eight=[[50,14],[84,17],[86,50],[84,83],[50,86],[16,83],[14,50],[16,17]];
-const slots=[[],[0],[0,3],[0,2,4],[1,2,4,5],[0,1,2,4,5],[0,1,2,3,4,5]];
-
 function Connections({center,rows,choose}:{center:Player;rows:Partner[];choose:(id:string)=>void}){
-  const points=rows.length>6?(rows.length===7?eight.filter((_,i)=>i!==4):eight):slots[rows.length].map(i=>six[i]);
+  const points = rows.map((_, i) => {
+    const angle = 2 * Math.PI * i / rows.length;
+    return [50 + 36 * Math.sin(angle), 50 - 36 * Math.cos(angle)];
+  });
   const range=rows[0].minutes-rows[rows.length-1].minutes;
   return <div className="pair-wheel" data-dense={rows.length>6}>
     <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
@@ -47,7 +46,7 @@ export function Partnerships({players,pairs,season}:{players:Player[];pairs:Retu
   const [limit,setLimit]=useEntryState("partnerLimit",6);
   const [page,setPage]=useState(0);
   const participants=new Set(pairs.flatMap(p=>p.ids));
-  const options=players.filter(p=>participants.has(p.id)).sort((a,b)=>a.name.localeCompare(b.name,"es"));
+  const options=players.filter(p=>participants.has(p.id)).sort((a,b)=>(a.number || Infinity)-(b.number || Infinity) || a.name.localeCompare(b.name,"es"));
   const byId=new Map(options.map(p=>[p.id,p]));
   const center=byId.get(selected)||byId.get(session?.playerId||"")||byId.get(pairs[0]?.ids[0])||options[0];
   const connections:Partner[]=pairs.flatMap(({ids,minutes,games})=>{
@@ -64,12 +63,8 @@ export function Partnerships({players,pairs,season}:{players:Player[];pairs:Retu
     <h2>Minutos compartidos</h2>
     <p>Descubre con quién coincide cada jugador sobre el campo.</p>
     {!first?<p>Sin minutos compartidos registrados en {season}.</p>:<>
-      <label className="pair-picker">
-        <Portrait player={center}/><span>Seleccionar jugador<strong>{center.name}</strong></span><ChevronDown/>
-        <select aria-label="Seleccionar jugador" value={center.id} onChange={e=>choose(e.target.value)}>
-          {options.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}
-        </select>
-      </label>
+      <ProfilePicker label="Seleccionar jugador" value={center.id} icon={<Portrait player={center}/>} onChange={choose}
+        options={options.map(p=>({value:p.id,label:(p.number ? "#"+p.number+" · " : "")+p.name}))}/>
       <header><h3>Conexiones de {shortName(center)}</h3>
         <label className="pair-limit">{limit?"Top "+limit:"Todos"}<ChevronDown/>
           <select aria-label="Número de compañeros" value={limit} onChange={e=>{setLimit(Number(e.target.value));setPage(0)}}>

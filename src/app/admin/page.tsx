@@ -1,8 +1,11 @@
 "use client";
 import {ReturnLink} from "@/components/return-link";
 
-import { Search } from "lucide-react";
+import {RichTextDisplay,RichTextEditor} from "@/components/rich-text-editor";
+import {NewsCopy,NewsCopyEditor} from "@/components/news-copy";
+import { Eye, Info, Newspaper, Pencil, Search } from "lucide-react";
 import { birthdayKey } from "@/lib/club-date";
+import { RosterRow } from "@/components/roster-row";
 import { LegendEditor } from "@/components/legends";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -28,12 +31,14 @@ export default function AdminPage() {
   const { session } = useAuth();
   const { players, updatePlayer, createPlayer, deletePlayer } = useTeam();
   const { news, refresh, saveNews, createNews, deleteNews } = useNews();
+  const [playerTab,setPlayerTab]=useState("Datos");
   const [legends,setLegends]=useState(false);
   const [query,setQuery]=useState("");
   const normalize=(text:string)=>text.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
   const filtered=players.filter(p=>normalize([p.name,p.alias,p.number].join(" ")).includes(normalize(query.trim())));
   const [section, setSection] = useState<"players" | "news" | "matches" | "users">("players");
   const [selected, setSelected] = useState<Player | null>(null);
+  const [previewNews,setPreviewNews]=useState(false);
   const [selectedNews, setSelectedNews] = useState<NewsItem | null>(null);
   const [saved, setSaved] = useState(false);
   const [photoStatus, setPhotoStatus] = useState("");
@@ -45,23 +50,26 @@ export default function AdminPage() {
   const editPanelRef = useRef<HTMLElement | null>(null);
 
   const isAdmin = session?.role === "ADMIN";
-  const isNewsEditor = session?.role === "NEWS_EDITOR";
+  const staff=isAdmin || session?.role==="BOARD";
+  const isNewsEditor = session?.role === "NEWS_EDITOR" || session?.role === "BOARD";
 
   useEffect(() => {
-    if (session && !isAdmin) router.replace("/");
-    if (isAdmin) {
+    if (session && !isAdmin && !isNewsEditor) router.replace("/");
+    if(isNewsEditor && !staff){setSection("news");void refresh(true);}
+    if (staff) {
       if(new URLSearchParams(window.location.search).has("usuarios"))setSection("users");
       void refresh(true);
     }
   }, [router, session,isAdmin]);
 
   useEffect(() => {
-    if (!selected?.id || !isAdmin) {
+    if (!selected?.id || !staff) {
       setPrivateProfile(null);
       setProfileComments([]);
       return;
     }
     let active=true;
+    setProfileComments([]);setCommentDraft("");
     setPrivateProfile(null);
     setProfileStatus("Cargando ficha interna…");
     void fetch(`/api/admin/player-profiles/${selected.id}`, { cache: "no-store" }).then(async (response) => {
@@ -73,18 +81,18 @@ export default function AdminPage() {
       setProfileStatus("");
     }).catch(() => active && setProfileStatus("No se ha podido cargar la ficha interna."));
     return ()=>{active=false;};
-  }, [selected?.id, isAdmin]);
+  }, [selected?.id, staff]);
 
-  if (!isAdmin || !session) return <main className="shell"><a className="text-link" href="/iniciar-sesion?usuarios">Iniciar sesión · Junta</a></main>;
+  if ((!isAdmin && !isNewsEditor) || !session) return <main className="shell"><a className="text-link" href="/iniciar-sesion?usuarios">Iniciar sesión · Junta</a></main>;
 
   const save = async () => {
-    if (isAdmin && selected) {
+    if (staff && selected) {
       if (!selected.name.trim()) {
         setPhotoStatus("El nombre del jugador es obligatorio.");
         return;
       }
       if (privateProfile && birthdayKey(privateProfile.birthday ?? "")===null) {
-        setProfileStatus("Revisa el cumpleaños. Usa día y mes, por ejemplo 08/04.");
+        setPlayerTab("Perfil deportivo");setProfileStatus("Revisa el cumpleaños. Usa día y mes, por ejemplo 08/04.");
         return;
       }
       if (selected.id) await updatePlayer(selected);
@@ -102,6 +110,7 @@ export default function AdminPage() {
   };
 
   const revealEditPanel = () => {
+    setPlayerTab("Datos");
     window.setTimeout(() => editPanelRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 0);
   };
 
@@ -152,12 +161,13 @@ export default function AdminPage() {
   };
   const saveNewsItem = async () => {
     if (!selectedNews) return;
-    if (selectedNews.id && isAdmin) await saveNews(selectedNews);
+    if (selectedNews.id) await saveNews(selectedNews);
     else await createNews(selectedNews);
-    setSelectedNews(isNewsEditor ? blankNews() : null);
+    setSelectedNews(null);
   };
 
   return <main className="content-page shell management">
+    {!(selectedNews && section==="news") && <>
     <ReturnLink optional fallback="/personal" caption="Mi perfil"/>
     <header className="management-title">
       <span className="section-label">GESTIÓN DEL CLUB</span>
@@ -165,55 +175,48 @@ export default function AdminPage() {
       <p>Gestiona la información y los miembros del club.</p>
     </header>
     <div className="admin-tabs">
-      {([["news","Noticias"],["players","Jugadores"],["matches","Equipos"],["users","Usuarios"]] as const).map(([key,title])=>
+      {([["news","Noticias"],["players","Jugadores"],["matches","Equipos"],["users","Usuarios"]] as const).filter(([key])=>staff || key==="news").map(([key,title])=>
         <button key={key} className={section===key?"active":""} aria-pressed={section===key} onClick={()=>setSection(key)}>{title}{key==="users" && <PendingBadge/>}</button>)}
     </div>
-    {section === "users" && isAdmin ? <UsersAdminEditor /> : section === "matches" && isAdmin ? <TeamsAdminEditor players={players} /> : section === "players" && isAdmin ? <>
+    </>}
+    {section === "users" && staff ? <UsersAdminEditor readOnly={!isAdmin}/> : section === "matches" && staff ? <TeamsAdminEditor readOnly={!isAdmin} players={players} /> : section === "players" && staff ? <>
       <nav className="club-switch squad-switch" aria-label="Jugadores">
         <button aria-pressed={!legends} onClick={()=>setLegends(false)}>Plantilla actual</button>
         <button aria-pressed={legends} onClick={()=>setLegends(true)}>Leyendas del club</button>
       </nav>
-      {legends ? <LegendEditor/> : <div className="admin-layout roster-layout">
+      {legends ? <LegendEditor board={!isAdmin}/> : <div className="admin-layout roster-layout">
       <div className="roster-browser">
         <div className="roster-tools">
           <label><Search size={18}/><input aria-label="Buscar jugador" type="search" placeholder="Buscar jugador…" value={query} onChange={e=>setQuery(e.target.value)}/></label>
-        <button className="save-button" onClick={() => { setSelected(blankPlayer()); setSaved(false); setPhotoStatus(""); revealEditPanel(); }}>+ Nuevo jugador</button>
+        {isAdmin && <button className="save-button" onClick={() => { setSelected(blankPlayer()); setSaved(false); setPhotoStatus(""); revealEditPanel(); }}>+ Nuevo jugador</button>}
         </div>
         <div className="admin-player-list">
         {!filtered.length && <p>Sin resultados.</p>}
-        {filtered.map((player) => <button className={`${selected?.id === player.id ? "admin-player active" : "admin-player"} ${player.active ? "" : "inactive-player"}`} onClick={() => { setSelected(player); setSaved(false); setPhotoStatus(""); revealEditPanel(); }} key={player.id}>
-          <span className="player-avatar">{player.name.slice(0, 1)}{player.photo && <img src={player.photo} key={player.photo} alt="" onError={e=>{e.currentTarget.hidden=true}}/>}</span>
-          <span><strong>{player.name}</strong><small>{player.active ? "Activo" : "Inactivo"} · {player.number ? `#${player.number}` : "Sin dorsal"} · {player.position}</small></span>
-          <b>Editar →</b>
-        </button>)}
+        {filtered.map(player => <RosterRow key={player.id} name={player.name} photo={player.photo} selected={selected?.id===player.id}
+          inactive={!player.active} detail={[player.active?"Activo":"Inactivo",player.number?"#"+player.number:"Sin dorsal",player.position].join(" · ")}
+          onSelect={()=>{setSelected(player);setSaved(false);setPhotoStatus("");revealEditPanel();}}/>)}
       </div>
       </div>
-      {selected ? <section className="edit-card" ref={editPanelRef}>
-        <span className="section-label">{selected.id ? "EDITANDO JUGADOR" : "NUEVO JUGADOR"}</span>
-        <h2>{selected.name || "Nuevo jugador"}</h2>
-        <div className="edit-grid">
-          <label>Nombre<input value={selected.name} onChange={(e) => updateSelected("name", e.target.value)} /></label>
+      {selected ? <section className="admin-dossier news-workspace" ref={editPanelRef}><button className="text-link" onClick={()=>setSelected(null)}>← Jugadores</button><h1>{selected.id?"Editar jugador":"Nuevo jugador"}</h1><header className="dossier-portrait"><div><h2>{selected.name}</h2><small>{selected.position} · #{selected.number}</small></div><div className="photo-upload-field">
+
+            <div className="photo-upload-preview">{selected.photo ? <img src={selected.photo} alt={selected.name} /> : <span>{selected.name.slice(0, 1)}</span>}</div>
+            <label className="file-upload-button">Cambiar foto<input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml,.svg" onChange={(e) => { const file = e.target.files?.[0]; if (file) void uploadPlayerPhoto(file); e.currentTarget.value = ""; }} /></label>
+            {selected.photo && <button className="reset-button" type="button" onClick={() => updateSelected("photo", "")}>Quitar foto</button>}
+            {photoStatus && <small>{photoStatus}</small>}
+          </div>
+          </header><nav className="club-switch">{["Datos","Perfil deportivo","Comentarios"].map(t=><button key={t} aria-pressed={t===playerTab} onClick={()=>setPlayerTab(t)}>{t}</button>)}</nav>{playerTab==="Datos" && <><section className="edit-card"><h2>Datos del jugador</h2><div className="edit-grid"><label>Nombre<input value={selected.name} onChange={(e) => updateSelected("name", e.target.value)} /></label>
           <label>Alias<input value={selected.alias} onChange={(e) => updateSelected("alias", e.target.value)} /></label>
           <label>Dorsal<input type="number" value={selected.number} onChange={(e) => updateSelected("number", Number(e.target.value))} /></label>
-          <label>Posicion<input value={selected.position} onChange={(e) => updateSelected("position", e.target.value)} /></label>
-          <label>Goles<input type="number" value={selected.goals} onChange={(e) => updateSelected("goals", Number(e.target.value))} /></label>
+          <label>Posición<input value={selected.position} onChange={(e) => updateSelected("position", e.target.value)} /></label>
+          <label className="checkbox-field"><input type="checkbox" checked={selected.active} onChange={(e) => updateSelected("active", e.target.checked)} /> Jugador activo en plantilla</label>
+          </div></section><section className="edit-card"><h2>Estadísticas</h2><div className="edit-grid"><label>Goles<input type="number" value={selected.goals} onChange={(e) => updateSelected("goals", Number(e.target.value))} /></label>
           <label>Asistencias<input type="number" value={selected.assists} onChange={(e) => updateSelected("assists", Number(e.target.value))} /></label>
           <label>Partidos<input type="number" value={selected.appearances} onChange={(e) => updateSelected("appearances", Number(e.target.value))} /></label>
           <label>Minutos<input type="number" value={selected.minutes} onChange={(e) => updateSelected("minutes", Number(e.target.value))} /></label>
           <label>Titularidades<input type="number" value={selected.starterAppearances} onChange={(e) => updateSelected("starterAppearances", Number(e.target.value))} /></label>
           <label>Suplencias<input type="number" value={selected.substituteAppearances} onChange={(e) => updateSelected("substituteAppearances", Number(e.target.value))} /></label>
           <label>MVP conseguidos<input type="number" value={selected.mvpCount} onChange={(e) => updateSelected("mvpCount", Number(e.target.value))} /></label>
-          <label className="checkbox-field"><input type="checkbox" checked={selected.active} onChange={(e) => updateSelected("active", e.target.checked)} /> Jugador activo en plantilla</label>
-          <div className="photo-upload-field">
-            <span>Foto del jugador</span>
-            <div className="photo-upload-preview">{selected.photo ? <img src={selected.photo} alt={selected.name} /> : <span>{selected.name.slice(0, 1)}</span>}</div>
-            <label className="file-upload-button">Subir foto<input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml,.svg" onChange={(e) => { const file = e.target.files?.[0]; if (file) void uploadPlayerPhoto(file); e.currentTarget.value = ""; }} /></label>
-            {selected.photo && <button className="reset-button" type="button" onClick={() => updateSelected("photo", "")}>Quitar foto</button>}
-            {photoStatus && <small>{photoStatus}</small>}
-          </div>
-          <label className="full-field">Descripcion<textarea value={selected.bio} onChange={(e) => updateSelected("bio", e.target.value)} /></label>
-        </div>
-        <section className="private-profile-editor">
+          </div></section><section className="edit-card"><label className="full-field">Descripción<textarea value={selected.bio} onChange={(e) => updateSelected("bio", e.target.value)} /></label></section></>}{playerTab==="Perfil deportivo" && <section className="private-profile-editor">
           <div className="private-profile-heading"><div><span className="section-label">FICHA INTERNA · SOLO JUNTA</span><h3>Perfil deportivo</h3><p>Estos datos no se muestran en la web pública.</p></div><span>Privado</span></div>
           {privateProfile ? <div className="edit-grid private-profile-grid">
             <label>Edad<input type="number" value={privateProfile.age ?? ""} onChange={(e) => updatePrivateProfile("age", e.target.value ? Number(e.target.value) : null)} /></label>
@@ -223,41 +226,43 @@ export default function AdminPage() {
             <label>Pie dominante<input value={privateProfile.dominantFoot} onChange={(e) => updatePrivateProfile("dominantFoot", e.target.value)} /></label>
             <label>Posición natural<input value={privateProfile.naturalPosition} onChange={(e) => updatePrivateProfile("naturalPosition", e.target.value)} /></label>
             <label>Posiciones secundarias<input value={privateProfile.secondaryPositions} onChange={(e) => updatePrivateProfile("secondaryPositions", e.target.value)} /></label>
-            <label className="full-field">Análisis<textarea rows={7} value={privateProfile.analysis} onChange={(e) => updatePrivateProfile("analysis", e.target.value)} placeholder="Resumen de comportamientos y tendencias" /></label>
-            <label className="full-field">Claves de aprovechamiento<textarea rows={6} value={privateProfile.keysToUse} onChange={(e) => updatePrivateProfile("keysToUse", e.target.value)} /></label>
-            <label className="full-field">Precauciones<textarea rows={6} value={privateProfile.cautions} onChange={(e) => updatePrivateProfile("cautions", e.target.value)} /></label>
-            <label className="full-field">Encaje táctico<textarea rows={4} value={privateProfile.tacticalFit} onChange={(e) => updatePrivateProfile("tacticalFit", e.target.value)} /></label>
+            <details className="full-field"><summary>Análisis</summary>{isAdmin?<RichTextEditor label="Análisis" value={privateProfile.analysis} onChange={value=>updatePrivateProfile("analysis",value)}/>:<RichTextDisplay value={privateProfile.analysis}/>}</details>
+            <details className="full-field"><summary>Claves de aprovechamiento</summary>{isAdmin?<RichTextEditor label="Claves de aprovechamiento" value={privateProfile.keysToUse} onChange={value=>updatePrivateProfile("keysToUse",value)}/>:<RichTextDisplay value={privateProfile.keysToUse}/>}</details>
+            <details className="full-field"><summary>Precauciones</summary>{isAdmin?<RichTextEditor label="Precauciones" value={privateProfile.cautions} onChange={value=>updatePrivateProfile("cautions",value)}/>:<RichTextDisplay value={privateProfile.cautions}/>}</details>
+            <details className="full-field"><summary>Encaje táctico</summary>{isAdmin?<RichTextEditor label="Encaje táctico" value={privateProfile.tacticalFit} onChange={value=>updatePrivateProfile("tacticalFit",value)}/>:<RichTextDisplay value={privateProfile.tacticalFit}/>}</details>
           </div> : <p className="muted">{profileStatus || "Selecciona un jugador guardado para cargar su ficha interna."}</p>}
           {profileStatus && privateProfile && <p className="private-profile-status">{profileStatus}</p>}
-          <div className="private-comments"><h4>Comentarios de la junta</h4>{profileComments.length ? <div className="private-comment-list">{profileComments.map((comment) => <article key={comment.id}><strong>{comment.authorName}</strong><time>{new Date(comment.createdAt.replace(" ", "T") + "Z").toLocaleDateString("es-ES")}</time><p>{comment.body}</p></article>)}</div> : <p className="muted">Todavía no hay comentarios para esta ficha.</p>}<label>Añadir comentario<textarea value={commentDraft} onChange={(e) => setCommentDraft(e.target.value)} placeholder="Tu observación para la junta…" /></label><button className="text-action" type="button" onClick={() => void addProfileComment()}>Guardar comentario</button></div>
-        </section>
-        <button className="save-button" onClick={save}>{selected.id ? "Guardar cambios" : "Crear jugador"}</button>
-        {selected.id && <button className="delete-button" onClick={async () => { if (!confirm(`¿Eliminar a ${selected.name}? Se quitará también de partidos y alineaciones guardadas.`)) return; await deletePlayer(selected.id); setSelected(null); }}>Eliminar jugador</button>}
+          </section>}{playerTab==="Comentarios" && <section className="edit-card"><div className="private-comments"><h4>Comentarios de la junta</h4>{profileComments.length ? <div className="private-comment-list">{profileComments.map((comment) => <article key={comment.id}><strong>{comment.authorName}</strong><time>{new Date(comment.createdAt.replace(" ", "T") + "Z").toLocaleDateString("es-ES")}</time><p>{comment.body}</p></article>)}</div> : <p className="muted">Todavía no hay comentarios para esta ficha.</p>}<label>Añadir comentario<textarea value={commentDraft} onChange={(e) => setCommentDraft(e.target.value)} placeholder="Tu observación para la junta…" /></label><button className="text-action" type="button" onClick={() => void addProfileComment()}>Guardar comentario</button></div>
+        </section>}<button className="save-button" onClick={save}>{selected.id ? "Guardar cambios" : "Crear jugador"}</button>
+        {isAdmin && selected.id && <button className="delete-button" onClick={async () => { if (!confirm(`¿Eliminar a ${selected.name}? Se quitará también de partidos y alineaciones guardadas.`)) return; await deletePlayer(selected.id); setSelected(null); }}>Eliminar jugador</button>}
         {saved && <span className="saved-notice">Cambios guardados.</span>}
       </section> : <section className="edit-empty"><span>←</span><p>Selecciona un jugador para editar su ficha.</p></section>}
     </div>}</> : <div className="feed-news-editor">
-      <NewsFeed news={news} edit={item=>{setSelectedNews(item || blankNews());setNewsImageStatus("");revealEditPanel()}}/>
-      {selectedNews ? <section className="edit-card" ref={editPanelRef}>
-        <span className="section-label">{selectedNews.id ? "EDITANDO NOTICIA" : "NUEVA NOTICIA"}</span>
-        <h2>{selectedNews.id ? selectedNews.title : "Nueva noticia"}</h2>
-        <div className="edit-grid">
-          <label className="full-field">Titulo<input value={selectedNews.title} onChange={(e) => updateSelectedNews("title", e.target.value)} /></label>
-          <label>Etiqueta<input list="club-tags" value={selectedNews.tag} onChange={(e) => updateSelectedNews("tag", e.target.value)} /><datalist id="club-tags">{["Club","Cumpleaños","Jugadores","Partidos"].map(tag=><option key={tag} value={tag}/>)}</datalist></label>
+      {!selectedNews && <NewsFeed news={news} edit={item=>{setSelectedNews(item || blankNews());setNewsImageStatus("");setPreviewNews(false);window.scrollTo(0,0)}}/>}
+      {selectedNews ? <section className="news-workspace" ref={editPanelRef}>
+        <button className="text-link" onClick={()=>setSelectedNews(null)}>← Administración</button>
+        <h1>{selectedNews.id?"Editar noticia":"Nueva noticia"}</h1>
+        <section className="edit-card"><h2><Info/>Información</h2><div className="edit-grid">
+          <label className="full-field">Título<input value={selectedNews.title} onChange={(e) => updateSelectedNews("title", e.target.value)} /></label>
+          <label>Etiqueta<select value={selectedNews.tag} onChange={e=>updateSelectedNews("tag",e.target.value)}>{Array.from(new Set([selectedNews.tag,"CLUB","JUGADORES","PARTIDOS"])).filter(Boolean).map(tag=><option key={tag} value={tag}>{tag.slice(0,1).toUpperCase()+tag.slice(1).toLowerCase()}</option>)}</select></label>
           <label>Fecha<input type="date" value={selectedNews.date} onChange={(e) => updateSelectedNews("date", e.target.value)} /></label>
-          <label>Estilo<select value={selectedNews.accent} onChange={(e) => updateSelectedNews("accent", e.target.value)}><option value="gold">Dorado</option><option value="dark">Oscuro</option><option value="cream">Crema</option></select></label>
+          <label className="full-field">Estilo<select value={selectedNews.accent} onChange={(e) => updateSelectedNews("accent", e.target.value)}><option value="gold">Dorado</option><option value="dark">Oscuro</option><option value="cream">Crema</option></select></label>
+        </div></section><section className="edit-card"><h2><Pencil/>Redacción</h2>
           <label className="full-field">Resumen<textarea value={selectedNews.excerpt} onChange={(e) => updateSelectedNews("excerpt", e.target.value)} /></label>
-          <label className="full-field">Contenido<textarea rows={8} value={selectedNews.content} onChange={(e) => updateSelectedNews("content", e.target.value)} /></label>
+          <NewsCopyEditor value={selectedNews.content} onChange={v=>updateSelectedNews("content",v)}/></section>
+          <section className="edit-card"><h2><Newspaper/>Publicación</h2>
           <div className="photo-upload-field news-image-upload full-field">
             <span>Imagen de la noticia</span>
             <div className="news-upload-preview">{selectedNews.image ? <img src={selectedNews.image} alt={selectedNews.title || "Imagen de noticia"} /> : <span>IMG</span>}</div>
-            <label className="file-upload-button">Subir imagen<input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml,.svg" onChange={(e) => { const file = e.target.files?.[0]; if (file) void uploadNewsImage(file); e.currentTarget.value = ""; }} /></label>
+            <label className="file-upload-button">{selectedNews.image?"Cambiar imagen":"Subir imagen"}<input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml,.svg" onChange={(e) => { const file = e.target.files?.[0]; if (file) void uploadNewsImage(file); e.currentTarget.value = ""; }} /></label>
             {selectedNews.image && <button className="reset-button" type="button" onClick={() => updateSelectedNews("image", "")}>Quitar imagen</button>}
             {newsImageStatus && <small>{newsImageStatus}</small>}
           </div>
           <label className="checkbox-field"><input type="checkbox" checked={selectedNews.published} onChange={(e) => updateSelectedNews("published", e.target.checked)} /> Publicar noticia</label>
-        </div>
-        <button className="save-button" onClick={saveNewsItem}>{selectedNews.id ? "Guardar noticia" : "Crear noticia"}</button>
-        {isAdmin && selectedNews.id && <button className="delete-button" onClick={async () => { await deleteNews(selectedNews.id); setSelectedNews(null); }}>Eliminar</button>}
+        </section>
+        {previewNews && <article className="edit-card news-preview"><h2>{selectedNews.title}</h2><p>{selectedNews.excerpt}</p>{selectedNews.image && <img alt="" src={selectedNews.image}/>}<NewsCopy value={selectedNews.content}/></article>}
+        <div className="news-actions"><button className="reset-button" aria-expanded={previewNews} onClick={()=>setPreviewNews(!previewNews)}><Eye size={16}/> Vista previa</button><button className="save-button" onClick={saveNewsItem}>{selectedNews.id ? "Guardar noticia" : "Crear noticia"}</button></div>
+        {isAdmin && selectedNews.id && <button className="delete-button" onClick={async () => { await deleteNews(selectedNews.id); setSelectedNews(null); }}>Eliminar noticia</button>}
       </section> : <Link className="text-link" href="/noticias">Ver noticias →</Link>}
     </div>}
   </main>;

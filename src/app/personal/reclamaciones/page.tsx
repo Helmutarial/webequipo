@@ -19,7 +19,7 @@ export default function Claims(){
     <div className="page-intro">
       <span className="section-label">BUZÓN DEL CLUB</span>
       <h1>Reclamaciones<span>.</span></h1>
-      <p>Tu opinión cuenta. Incluso cuando no estamos de acuerdo con el árbitro.</p>
+      <p>Tu opinión cuenta. Incluso cuando no estemos de acuerdo contigo.</p>
     </div>
     {session ? <Inbox key={session.email} admin={session.role==="ADMIN"}/> :
       <Link href="/iniciar-sesion" className="text-link">Iniciar sesión →</Link>}
@@ -63,7 +63,7 @@ function Inbox({admin}:{admin:boolean}){
         <div className="claim-options">
           {categories.map((category,i)=>{
             const Icon=icons[i];
-            return <button key={category} type="button" aria-pressed={i===index} onClick={()=>choose(i)}><Icon/>{category}</button>;
+            return <button key={category} type="button" aria-pressed={i===index} onClick={()=>choose(i)}><Icon/><span>{category}</span></button>;
           })}
         </div>
         <label>Asunto<input name="subject" required maxLength={maxSubject} placeholder="Ponle un título a tu obra maestra"/></label>
@@ -71,11 +71,11 @@ function Inbox({admin}:{admin:boolean}){
         <small className="claim-count">{body.length}/{maxMessage}</small>
         <label className="claim-mask">
           <input type="checkbox" checked={disguise} onChange={e=>mask(e.target.checked)}/>
-          <span>Modo incógnito de pega
-            <small aria-live="polite">{disguise?"El VAR te ha pillado. ":""}La junta verá tu nombre aunque marques esta casilla.</small>
+          <span>Hacer el comentario anónimo
+            {disguise && <small role="status">¿Anónimo? Al presi no se le escapa nada</small>}
           </span>
         </label>
-        <button className="claim-submit" type="submit"><Send/>{busy?"Enviando…":"Enviar a la junta"}</button>
+        <button className="claim-submit" type="submit"><Send/>{busy?"Enviando…":disguise?"Enviar con mi nombre a la junta":"Enviar a la junta"}</button>
       </fieldset>
       {message && <p role="status">{message}</p>}
     </form>

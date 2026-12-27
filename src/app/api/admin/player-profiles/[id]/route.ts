@@ -5,7 +5,7 @@ import { NextRequest, NextResponse } from "next/server";
 import fs from "node:fs/promises";
 import path from "node:path";
 import * as XLSX from "xlsx";
-import { isAdminRequest, reportReader } from "@/lib/auth";
+import { isStaffRequest,isAdminRequest, reportReader } from "@/lib/auth";
 import { getDatabase } from "@/lib/db";
 import { getDataDirectory } from "@/lib/data-directory";
 import { privatePlayerProfileSeeds } from "@/lib/private-player-profiles";
@@ -60,7 +60,7 @@ export async function GET(_: NextRequest, { params }: { params: Promise<{ id: st
 }
 
 export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  if (!(await isAdminRequest())) return NextResponse.json({ error: "No autorizado" }, { status: 403 });
+  if (!(await isStaffRequest())) return NextResponse.json({ error: "No autorizado" }, { status: 403 });
   const { id } = await params;
   const body = await request.json();
   const database = await getDatabase();
@@ -70,6 +70,10 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     const key=typeof body.birthday==="string" ? birthdayKey(body.birthday) : null;
     if (key===null) return new Response(null,{status:400});
     await database.run("INSERT OR REPLACE INTO roster_birthdays(player_id,month_day) VALUES(?,?)",id,key);
+  }
+  if(!await isAdminRequest()){
+    await database.run("INSERT INTO player_private_profiles(player_id,age,height_cm,weight_kg,dominant_foot,natural_position,secondary_positions,updated_at) VALUES(?,?,?,?,?,?,?,datetime('now')) ON CONFLICT(player_id) DO UPDATE SET age=excluded.age,height_cm=excluded.height_cm,weight_kg=excluded.weight_kg,dominant_foot=excluded.dominant_foot,natural_position=excluded.natural_position,secondary_positions=excluded.secondary_positions,updated_at=excluded.updated_at",id,asNumberOrNull(body.age),asNumberOrNull(body.heightCm),asNumberOrNull(body.weightKg),String(body.dominantFoot||""),String(body.naturalPosition||""),String(body.secondaryPositions||""));
+    return NextResponse.json({ok:true});
   }
   const previous=await database.get("SELECT analysis,keys_to_use AS keysToUse,cautions,tactical_fit AS tacticalFit FROM player_private_profiles WHERE player_id=?",id);
   const original=await excelNarrative(id);

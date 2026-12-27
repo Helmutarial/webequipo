@@ -12,7 +12,7 @@ export default function NewsPage() {
   const { news, loading } = useNews();
   const [filter, setFilter] = useEntryState("filter","");
   const published = news.filter(item => item.published);
-  const tags = [...new Set(["club","cumpleaños","jugadores","partidos",...published.map(item => tagKey(item.tag)).filter(Boolean)])]
+  const tags = [...new Set(["club","jugadores","partidos",...published.map(item => tagKey(item.tag)).filter(Boolean)])]
     .sort((a, b) => a.localeCompare(b, "es"));
   const selected = tags.includes(filter) ? filter : "";
   const articles = selected ? published.filter(item => tagKey(item.tag) === selected) : published;

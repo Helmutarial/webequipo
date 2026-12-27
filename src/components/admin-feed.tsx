@@ -1,6 +1,6 @@
 "use client";
 
-import { Cake, Clock, Search, Shield, Users } from "lucide-react";
+import { Clock, Search, Shield, Users } from "lucide-react";
 import { useState } from "react";
 import type { NewsItem } from "@/lib/news";
 
@@ -11,7 +11,7 @@ function Ball(){
     <circle cx="12" cy="12" r="10"/><path d="M12 7l5 4-2 5H9l-2-5zM12 7V4l-3-2m3 2 3-2M7 11 4 10 3 7m1 3-2 3m15-2 3-1 1-3m-1 3 2 3M9 16l-2 3-3-1m3 1 2 3m6-6 2 3 3-1m-3 1-2 3"/>
   </svg>;
 }
-const icons:Record<string,typeof Ball|typeof Shield>={Partidos:Ball,Club:Shield,Cumpleaños:Cake,Jugadores:Users,Junta:Shield,Pendientes:Clock};
+const icons:Record<string,typeof Ball|typeof Shield>={Partidos:Ball,Club:Shield,Jugadores:Users,Junta:Shield,Pendientes:Clock};
 
 export function FeedTools({subject,filters,query,search,filter,select,create}:{
   subject:string;filters:string[];query:string;search:(value:string)=>void;filter:string;select:(value:string)=>void;create?:()=>void;
@@ -31,10 +31,10 @@ export function FeedTools({subject,filters,query,search,filter,select,create}:{
 }
 
 const newsDate=new Intl.DateTimeFormat("es-ES",{day:"2-digit",month:"short",year:"numeric",timeZone:"UTC"});
-const categories=["Todas","Partidos","Club","Cumpleaños","Jugadores"];
+const categories=["Todas","Partidos","Club","Jugadores"];
 function category(tag:string){
   const key=fold(tag);
-  return key.startsWith("jugador")?"Jugadores":key.startsWith("partido")?"Partidos":key.startsWith("cumple")?"Cumpleaños":"Club";
+  return key.startsWith("jugador")?"Jugadores":key.startsWith("partido")?"Partidos":"Club";
 }
 
 export function NewsFeed({news,edit}:{news:NewsItem[];edit:(item?:NewsItem)=>void}){

@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getRequestSession, isAdminRequest } from "@/lib/auth";
+import { getRequestSession, isStaffRequest } from "@/lib/auth";
 import { getDatabase } from "@/lib/db";
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  if (!(await isAdminRequest())) return NextResponse.json({ error: "No autorizado" }, { status: 403 });
+  if (!(await isStaffRequest())) return NextResponse.json({ error: "No autorizado" }, { status: 403 });
   const session = await getRequestSession();
   const { id: playerId } = await params;
   const body = String((await request.json()).body || "").trim();

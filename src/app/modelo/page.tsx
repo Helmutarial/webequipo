@@ -10,5 +10,5 @@ export default async function ModelPage() {
   );
   const model=member && await db.get("SELECT value FROM app_meta WHERE key='club_game_model'");
   return <Board key={session?.email || "guest"} admin={member?.role==="ADMIN" && session?.role==="ADMIN"} linked={!!member?.playerId}
-    member={!!member} playerName={member?.name} model={model?.value??""}/>;
+    member={!!member} playerName={member?.name||session?.name} model={model?.value??""}/>;
 }

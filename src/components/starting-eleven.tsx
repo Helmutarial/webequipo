@@ -7,9 +7,7 @@ type Starter={
   name:string; id?:string; photo?:string; number?:number;
   goals?:number; assists?:number; exit?:number;
 };
-const lines=[
-  ["DC"],["MPI","MP","MPD"],["MC","MCD"],["LI","DFC","DFC","LD"],["POR"]
-];
+import { positions as lines } from "@/lib/recorded-formations";
 
 function Boot(){
   return <svg viewBox="0 0 32 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -17,7 +15,7 @@ function Boot(){
   </svg>;
 }
 
-function Grass(){
+export function Grass(){
   return <svg className="xi-lines" viewBox="0 0 730 950" preserveAspectRatio="none" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden>
     <path d="M0 475H730"/><circle cx="365" cy="475" r="74"/><circle cx="365" cy="475" r="3" fill="currentColor"/>
     {[0,180].map(angle=><g key={angle} transform={"rotate("+angle+" 365 475)"}>
@@ -65,11 +63,10 @@ export function StartingEleven({rows,match,season}:{rows:(Starter|null)[][];matc
     </div>:<details className="xi-rules">
       <summary>Selección según rendimiento y posiciones registradas.<strong>Ver criterios <ArrowRight/></strong></summary>
       <dl>
-        <dt>Participación</dt><dd>Entran los jugadores con minutos en partidos de Liga finalizados esta temporada.</dd>
-        <dt>Minutos</dt><dd>1 punto por cada 90 minutos, proporcional al tiempo jugado.</dd>
-        <dt>Goles y asistencias</dt><dd>1 punto por cada gol y 1 por cada asistencia.</dd>
-        <dt>MVP</dt><dd>2 puntos por cada reconocimiento.</dd>
-        <dt>Selección</dt><dd>Se prioriza la puntuación y, en caso de empate, los minutos. Cada jugador ocupa un solo puesto compatible con su ficha. Los polivalentes pueden cambiar de puesto para completar el once.</dd>
+        <dt>Minutos · 25 %</dt><dd>Tiempo en el puesto registrado en el acta de Liga. Una sustitución por sí sola no acredita una posición.</dd>
+        <dt>Rendimiento · 60 %</dt><dd>Un gol vale 3 puntos en defensa o portería, 2 en MC o MCD y 1 en ataque. Una asistencia vale 1. Defensas y porteros suman 1 por una portería a cero jugando el partido completo.</dd>
+        <dt>MVP · 15 %</dt><dd>Cada premio cuenta en el puesto registrado en ese partido.</dd>
+        <dt>Selección</dt><dd>Cada criterio se compara con el mejor registro del puesto. Se cubren los puestos acreditados y se elige la combinación con mayor puntuación total. Cada jugador aparece una vez.</dd>
       </dl>
     </details>}
   </section>;

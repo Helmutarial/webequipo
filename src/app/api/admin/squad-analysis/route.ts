@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { isAdminRequest } from "@/lib/auth";
+import { isStaffRequest,isAdminRequest } from "@/lib/auth";
 import { getDatabase } from "@/lib/db";
 
 export async function GET() {
-  if (!(await isAdminRequest())) return NextResponse.json({ error: "No autorizado" }, { status: 403 });
+  if (!(await isStaffRequest())) return NextResponse.json({ error: "No autorizado" }, { status: 403 });
   const database = await getDatabase();
   const record = await database.get<{ payload: string; updated_at: string }>("SELECT payload, updated_at FROM squad_analysis WHERE id='2026-27'");
   let analysis = {};

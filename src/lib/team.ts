@@ -1,4 +1,4 @@
-export type Role = "ADMIN" | "NEWS_EDITOR" | "USER";
+export type Role = "ADMIN" | "NEWS_EDITOR" | "BOARD" | "FAN" | "USER";
 
 export type Player = {
   christmas2026?: {minutes:number; appearances:number; goals:number; assists:number; mvpCount:number};
@@ -27,6 +27,11 @@ export const BOARD_ADMIN_ACCOUNTS = [
   { name: "Moreno", email: "gmorenoalcala22@gmail.com", playerId: "moreno" },
 ] as const;
 
+export function registrationRole(playerId:string,email:string): Role {
+  const member=boardAdminForEmail(email);
+  if(member?.playerId===playerId && ["moreno","pedro"].includes(playerId))return "ADMIN";
+  return ["caspilla","corisco","mario"].includes(playerId)?"BOARD":"USER";
+}
 export const boardAdminForEmail = (email: string) => BOARD_ADMIN_ACCOUNTS.find((account) => account.email === email.trim().toLowerCase());
 
 export const initialPlayers: Player[] = [

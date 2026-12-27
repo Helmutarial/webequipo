@@ -25,8 +25,8 @@ import { Laurel } from "@/components/laurel";
 
 export default function Home() {
   const { matches, loading } = useMatches();
-  const {data:official} = useOfficialCompetition("2026/27");
-  const standing = standingsWithRegisteredResults(official,matches,"2026/27").find(row=>row.team.toUpperCase().includes("ALDAPAN GORA"));
+  const {data:official, loading:officialLoading} = useOfficialCompetition("2026/27");
+  const standing = loading || officialLoading ? undefined : standingsWithRegisteredResults(official,matches,"2026/27").find(row=>row.team.toUpperCase().includes("ALDAPAN GORA"));
   const nextMatch = [...matches].filter((match) => match.season === "2026/27" && match.competition.startsWith("Liga") && match.status === "upcoming" && new Date(match.date).getTime() >= Date.now()).sort((a, b) => a.date.localeCompare(b.date))[0];
 
   const { players } = useTeam();
@@ -68,8 +68,7 @@ export default function Home() {
           const home = match?.isHome !== false;
           const finished = match?.status === "finished";
           const result = finished ? form.at(-1)?.result : undefined;
-          const href = match && "/partidos/"+encodeURIComponent(match.id)+"?vista="+(finished?"mvp":"convocatoria");
-          const pending = items?.find(item=>item.href===href) ?? reminders.attendance.find(item=>item.href===href);
+          const pending = finished && match ? items?.find(item=>item.href==="/partidos/"+encodeURIComponent(match.id)+"?vista=mvp") : undefined;
           return <div key={title} className="fixture-group">
           <article>
             <header><h2>{title}</h2>{match && <time dateTime={match.date}>{matchDate(match.date)}</time>}</header>

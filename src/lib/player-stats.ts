@@ -1,10 +1,12 @@
 import { Match } from "@/lib/matches";
 import { Player } from "@/lib/team";
 
-type PlayerTotals = Pick<Player, "goals" | "assists" | "appearances" | "minutes" | "starterAppearances" | "substituteAppearances" | "mvpCount">;
+type DefensiveStats = { conceded:number; defensiveMinutes:number; cleanSheets:number };
+type PlayerTotals = DefensiveStats & Pick<Player, "goals" | "assists" | "appearances" | "minutes" | "starterAppearances" | "substituteAppearances" | "mvpCount">;
 type PlayerReference = string | Pick<Player, "id" | "name" | "alias">;
 
 const emptyTotals = (): PlayerTotals => ({
+  conceded:0, defensiveMinutes:0, cleanSheets:0,
   goals: 0,
   assists: 0,
   appearances: 0,
@@ -65,7 +67,54 @@ export function calculatePlayerStats(matches: Match[], players: PlayerReference[
   };
 
   for (const match of matches.filter((item) => item.status === "finished" && (!options.season || item.season === options.season) && (!options.leagueOnly || item.competition.startsWith("Liga")))) {
-    for (const row of matchMinutes(match, resolvePlayer)) {
+    const rows = matchMinutes(match, resolvePlayer);
+    const score = match.isHome === false ? match.homeScore : match.awayScore;
+    const opponent = simplifyPlayerReference(match.opponent);
+    const isRivalGoal = (event:Match["events"][number]) => event.type === "goal" &&
+      [opponent,"rival",simplifyPlayerReference(match.opponentShort)].includes(simplifyPlayerReference(event.player));
+    const goals = match.events.filter(isRivalGoal);
+    const complete = goals.length === score && goals.every(g=>g.minute>0 && !/sin registrar/i.test(g.detail ?? ""));
+    // Preserve acta order for a goal and substitution recorded in the same minute.
+    const duration=match.duration || 90;
+    const onField=new Map<string,number>();
+    const stints=new Map<string,number>();
+    const conceded=new Map<string,number>();
+    const changed=new Set<string>();
+    for (const ref of match.starters) {
+      const id=resolvePlayer(ref);
+      if(id) onField.set(id,0);
+    }
+    function leave(id:string|undefined,minute:number) {
+      if(!id || !onField.has(id)) return;
+      stints.set(id,(stints.get(id) ?? 0)+minute-onField.get(id)!);
+      onField.delete(id);
+    }
+    for (const event of [...match.events].sort((a,b)=>a.minute-b.minute)) {
+      const minute=Math.max(0,Math.min(event.minute,duration));
+      const id=resolvePlayer(event.player);
+      if(event.type==="substitution" || event.type==="red") {
+        const out=event.type==="red"?id:resolvePlayer(event.relatedPlayer);
+        if(out) changed.add(out);
+        leave(out,minute);
+        if(event.type==="substitution" && id && !onField.has(id)) {
+          changed.add(id);
+          onField.set(id,minute);
+        }
+      } else if(isRivalGoal(event)) {
+        for(const active of onField.keys()) conceded.set(active,(conceded.get(active) ?? 0)+1);
+      }
+    }
+    for(const id of onField.keys()) leave(id,duration);
+    for(const [id,minutes] of stints) {
+      const full=minutes===duration && !changed.has(id);
+      // The final score alone settles a shutout or an uninterrupted full appearance.
+      if(score==null || minutes<=0 || !(complete || full || score===0)) continue;
+      const against=full || score===0 ? score : conceded.get(id) ?? 0;
+      add(id,"conceded",against);
+      add(id,"defensiveMinutes",minutes);
+      if(minutes>=60 && against===0) add(id,"cleanSheets");
+    }
+    for (const row of rows) {
       add(row.playerId, "appearances");
       add(row.playerId, row.role === "Titular" ? "starterAppearances" : "substituteAppearances");
       add(row.playerId, "minutes", row.minutes);
@@ -120,4 +169,12 @@ function matchMinutes(match: Match, resolvePlayer: ReturnType<typeof createPlaye
   return [...rows.values()]
     .map(row => ({ ...row, dismissed: redCards.get(row.playerId) === row.outMinute }))
     .sort((a, b) => (a.role === "Titular" ? 0 : 1) - (b.role === "Titular" ? 0 : 1) || b.minutes - a.minutes);
+}
+
+export function cleanSheetWeight(position:string) {
+  const role=position.trim().toUpperCase().split(/[\s/,–-]+/)[0];
+  if (/^(POR|PT|GK|DF|LI|LD|CAR|DEF|LAT)/.test(role)) return 3;
+  if (/^(M|CENTRO|VOL)/.test(role)) return 2;
+  if (/^(DC|DEL|EI|ED|EXT|SD|ATA)/.test(role)) return 1;
+  return 0;
 }

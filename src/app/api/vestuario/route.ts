@@ -12,7 +12,7 @@ async function access() {
   const db = await getDatabase();
   const user = await db.get<{role:string; playerId:string}>("SELECT role,playerId FROM users WHERE email=? AND status='APPROVED'", session.email);
   if (!user) return;
-  const admin = user.role === "ADMIN" && session.role === "ADMIN";
+  const admin = ["BOARD","ADMIN"].includes(user.role) && session.role===user.role;
   if (admin || user.playerId) return { db, admin, playerId:user.playerId };
 }
 

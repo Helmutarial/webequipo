@@ -3,8 +3,8 @@ import path from "node:path";
 import sqlite3 from "sqlite3";
 import { open, Database } from "sqlite";
 import * as XLSX from "xlsx";
-import { calculatePlayerStats } from "./player-stats";
-import { initialPlayers } from "@/lib/team";
+import { calculatePlayerStats, cleanSheetWeight } from "./player-stats";
+import { initialPlayers, registrationRole } from "@/lib/team";
 import { initialNews } from "@/lib/news";
 import { initialMatches, season2026Matches, type MatchEvent } from "@/lib/matches";
 import { jdmMatches2025 } from "@/lib/jdm-2025-26";
@@ -1098,28 +1098,53 @@ async function initializeDatabase() {
   if (!userFields.some(field=>field.name==="last_entry")) await database.exec("ALTER TABLE users ADD COLUMN last_entry TEXT");
   if (!userFields.some(field=>field.name==="approval_push")) await database.exec("ALTER TABLE users ADD COLUMN approval_push TEXT");
   if (!matchFields.some(field=>field.name==="lineup")) await database.exec("ALTER TABLE matches ADD COLUMN lineup TEXT");
+  // El acta original usa identificadores antiguos. Conservar los vínculos actuales
+  // aunque la ficha del goleador se haya vuelto a crear con otro identificador.
+  const tejarId = "liga-2026-27-ef-tejar";
+  const tejarKey = "goal_minutes_v3_" + tejarId;
+  const tejar = await database.get("SELECT opponent, events FROM matches WHERE id=? AND homeScore=6 AND awayScore=4 AND NOT EXISTS (SELECT 1 FROM app_meta WHERE key=?)", tejarId, tejarKey);
+  if (tejar) {
+    const events: MatchEvent[] = JSON.parse(tejar.events);
+    const roster = await database.all<{id:string; name:string}[]>("SELECT id,name FROM players");
+    const goals = events.filter(e => e.type === "goal" && e.player !== tejar.opponent);
+    const timeline = events.filter(e => e.type !== "goal");
+    const scorers: [number,string,string][] = [
+      [15,"juanma","Juanma"], [30,"ortiz","Ortiz"], [35,"ortiz","Ortiz"],
+      [40,"corisco","Sergio"], [55,"mauro-m","Mauro"], [65,"padri","Padri"]
+    ];
+    const remaining = [...goals];
+    const resolved = scorers.map(([,id,name]) => {
+      const index = remaining.findIndex(e => e.player === id || e.player.toLowerCase() === name.toLowerCase()
+        || roster.some(p => p.id === e.player && p.name.trim().toLowerCase() === name.toLowerCase()));
+      return index < 0 ? undefined : remaining.splice(index,1)[0];
+    });
+    for (const [i,[minute,id]] of scorers.entries()) {
+      // Si falta la ficha, el acta de importación conserva el orden de los goles.
+      const goal: MatchEvent = resolved[i] ?? remaining.shift() ?? {type:"goal", player:id, minute};
+      timeline.push({...goal, minute, detail:goal.detail?.replace(" · minuto sin registrar","")});
+    }
+    for (const minute of [20,70,80,85]) timeline.push({type:"goal", player:tejar.opponent, minute});
+    timeline.sort((a,b) => a.minute-b.minute);
+    await database.run("UPDATE matches SET events=?,updated_at=datetime('now') WHERE id=?",JSON.stringify(timeline),tejarId);
+    await database.run("INSERT OR IGNORE INTO app_meta (key,value) VALUES (?, '1')",tejarKey);
+  }
   const goalMinutes: Record<string,[Record<string,number[]>,number[]]> = {
     tato: [{juanjo:[10],"Gol en propia puerta":[35],izan:[40]},[20,65,85]],
     aula: [{moreno:[10],ortiz:[40]},[35,65]],
     "atletico-jabalis": [{"mauro-m":[35],juanjo:[75]},[]],
     "boston-turradores": [{},[35,55,75]],
     "acdm-cam": [{moreno:[20]},[5,80]],
-    "ef-tejar": [{juanma:[15],ortiz:[30,35],corisco:[40],"mauro-m":[55],padri:[65]},[20,70,80,85]],
   };
   for (const [slug,[ours,theirs]] of Object.entries(goalMinutes)) {
     const id = "liga-2026-27-"+slug;
-    const key = (slug==="ef-tejar" ? "goal_minutes_v2_" : "goal_minutes_v1_")+id;
+    const key = "goal_minutes_v1_"+id;
     const game = await database.get("SELECT opponent,events FROM matches WHERE id=? AND status='finished' AND NOT EXISTS (SELECT 1 FROM app_meta WHERE key=?)",id,key);
     if (!game) continue;
     const events: MatchEvent[] = JSON.parse(game.events);
     const scored = events.filter(e=>e.type==="goal" && e.player!==game.opponent);
     const conceded = events.filter(e=>e.type==="goal" && e.player===game.opponent);
     if (scored.length!==Object.values(ours).flat().length || conceded.length>theirs.length) continue;
-    const minutes = scored.map(event=>{
-      const player = event.player.trim().toLowerCase();
-      const key = slug==="ef-tejar" ? (player==="sergio" ? "corisco" : player==="mauro" ? "mauro-m" : player) : event.player;
-      return ours[key]?.shift();
-    });
+    const minutes = scored.map(event=>ours[event.player]?.shift());
     if (minutes.some(minute=>minute===undefined)) continue;
     scored.forEach((event,i)=>{
       event.minute=minutes[i]!;
@@ -1200,6 +1225,12 @@ async function initializeDatabase() {
   }
   // Preserve the initial catalogue, including when an older story is edited.
   await database.exec(`
+    CREATE TABLE IF NOT EXISTS personal_match_analysis(
+      match_id TEXT NOT NULL REFERENCES matches(id) ON DELETE CASCADE,
+      player_id TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+      body TEXT NOT NULL, PRIMARY KEY(match_id,player_id)
+    );
+    CREATE TABLE IF NOT EXISTS fan_responses(fan TEXT NOT NULL, fixture TEXT NOT NULL, kind TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY(fan, fixture, kind));
     CREATE TABLE IF NOT EXISTS club_teams(id TEXT PRIMARY KEY, name TEXT NOT NULL, lookup TEXT NOT NULL UNIQUE, crest TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS club_claims(
       id INTEGER PRIMARY KEY, author_id TEXT NOT NULL, body TEXT NOT NULL,
@@ -1218,6 +1249,40 @@ async function initializeDatabase() {
   for (const column of ["category","subject"]) {
     if (!claimFields.some(field=>field.name===column))
       await database.exec(`ALTER TABLE club_claims ADD COLUMN ${column} TEXT NOT NULL DEFAULT ''`);
+  }
+  await database.run("UPDATE news SET tag='CLUB' WHERE lower(trim(tag)) IN ('cumpleaños','cumpleaÑos','cumpleanos')");
+  const bonusKey="cards_christmas_defensive_bonus_v1";
+  if (!await database.get("SELECT 1 FROM app_meta WHERE key=?",bonusKey)) {
+    const frozen=await database.get("SELECT value FROM app_meta WHERE key=?",christmasKey);
+    if (frozen) {
+      const roster=await database.all("SELECT id,name,alias,position FROM players");
+      const rows=await database.all("SELECT * FROM matches WHERE season='2026/27' AND status='finished' AND competition LIKE 'Liga%' AND date<'2027-01-01'");
+      const games=rows.map(r=>({...r,isHome:Boolean(r.isHome),starters:JSON.parse(r.starters),substitutes:JSON.parse(r.substitutes),events:JSON.parse(r.events)}));
+      const stats=calculatePlayerStats(games,roster);
+      const snapshot=JSON.parse(frozen.value);
+      for (const p of roster) if(snapshot[p.id]) {
+        snapshot[p.id].cleanSheetBonus=(stats.get(p.id)?.cleanSheets ?? 0)*cleanSheetWeight(p.position);
+      }
+      await database.run("UPDATE app_meta SET value=? WHERE key=? AND NOT EXISTS (SELECT 1 FROM app_meta WHERE key=?)",JSON.stringify(snapshot),christmasKey,bonusKey);
+      await database.run("INSERT OR IGNORE INTO app_meta(key,value) VALUES(?, '1')",bonusKey);
+    }
+  }
+  for (const [table,fields] of Object.entries({
+    users:{email_verified:"INTEGER NOT NULL DEFAULT 0",session_epoch:"INTEGER NOT NULL DEFAULT 0"},
+    club_teams:{short:"TEXT NOT NULL DEFAULT ''",website:"TEXT NOT NULL DEFAULT ''",description:"TEXT NOT NULL DEFAULT ''",analysis:"TEXT NOT NULL DEFAULT ''",archived:"INTEGER NOT NULL DEFAULT 0"}
+  })) {
+    const columns=await database.all("PRAGMA table_info("+table+")");
+    for(const [name,type] of Object.entries(fields)) if(!columns.some(c=>c.name===name))
+      await database.exec("ALTER TABLE "+table+" ADD COLUMN "+name+" "+type);
+  }
+  await database.exec("CREATE TABLE IF NOT EXISTS club_team_aliases(team_id TEXT NOT NULL,lookup TEXT NOT NULL,PRIMARY KEY(team_id,lookup)); CREATE TABLE IF NOT EXISTS legend_admin_profiles(id TEXT PRIMARY KEY,profile TEXT NOT NULL)");
+  if(!await database.get("SELECT 1 FROM app_meta WHERE key='club_staff_assignment_v1'")){
+    const accounts=await database.all("SELECT id,email,playerId,role FROM users WHERE role IN ('ADMIN','BOARD') OR playerId IN ('moreno','pedro','caspilla','corisco','mario')");
+    for(const account of accounts){
+      const role=registrationRole(account.playerId,account.email);
+      if(role!==account.role)await database.run("UPDATE users SET role=?,session_epoch=? WHERE id=?",role,Date.now(),account.id);
+    }
+    await database.run("INSERT OR IGNORE INTO app_meta(key,value) VALUES('club_staff_assignment_v1','1')");
   }
   return database;
 }

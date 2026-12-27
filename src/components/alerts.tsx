@@ -2,7 +2,7 @@
 
 import { defaults, groups, topics } from "@/lib/preferences";
 import { Bell, ChevronDown } from "lucide-react";
-import Link from "next/link";
+
 import { useEffect, useState } from "react";
 import { useAuth } from "./auth-context";
 
@@ -25,7 +25,7 @@ export async function subscribeDevice(){
 
 export function Alerts() {
   const {session}=useAuth();
-  const [expanded,setExpanded]=useState(true);
+  const [expanded,setExpanded]=useState(false);
   const [prefs,setPrefs]=useState(()=>defaults(true,true,true));
   const member=!!session?.playerId;
   const news=prefs.news;
@@ -40,6 +40,7 @@ export function Alerts() {
     const showPreferences=()=>{
       if(location.hash==="#avisos") setExpanded(true);
     };
+    showPreferences();
     window.addEventListener("hashchange",showPreferences);
     return ()=>window.removeEventListener("hashchange",showPreferences);
   },[]);
@@ -114,11 +115,11 @@ export function Alerts() {
       <summary>Opciones avanzadas<ChevronDown size={16}/></summary>
       {!member && <input type="password" autoComplete="off" aria-label="Enlace privado" placeholder={linked?"Añadir otro enlace privado":"Enlace privado de Vestuario"} value={link} onChange={e=>setLink(e.target.value)}/>}
       {active && <>
-        <button disabled={busy} onClick={()=>test(true)}>Probar desde el servidor</button>
-        <button disabled={busy} onClick={()=>test(false)}>Prueba local</button>
+        <div className="notice-tests"><button disabled={busy} onClick={()=>test(false)}>Prueba local</button>
+          <button disabled={busy} onClick={()=>test(true)}>Prueba desde el servidor</button></div>
         <button disabled={busy} onClick={()=>save(true)}>Desactivar avisos en este dispositivo</button>
       </>}
-      <Link className="text-link" href="/instalar">Guía de instalación y avisos →</Link>
+
     </details>
   </details>;
 }

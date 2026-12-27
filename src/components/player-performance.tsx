@@ -10,7 +10,7 @@ import { calculateMatchMinutes, calculatePlayerStats } from "@/lib/player-stats"
 const tabs = ["Resumen", "Partidos", "Comparar"] as const;
 export type PlayerTab = typeof tabs[number];
 const decimal = new Intl.NumberFormat("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-type Totals = Pick<Player, "minutes" | "goals" | "assists" | "appearances" | "starterAppearances" | "substituteAppearances" | "mvpCount">;
+type Totals = {conceded:number;defensiveMinutes:number} & Pick<Player, "minutes" | "goals" | "assists" | "appearances" | "starterAppearances" | "substituteAppearances" | "mvpCount">;
 const counts = {
   appearances: "Partidos", minutes: "Minutos", starterAppearances: "Titular", substituteAppearances: "Suplente",
   goals: "Goles", assists: "Asistencias", mvpCount: "MVP",
@@ -18,14 +18,13 @@ const counts = {
 
 function rates(stats: Totals) {
   const rate = (n: number) => stats.minutes > 0 ? decimal.format(n * 90 / stats.minutes) : "—";
-  return { Goles: rate(stats.goals), Asistencias: rate(stats.assists), "Goles + asistencias": rate(stats.goals + stats.assists) };
+  return { Goles: rate(stats.goals), Asistencias: rate(stats.assists), "Goles + asistencias": rate(stats.goals + stats.assists), "Goles en contra":stats.defensiveMinutes ? decimal.format(90*stats.conceded/stats.defensiveMinutes) : "—" };
 }
 
 type Props = { player: Player; players: Player[]; matches: Match[]; competition:string; ratings?: {matchId:string; evaluation:string}[]; tab: PlayerTab; setTab: (tab:PlayerTab)=>void };
 
 export function PlayerPerformance({ player, players, matches, competition, ratings, tab, setTab }: Props) {
   const [otherId, setOtherId] = useEntryState("otherId","");
-  const [expanded, setExpanded] = useEntryState("expanded",false);
   const games = matches.filter(m => m.status === "finished").sort((a,b) => a.date.localeCompare(b.date));
   const totals = calculatePlayerStats(games, players);
   const stats = totals.get(player.id)!;
@@ -40,23 +39,11 @@ export function PlayerPerformance({ player, players, matches, competition, ratin
       <button key={label} type="button" aria-pressed={tab === label} onClick={() => setTab(label)}>{label}</button>)}
     </nav>
     {!games.length ? <p>No hay partidos finalizados con estos filtros.</p> : tab === "Resumen" ? <>
-      <div className="player-totals">{(["appearances","mvpCount","starterAppearances","goals","minutes","assists"] as const).map(key => key === "minutes" ?
-        <button type="button" key={key} aria-expanded={expanded} aria-controls="minutes-detail" onClick={() => setExpanded(!expanded)}>
-          Minutos <b>{stats.minutes} <small>{expanded ? "▴" : "▾"}</small></b>
-        </button> : <div key={key}>{counts[key]}<b>{stats[key]}</b></div>)}</div>
-      <div id="minutes-detail" hidden={!expanded}>
-        <p>Partidos como suplente · {stats.substituteAppearances}</p>
-        {expanded && (stats.appearances ? [...games].reverse().map(match => {
-          const row = calculateMatchMinutes(match, players).find(r => r.playerId === player.id);
-          return row && <Link key={match.id} href={`/partidos/${encodeURIComponent(match.id)}`}>
-            <span>{match.opponent}<small>{match.competition} · {row.role} · {row.inMinute}′–{row.outMinute}′{row.dismissed ? " · Expulsión" : ""}</small></span>
-            <b>{row.minutes}′</b>
-          </Link>;
-        }) : <p>Sin minutos registrados.</p>)}
-      </div>
+      <div className="player-totals">{(["appearances","mvpCount","starterAppearances","goals","minutes","assists"] as const).map(key => <div key={key} className={key==="minutes"?"minutes-total":undefined}>{counts[key]}<b>{stats[key]}</b></div>)}</div>
       <h2>Por 90 minutos</h2>
       <div className="player-totals per-game">{Object.entries(averages).map(([label, value]) =>
         <div key={label}>{label}<b>{value}</b></div>)}</div>
+      {stats.defensiveMinutes<stats.minutes && <p>Goles en contra calculados sobre {stats.defensiveMinutes} minutos con datos verificables.</p>}
       {!stats.minutes && <p>Sin minutos registrados para calcular las medias.</p>}
       <TradingCard player={player} stats={stats} season={games[0].season} competition={competition}/>
       {games[0].season==="2026/27" && player.christmas2026 && <TradingCard christmas player={player} stats={player.christmas2026} season="2026/27" competition="Liga"/>}

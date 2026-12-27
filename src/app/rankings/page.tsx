@@ -17,7 +17,6 @@ import { StartingEleven } from "@/components/starting-eleven";
 import { Laurel } from "@/components/laurel";
 import { Volleyball, Footprints, Clock, Trophy, Users, Goal, ShieldCheck } from "lucide-react";
 
-const minimumGames = 4;
 const rankingConfig = [
   ["goals","Máximo goleador","Goles","gol","goles",Volleyball],
   ["assists","Máximo asistente","Asistencias","asist.","asist.",Footprints],
@@ -29,7 +28,7 @@ const rankingConfig = [
   ["assists","Asistencias por 90 minutos","Asist./90","/90","/90",Footprints,true],
   ["contributions","Goles + asistencias por 90 minutos","G+A/90","/90","/90",Goal,true],
   ["cleanSheets","Porterías a cero","A cero","partido","partidos",ShieldCheck],
-  ["conceded","Menos goles encajados por 90 minutos","GC/90","/90","/90",ShieldCheck,true],
+  ["conceded","Goles en contra por cada 90 minutos","GC/90","/90","/90",ShieldCheck,true],
 ] as const;
 
 export default function RankingsPage() {
@@ -42,12 +41,14 @@ export default function RankingsPage() {
   const [metric,setMetric] = useEntryState("metric",0);
   const { individuals, pairs, lineup } = useMemo(() => squadStats(matches.filter(m=>getMatchSeason(m)===visibleSeason), players), [matches,players,visibleSeason]);
   const [key,,heading,singular,plural,Icon,per90] = rankingConfig[metric];
-  const keepers = key==="cleanSheets" || key==="conceded";
-  const rows = individuals.filter(r=>keepers ? r.keeperGames>0 : r[key]>0 && (!per90 || r.minutes>0))
-    .map(r=>({...r, value:per90 ? Number((90*r[key]/(keepers?r.keeperMinutes:r.minutes)).toFixed(2)) : r[key]}))
-    .sort((a,b)=>(key==="conceded"?a.value-b.value:b.value-a.value) || (keepers?b.keeperMinutes-a.keeperMinutes:b.minutes-a.minutes) || a.player.name.localeCompare(b.player.name,"es"));
+  const defensive = key==="cleanSheets" || key==="conceded";
+  const rows = individuals.filter(r=>defensive ? r.defensiveMinutes>0 : r[key]>0 && (!per90 || r.minutes>0))
+    .map(r=>({...r, value:per90 ? Number((90*r[key]/(defensive?r.defensiveMinutes:r.minutes)).toFixed(2)) : r[key]}))
+    .sort((a,b)=>(key==="conceded"?a.value-b.value:b.value-a.value) || (defensive?b.defensiveMinutes-a.defensiveMinutes:b.minutes-a.minutes) || a.player.name.localeCompare(b.player.name,"es"));
   const rank = (value:number) => rows.findIndex(r=>r.value===value)+1;
   const format = (value:number) => per90 ? value.toFixed(2).replace(".",",") : String(value);
+  const leagueGames = matches.filter(m => getMatchSeason(m) === visibleSeason && m.status === "finished" && m.competition.startsWith("Liga"));
+  const minimumGames = Math.max(1, Math.ceil(leagueGames.length / 2));
   const participating = individuals.filter(r => r.played || r.contributions).sort((a,b) => {
     const rateA = a.played >= minimumGames ? a.wins / a.played : -1;
     const rateB = b.played >= minimumGames ? b.wins / b.played : -1;
@@ -55,41 +56,41 @@ export default function RankingsPage() {
   });
   return <main className="content-page shell rounds-page league-page rankings">
     <SeasonIntro title="Rankings" season={visibleSeason} seasons={seasons} onChange={setSelectedSeason}
-      description="Detrás de cada número hay esfuerzo, talento y compromiso. Descubre quiénes marcan la diferencia, los récords de la temporada y las actuaciones que hacen crecer al equipo." />
+      description="Detrás de cada número hay esfuerzo, talento y compromiso. Descubre quiénes marcan la diferencia y las actuaciones que hacen crecer al equipo." />
     <div className="club-switch rank-switch">{["Líderes","XI Ideal","MVP","Rachas","Sociedades","Récords"].map(label=>
       <button key={label} aria-pressed={view===label} onClick={()=>setView(label)}>{label}</button>)}</div>
-    <section className={view==="XI Ideal"?"club-box xi-card":"club-box"}>
+    <section className={view==="XI Ideal"?"club-box xi-card":view==="Récords"?"club-box records-card":"club-box"}>
       {view==="Récords" && <Records season={visibleSeason}/>}
       {view==="MVP" && <SeasonVotes season={visibleSeason}/>}
       {view==="Líderes" && <>
         <ProfilePicker label="Clasificación individual" icon={<Icon size={18}/>} value={String(metric)}
           options={rankingConfig.map(([,label],i)=>({label,value:String(i)}))} onChange={v=>setMetric(Number(v))}/>
-        {keepers && <p>Solo cuentan los partidos completos en portería. Se excluyen los encuentros con relevo de portero.</p>}
+        {defensive && <p>{key==="cleanSheets"?"Al menos 60 minutos en el campo sin recibir goles.":"Goles recibidos durante los minutos en el campo. Solo cuentan los tramos verificables."}</p>}
         {!rows.length ? <p>Sin registros para esta categoría.</p> : <>
           <div className="leaders">{rows.filter(r=>key!=="cleanSheets" || r.value>0).slice(0,3).map(({player,value})=>
             <Link data-rank={rank(value)} key={player.id} href={"/equipo/"+player.id}>
               <span>{rank(value)===1 && <Laurel/>}{rank(value)}.º</span>
               {player.photo ? <img src={player.photo} alt=""/> : <i>{player.name[0]}</i>}
-              <strong>{player.name}</strong><b>{format(value)} {value===1 ? singular : plural}</b>
+              <strong>{player.name}</strong><b>{format(value)}{per90 ? "" : " " + (value === 1 ? singular : plural)}</b>
             </Link>)}</div>
           <div className="leader-list">
             <h2>Clasificación</h2>
             <div><span>Pos.</span><span>Jugador</span><span>{heading}</span></div>
-            {rows.map(({player,value,keeperGames,conceded})=><Link key={player.id} href={"/equipo/"+player.id} data-rank={rank(value)}>
+            {rows.map(({player,value,defensiveMinutes,conceded})=><Link key={player.id} href={"/equipo/"+player.id} data-rank={rank(value)}>
               <b>{rank(value)}.º</b>
-              <span>{player.photo ? <img src={player.photo} alt=""/> : <i>{player.name[0]}</i>}<span>{player.name}{keepers && <small>{conceded} GC · {keeperGames} PJ</small>}</span></span>
+              <span>{player.photo ? <img src={player.photo} alt=""/> : <i>{player.name[0]}</i>}<span>{player.name}{defensive && <small>{conceded} GC · {defensiveMinutes} min</small>}</span></span>
               <b>{format(value)}</b>
             </Link>)}
           </div>
         </>}
       </>}
-      {view==="XI Ideal" && (lineup.flat().length===11
-        ? <StartingEleven rows={lineup.map(row=>row.map(r=>r.player))} season={visibleSeason}/>
+      {view==="XI Ideal" && (lineup.flat().some(Boolean)
+        ? <StartingEleven rows={lineup.map(row=>row.map(r=>r?.player ?? null))} season={visibleSeason}/>
         : <p>Faltan jugadores con minutos en alguna posición para completar el once.</p>)}
       {view==="Sociedades" && <Partnerships players={players} pairs={pairs} season={visibleSeason}/> }
       {view==="Rachas" && <>
         <h2>Victorias y aportaciones</h2>
-        <p>El porcentaje de victorias se muestra a partir de {minimumGames} partidos de Liga con minutos.</p>
+        <p>El porcentaje de victorias se muestra a quienes han disputado al menos el 50 % de los partidos de Liga jugados por el equipo esta temporada.</p>
         <p>Goles y asistencias en victorias o empates / total de la temporada en Liga.</p>
         <div className="run-line"><span>Jugador</span><span>Victorias</span><span>Goles</span><span>Asist.</span></div>
         {!participating.length && <p>Sin participaciones registradas.</p>}

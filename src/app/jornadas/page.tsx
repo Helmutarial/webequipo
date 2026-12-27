@@ -1,5 +1,6 @@
 "use client";
 
+import { RivalLink } from "@/components/rival-link";
 import { Suspense, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
 import { CalendarDays, MapPin, ArrowLeft, ArrowRight } from "lucide-react";
@@ -75,9 +76,9 @@ function Matchdays() {
   const commonVenue = venues.size===1 ? venueParts(games[0].venue).location : "";
   const start=Math.max(0,Math.min(index-2,days.length-5));
   const others=games.filter(m=>!isClubFixture(m));
-  function team(name:string, id?:string){
+  function team(name:string){
     const crest=normalize(name).includes("ALDAPAN")?"/aldapan-256.png":getTeamCrest(name);
-    return <strong>{crest && <img src={crest} alt=""/>}{teamLabel(name)}{id && <Link href={"/partidos/"+encodeURIComponent(id)}>Ver ficha →</Link>}</strong>;
+    return <strong><RivalLink team={name}>{crest && <img src={crest} alt=""/>}{teamLabel(name)}</RivalLink></strong>;
   }
   return <main className="content-page shell rounds-page league-page schedule">
     <CompetitionHeader title="Jornadas" season={visibleSeason} seasons={seasons} onChange={selectRound} />
@@ -105,8 +106,8 @@ function Matchdays() {
           if (restingTeam(match)) {
             const resting = normalize(match.homeTeam).startsWith("DESCANS") ? match.awayTeam : match.homeTeam;
             return <div key={resting} className="day-rest">
-              {getTeamCrest(resting) && <img src={getTeamCrest(resting)!} alt=""/>}
-              <div>Descansa: <strong>{teamLabel(resting)}</strong></div>
+              <div><strong>Descansa:</strong> {teamLabel(resting)}</div>
+              {getTeamCrest(resting) && <RivalLink team={resting}><img src={getTeamCrest(resting)!} alt=""/></RivalLink>}
             </div>;
           }
           const margin = match.homeScore == null || match.awayScore == null ? null :
@@ -119,12 +120,12 @@ function Matchdays() {
             <article className="day-game" data-club={isClubFixture(match)||undefined}>
             {team(match.homeTeam)}
             <div>
-              {isClubFixture(match)&&<em>ALDAPAN GORA</em>}
+              {detail && <em><Link href={"/partidos/"+encodeURIComponent(detail.id)}>Ver ficha</Link></em>}
               <b>{margin===null?"— —":match.homeScore+" – "+match.awayScore}</b>
               <small>{info}</small>
               {isClubFixture(match) && result && <span data-result={result}>{result}</span>}
             </div>
-            {team(match.awayTeam,detail?.id)}
+            {team(match.awayTeam)}
           </article></div>;
         })}
       </section>

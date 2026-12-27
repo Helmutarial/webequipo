@@ -238,7 +238,7 @@ main .fixture-date.section-label { font-size:clamp(10px,3vw,13px); letter-spacin
 .player-totals:not(.per-game)>:nth-child(odd) { border-right:1px solid var(--line) }
 .player-totals>:nth-child(n+3),.per-game>:nth-child(2) { border-top:1px solid var(--line) }
 .player-totals b { color:var(--cream); font:700 18px/1.1 'Space Grotesk',sans-serif; white-space:nowrap }
-.player-totals button b,.per-game b { color:var(--gold-light) }
+.player-totals .minutes-total b,.per-game b { color:var(--gold-light) }
 .player-totals small { font-size:12px }
 .player-totals.per-game { grid-template-columns:1fr; margin-top:0 }
 .player-page .player-card-export { padding:0 }
@@ -396,3 +396,10 @@ main .fixture-date.section-label { font-size:clamp(10px,3vw,13px); letter-spacin
 .notice-prefs p {font-size:13px;color:#cbcbd0}
 .notice-prefs p:empty {display:none}
 .notice-more {margin-top:12px;border-top:1px solid var(--line);padding-bottom:4px}
+
+.notice-tests{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:6px 0}.notice-tests button,.notice-more>button{min-height:44px;text-align:center;padding:6px;border:1px solid var(--line);border-radius:7px}.notice-more>button{width:100%}
+
+.team-grid .team-card {position:relative}
+.squad-status {position:absolute;bottom:0;right:0;width:24px;height:24px;border-top-left-radius:100%;display:grid;place-items:end;padding:0 4px 2px 0;background:#862e37;color:white;font:700 16px/1 system-ui}
+.squad-status[data-doubt=true] {background:#916b12}
+.personal-page .guide-nav {margin-top:12px}

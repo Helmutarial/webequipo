@@ -54,3 +54,5 @@
 .partners details .pair-photo{width:36px;border-width:1px}
 .partners details button>span:nth-child(3){margin-left:auto;font-weight:700;color:var(--accent)}
 .partners details small{min-width:42px;text-align:right;color:#c2c3ca}
+
+.partners [aria-expanded] .pair-photo{width:28px;height:28px}.pair-center{top:50%}.pair-wheel[data-dense=true]{aspect-ratio:1/1.26}

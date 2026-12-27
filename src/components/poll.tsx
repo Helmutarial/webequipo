@@ -1,3 +1,4 @@
+import { CheckCircle, ChevronDown, Trophy } from "lucide-react";
 import { useState,useEffect } from "react";
 import { useTeam } from "./team-context";
 import { useAuth } from "./auth-context";
@@ -53,6 +54,15 @@ export function Poll({game,admin}:{game:Match;admin:boolean}){
   }
   if(!data)return message?<p role="status">{message}</p>:null;
   if(!admin && data.state==="idle")return location.search.includes("vista=mvp")?<p>La votación aún no está abierta.</p>:null;
+  if(data.state==="open" && data.voted) {
+    return <details className="fixture-report compact-ballot">
+      <summary><Trophy/>Votación MVP <small><CheckCircle size={13}/> Voto registrado</small><ChevronDown/></summary>
+      <div><p>El recuento se publica al cerrar la votación.</p>
+        {admin && <><PollLink game={game} kind="mvp"/><button className="club-action" disabled={busy} onClick={()=>send("close")}>Cerrar votación</button></>}
+        {message && <p role="status">{message}</p>}
+      </div>
+    </details>;
+  }
   const options=players.filter(p=>data.eligible.includes(p.id)).map(p=><option key={p.id} value={p.id}>{p.name}</option>);
   return <fieldset className="club-box ballot" data-state={data.state} disabled={busy}>
     <legend>Votación MVP</legend>
@@ -63,7 +73,7 @@ export function Poll({game,admin}:{game:Match;admin:boolean}){
     {data.state==="closed" && <Tally results={data.results}/>}
     {data.state==="open"&&<>
       <p>Un voto por jugador con minutos. El recuento se publica al cerrar.</p>
-      {data.voted?<p>Voto registrado.</p>:data.voter?<div className="club-switch">
+      {data.voter?<div className="club-switch">
         <select aria-label="Mi MVP" value={candidate} onChange={e=>pick(e.target.value)}><option value="">Elige MVP</option>{options}</select>
         <button disabled={!candidate} onClick={()=>send("vote",candidate)}>Votar</button>
       </div>:session?<p>Tu cuenta no figura entre los jugadores con minutos en este partido.</p>:

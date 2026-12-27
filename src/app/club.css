@@ -238,3 +238,39 @@ button.install-app { display:flex; gap:6px; align-items:center; }
 .site-nav .view-switch:disabled,.personal-page .view-switch:disabled { opacity:.65 }
 #account-links .view-switch { width:100%; min-height:46px; gap:12px; font-size:15px; border-top:1px solid #ffffff35 }
 .personal-page nav .view-switch { border:1px solid var(--line); padding:12px; border-radius:8px; font-size:14px }
+
+nav.club-dock,.club-dock.club-dock{border:1px solid #99855d99;background:linear-gradient(155deg,#34353bee,#25262bef);box-shadow:0 6px 20px #0005}
+
+.management:has(.admin-dossier) > :is(header,.admin-tabs,.squad-switch,.return-link),.roster-layout:has(.admin-dossier)>.roster-browser,.admin-dossier:has(.acta-detail)>.team-heading{display:none}
+.roster-layout:has(.admin-dossier){display:block}
+.admin-dossier{width:100%;min-width:0;margin-inline:auto;max-width:780px}
+.admin-dossier [hidden]{display:none!important}
+.admin-dossier .club-switch{display:flex;gap:.35rem;margin:1rem 0}
+.admin-dossier .club-switch button{flex:1;min-width:0;padding:.6rem .2rem}
+.admin-dossier .edit-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.admin-dossier input,.admin-dossier select,.admin-dossier textarea{max-width:100%;min-width:0}
+.admin-dossier details>summary{cursor:pointer;font-weight:650;padding:.55rem 0}
+.dossier-portrait,.team-identity{display:flex;align-items:center;gap:.8rem;margin:.9rem 0}
+.team-identity img,.dossier-portrait img{width:64px;height:68px;object-fit:contain}
+.team-identity label{margin-left:auto;color:var(--gold);cursor:pointer;font-size:.85rem}
+.team-identity input[type=file]{display:block;width:min(128px,28vw);font-size:.65rem}
+.dossier-portrait .photo-upload-field{display:flex;align-items:center;flex-wrap:wrap;gap:.45rem}
+.dossier-totals,.admin-scoreboard{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;text-align:center;padding:1rem 0}
+.dossier-totals>div,.admin-scoreboard>span{display:grid;gap:.35rem;justify-items:center}
+.admin-scoreboard img{height:42px;width:42px;object-fit:contain}
+.admin-scoreboard b{color:var(--gold);font-size:1.55rem}
+.fixture-dossier{display:grid;gap:.35rem;border:1px solid #44444a;border-radius:10px;padding:.85rem;margin:.5rem 0}
+.fixture-dossier button{justify-self:start;color:var(--gold)}
+.account-form{display:grid;gap:.65rem;padding:.8rem 0}
+.account-form label{display:grid;gap:.3rem}.account-form label:has(input[type=checkbox]){display:flex;align-items:center}
+.account-form select,.admin-dossier select{background:#18191f;color:inherit;border:1px solid #48494e;border-radius:6px;padding:.55rem}
+
+.dossier-portrait{display:grid;grid-template-columns:64px 1fr auto;align-items:center}
+.dossier-portrait>div:first-child{grid-column:2;grid-row:1}
+.dossier-portrait .photo-upload-field{display:contents}
+.dossier-portrait .photo-upload-preview{grid-column:1;grid-row:1;width:60px;height:64px}
+.dossier-portrait .file-upload-button{grid-column:3;grid-row:1;align-self:start}
+.dossier-portrait .reset-button{grid-column:3;grid-row:1;align-self:end;font-size:.72rem}
+.dossier-portrait small{grid-column:1/-1}
+
+.account-fields{display:grid;gap:.65rem;margin:0;padding:0;border:0;min-width:0}

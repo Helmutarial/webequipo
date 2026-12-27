@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { CalendarCheck, ChevronRight, ClipboardList, Newspaper, Shield, Contact, LogIn, UserPlus, Smartphone, LogOut } from "lucide-react";
+import { Calendar, CalendarCheck, ChevronRight, ClipboardList, Shield, Contact, LogIn, UserPlus, Smartphone, LogOut } from "lucide-react";
 import { ViewSwitch } from "@/components/view-switch";
 import { PendingBadge } from "@/components/users-context";
 import { Alerts } from "@/components/alerts";
@@ -15,26 +15,29 @@ export default function Personal() {
   return <main className="shell content-page personal-page">
     <header>
       {player?.photo && <img src={player.photo} alt="" />}
-      <div><span className="section-label">PERSONAL</span><h1>{session?.name || "Mi cuenta"}</h1></div>
+      <div className="page-intro"><span className="section-label">{player?.name || session?.name || "Área personal"}</span><h1>Mi perfil<span>.</span></h1></div>
       {session && <button type="button" onClick={logout}><LogOut size={16} aria-hidden />Salir</button>}
     </header>
     <nav aria-label="Mi cuenta">
       <ViewSwitch/>
+      {session?.playerId?.startsWith("legend:") && <Link href={"/equipo?vista=leyendas&leyenda="+encodeURIComponent(session.playerId.slice(7))}><Contact/>Mi ficha</Link>}
       {player && <Link href={"/equipo/" + player.id}><Contact aria-hidden />Mi ficha</Link>}
       {!session && <>
         <Link href="/iniciar-sesion"><LogIn aria-hidden />Iniciar sesión</Link>
         <Link href="/crear-cuenta"><UserPlus aria-hidden />Crear cuenta</Link>
       </>}
-      <Link className="guide-link" href="/instalar"><Smartphone aria-hidden />Guía de instalación<ChevronRight aria-hidden /></Link>
     </nav>
-    <h2>Club</h2>
+    {session && <><h2>Club</h2>
     <nav aria-label="Club">
-      <Link href="/noticias"><Newspaper aria-hidden />Noticias</Link>
-      {session && <Link href="/vestuario"><CalendarCheck aria-hidden />Convocatorias</Link>}
-      {session?.role === "ADMIN" && <Link href="/admin"><Shield aria-hidden />Administración <PendingBadge /></Link>}
-      {session && <Link href="/personal/reclamaciones"><ClipboardList aria-hidden />Reclamaciones</Link>}
-    </nav>
+      {["ADMIN","BOARD","NEWS_EDITOR"].includes(session.role) && <Link href="/admin"><Shield aria-hidden />Administración <PendingBadge /></Link>}
+      {session.role==="FAN"?<Link href="/comunidad"><CalendarCheck aria-hidden/>Comunidad</Link>:<Link href="/vestuario"><CalendarCheck aria-hidden />Convocatorias</Link>}
+      <Link href="/calendario"><Calendar aria-hidden/>Agenda del club</Link>
+      <Link href="/personal/reclamaciones"><ClipboardList aria-hidden />Reclamaciones</Link>
+    </nav></>}
     <h2 id="avisos">Notificaciones</h2>
     <Alerts key={session?.email || "guest"} />
+    <nav className="guide-nav" aria-label="Instalación">
+      <Link className="guide-link" href="/instalar"><Smartphone aria-hidden />Guía de instalación<ChevronRight aria-hidden /></Link>
+    </nav>
   </main>;
 }

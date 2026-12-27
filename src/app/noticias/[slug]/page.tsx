@@ -1,4 +1,5 @@
 "use client";
+import {NewsCopy} from "@/components/news-copy";
 import {ReturnLink} from "@/components/return-link";
 
 import { useEffect } from "react";
@@ -27,6 +28,6 @@ export default function NewsDetailPage() {
     <NewsMeta key={item.id} item={item} />
     {item.excerpt && <p className="news-lead">{item.excerpt}</p>}
     {item.image && <figure className="news-detail-image"><img src={item.image} alt={item.title} /></figure>}
-    <div className="news-content">{item.content.split("\n").filter(p => p.trim()).map((paragraph, index) => <p key={index}>{paragraph}</p>)}</div>
+    <NewsCopy value={item.content}/>
   </main>;
 }

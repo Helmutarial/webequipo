@@ -12,7 +12,6 @@ import type { Match } from "@/lib/matches";
 import { PollLink } from "@/components/poll-link";
 import { CallPoster } from "@/components/club-posters";
 import { LegendEditor } from "@/components/legends";
-import Panel from "@/components/attendance-panel";
 import "./calls.css";
 
 const states={idle:"Pendiente de apertura",open:"Abierta",closed:"Plazo cerrado",defined:"Definida"};
@@ -34,7 +33,7 @@ function split(votes:Vote[]){
 
 export default function Room(){
   const {session}=useAuth();
-  const [legends,showLegends]=useState(false);
+
   return <main className="shell content-page mailbox calls">
     <ReturnLink fallback="/personal" caption="Mi perfil"/>
     <div className="page-intro"><span className="section-label">Área privada</span>
@@ -42,11 +41,13 @@ export default function Room(){
       <p>Consulta las convocatorias y gestiona tu disponibilidad.</p>
     </div>
     {session?<Suspense fallback={<p>Cargando…</p>}><Schedule key={session.email+":"+session.role}/></Suspense>:<Link className="text-link" href="/iniciar-sesion?next=/vestuario">Inicia sesión para ver las convocatorias →</Link>}
-    {session?.role==="ADMIN"&&<details className="cv-card" onToggle={e=>showLegends(e.currentTarget.open)}><summary>Leyendas del club · Solo junta</summary>{legends&&<LegendEditor/>}</details>}
+
   </main>;
 }
 
 function Schedule(){
+  const {session}=useAuth();
+  const [legends,showLegends]=useState(false);
   const {matches,loading}=useMatches();
   const params=useSearchParams();
   const [picked,pick]=useState(params.get("partido")||"");
@@ -149,14 +150,20 @@ function Schedule(){
         })}
         {!absentees.length&&<p>Sin bajas registradas.</p>}
       </section>
-      {admin&&<details className="cv-card"><summary>Gestión de bajas · Solo junta</summary><Panel match="" day="" onlyAbsences history setHistory={()=>{}} picker={null}/></details>}
     </>}
     {tab==="Actual"&&upcoming.length>1&&<details className="cv-card"><summary>Otros partidos</summary>
       {upcoming.map(m=><button key={m.id} className="cv-option" onClick={()=>{pick(m.id);retry();window.scrollTo(0,0)}}>{shortDate(m)} · {m.opponent} {badge(stateOf(m))}</button>)}</details>}
+    {tab==="Actual" && session?.role==="ADMIN"&&<details className="cv-card" onToggle={e=>showLegends(e.currentTarget.open)}><summary>Leyendas del club · Solo junta</summary>{legends&&<LegendEditor/>}</details>}
   </>;
 }
 
 function Breakdown({lists,defined}:{lists:Vote[][];defined:boolean}){
-  return <div className="cv-detail">{groups.map((label,i)=><p key={label}><strong>{label} · {lists[i].length}</strong>{lists[i].map(v=>v.name).join(" · ")||"—"}</p>)}
-    <p><strong>Convocatoria definitiva de la junta</strong>{defined?lists[0].map(v=>v.name).join(" · "):"Sin publicar"}</p></div>;
+  function names(votes:Vote[]) {
+    if (!votes.length) return <small>—</small>;
+    return <ul className="cv-names">{[...votes].sort((a,b)=>(a.number||Infinity)-(b.number||Infinity) || a.name.localeCompare(b.name,"es")).map(v=>
+      <li key={v.id}>{v.number>0 && <small>#{v.number}</small>}{v.name}</li>
+    )}</ul>;
+  }
+  return <div className="cv-detail">{groups.map((label,i)=><section key={label}><strong>{label} · {lists[i].length}</strong>{names(lists[i])}</section>)}
+    <section><strong>Convocatoria definitiva de la junta</strong>{defined?names(lists[0]):<small>Sin publicar</small>}</section></div>;
 }

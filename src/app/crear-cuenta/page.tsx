@@ -7,6 +7,7 @@ import { subscribeDevice } from "@/components/alerts";
 import { useTeam } from "@/components/team-context";
 
 export default function SignupPage() {
+  const [legends,setLegends]=useState<{id:string;name:string}[]>([]);
   const {players}=useTeam();
   const [form, setForm] = useState({ email: "", password: "", playerId:"" });
   const [busy,setBusy]=useState(false);
@@ -15,6 +16,9 @@ export default function SignupPage() {
   const [canNotify,setCanNotify]=useState(false);
   const [notify,setNotify]=useState(false);
   useEffect(()=>{
+    fetch("/api/legends").then(r=>r.ok?r.json():[]).then(setLegends).catch(()=>{});
+    const invited=new URLSearchParams(location.search).get("jugador");
+    if(invited)setForm(f=>({...f,playerId:invited}));
     setCanNotify("serviceWorker" in navigator && "PushManager" in window && "Notification" in window && Notification.permission!=="denied");
   },[]);
 
@@ -37,7 +41,7 @@ export default function SignupPage() {
       setError(data.error || "No se ha podido crear la solicitud.");
       return;
     }
-    setMessage("Solicitud enviada. "+(data.alert?"Te avisaremos aquí cuando se apruebe tu cuenta. ":notify?"No se pudo activar el aviso. ":"")+"Cuando la junta confirme tu ficha, inicia sesión en la app y activa Convocatorias y MVP en Avisos.");
+    setMessage("Solicitud enviada. "+(data.alert?"Te avisaremos aquí cuando se apruebe tu cuenta. ":notify?"No se pudo activar el aviso. ":"")+"Cuando la junta apruebe tu cuenta, podrás iniciar sesión.");
     setForm({ email: "", password: "",playerId:"" });
     }catch{setError("No se pudo enviar. Comprueba tu conexión.");}finally{setBusy(false);}
   };
@@ -50,8 +54,9 @@ export default function SignupPage() {
       <p>Elige tu ficha. La junta revisará tu solicitud antes de que puedas entrar.</p>
       <form onSubmit={submit}>
         <label>Jugador<select required value={form.playerId} onChange={event=>update("playerId",event.target.value)}>
-          <option value="">Selecciona tu nombre</option>
+          <option value="">Selecciona tu nombre</option><option value="@fan">Soy aficionado</option>
           {players.filter(p=>p.active).sort((a,b)=>a.name.localeCompare(b.name,"es")).map(p=><option key={p.id} value={p.id}>{p.name}{p.number?" · #"+p.number:""}</option>)}
+          <optgroup label="Leyendas del club">{legends.map(p=><option key={p.id} value={"legend:"+p.id}>{p.name}</option>)}</optgroup>
         </select></label>
         <label>Correo electrónico<input required autoComplete="username" type="email" value={form.email} onChange={(event) => update("email", event.target.value)} placeholder="tu@email.com" /></label>
         <label>Contraseña<input required minLength={8} maxLength={128} autoComplete="new-password" type="password" value={form.password} onChange={(event) => update("password", event.target.value)} placeholder="Mínimo 8 caracteres" /></label>

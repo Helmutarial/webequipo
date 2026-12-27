@@ -1,38 +1,15 @@
 "use client";
 
 import { Check, RotateCcw, Share } from "lucide-react";
-import { PitchLines } from "@/components/pitch-lines";
+import { Grass } from "@/components/starting-eleven";
+import "./builder.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTeam } from "@/components/team-context";
 
 type FormationKey = "4-3-3" | "4-4-2" | "4-2-3-1" | "4-1-4-1" | "4-5-1" | "3-5-2" | "3-4-3" | "3-4-1-2" | "5-3-2" | "5-4-1" | "5-2-3";
 type Position = { id: string; label: string; x: number; y: number };
-type Player = { id: string; name: string; number: number; position: string; initials: string };
 type PickerRole = "starter" | "substitute";
 
-const players: Player[] = [
-  { id: "urko", name: "Urko", number: 3, position: "DFC", initials: "U" },
-  { id: "caspilla", name: "Jare", number: 7, position: "MD", initials: "J" },
-  { id: "eskuh", name: "Eskuh", number: 13, position: "POR", initials: "E" },
-  { id: "corisco", name: "Sergio", number: 10, position: "MC / MCD", initials: "S" },
-  { id: "mauro-m", name: "Mauro M", number: 2, position: "DFC / MC / MCD", initials: "M" },
-  { id: "ortiz", name: "Ortiz", number: 15, position: "MI", initials: "O" },
-  { id: "krepox", name: "Martin", number: 17, position: "LD", initials: "M" },
-  { id: "rey", name: "Rey", number: 5, position: "DFC", initials: "R" },
-  { id: "fj-garcia", name: "Figa", number: 14, position: "DC", initials: "F" },
-  { id: "anglada", name: "Anglada", number: 80, position: "MD", initials: "A" },
-  { id: "molinpower", name: "Molina", number: 19, position: "MC / MCD", initials: "M" },
-  { id: "moreno", name: "Moreno", number: 22, position: "MI / MC", initials: "M" },
-  { id: "ivan", name: "Ivan", number: 28, position: "LI", initials: "I" },
-  { id: "pedro", name: "Pedro", number: 11, position: "DC", initials: "P" },
-  { id: "dani", name: "Dani", number: 15, position: "LI", initials: "D" },
-  { id: "mario", name: "Mario", number: 25, position: "DFC / MC / MCD", initials: "M" },
-  { id: "juan-baroffi", name: "Juan Baroffi", number: 18, position: "DC / MP", initials: "J" },
-  { id: "juanjo", name: "Juanjo", number: 0, position: "DC / MP / MC", initials: "J" },
-  { id: "padri", name: "Padri", number: 0, position: "DC / MP", initials: "P" },
-  { id: "gerardo", name: "Gerardo", number: 0, position: "LD / MD", initials: "G" },
-  { id: "carlos", name: "Carlos", number: 0, position: "DFC / LI / LD", initials: "C" },
-];
 
 const formations: Record<FormationKey, Position[]> = {
   "4-3-3": [
@@ -180,7 +157,7 @@ const formations: Record<FormationKey, Position[]> = {
   ],
 };
 
-export default function AlignmentBuilder({owner}:{owner:string}) {
+export default function AlignmentBuilder({owner,admin}:{owner:string;admin:boolean}) {
   const { players: teamPlayers } = useTeam();
   const players = useMemo(() => teamPlayers.filter((player) => player.active).map((player) => ({ id: player.id, name: player.name, number: player.number, position: player.position, initials: player.name.slice(0, 1).toUpperCase() })), [teamPlayers]);
   const [formation, setFormation] = useState<FormationKey>("4-3-3");
@@ -188,6 +165,7 @@ export default function AlignmentBuilder({owner}:{owner:string}) {
   const [slotPicker, setSlotPicker] = useState<string | null>(null);
   const [pickerRole, setPickerRole] = useState<PickerRole>("starter");
   const [saved, setSaved] = useState(false);
+  const [query,setQuery] = useState("");
   const [sharing, setSharing] = useState(false);
   const [shareMessage, setShareMessage] = useState("");
   const captureRef = useRef<HTMLDivElement | null>(null);
@@ -212,8 +190,13 @@ export default function AlignmentBuilder({owner}:{owner:string}) {
   const positions = formations[formation];
   const starters=positions.filter(p=>lineup[p.id]?.length).length;
   const assigned = useMemo(() => Object.values(lineup).flat(), [lineup]);
-  const pickerPlayers = players.filter((player) => !assigned.includes(player.id));
 
+
+  const pickerPlayers = players.filter(p => !assigned.includes(p.id) &&
+    [p.name,p.position,String(p.number)].join(" ").toLocaleLowerCase("es").includes(query.trim().toLocaleLowerCase("es")))
+    .sort((a,b)=>(a.number||Infinity)-(b.number||Infinity) || a.name.localeCompare(b.name,"es"));
+  const ordered = [...positions].sort((a,b)=>a.y-b.y);
+  const rows = [...formation.split("-").map(Number).reverse(),1].map(size=>ordered.splice(0,size).sort((a,b)=>a.x-b.x));
   const chooseFormation = (value: FormationKey) => {
     if(value===formation) return;
     setFormation(value);
@@ -223,6 +206,7 @@ export default function AlignmentBuilder({owner}:{owner:string}) {
 
   const openPicker = (positionId: string) => {
     const existing = lineup[positionId] ?? [];
+    setQuery("");
     setSlotPicker(positionId);
     setPickerRole(existing.length === 0 ? "starter" : "substitute");
   };
@@ -290,47 +274,31 @@ export default function AlignmentBuilder({owner}:{owner:string}) {
 
   return <div className="builder-page">
     <section className="builder-workspace shell">
-      <aside className="players-panel">
-        <div className="panel-title">
-          <div><span className="section-label">PLANTILLA</span><h2>Jugadores</h2></div>
-          <span className="player-count">{starters}/11</span>
-        </div>
-        <p className="panel-help">Pulsa una posición del campo para elegir titular y suplente.</p>
-        <div className="player-list">
-          {players.map((player) => {
-            const isAssigned = assigned.includes(player.id);
-            return <div className={`player-row ${isAssigned ? "assigned" : ""}`} key={player.id}>
-              <span className="player-avatar">{getPhoto(player.id) ? <img className="builder-face" src={getPhoto(player.id)} alt="" /> : player.initials}</span>
-              <span className="player-data"><strong>{player.name}</strong><small>{player.position} - #{player.number || "SD"}</small></span>
-              {isAssigned ? <span className="assigned-mark">✓</span> : <span className="add-mark">+</span>}
-            </div>;
-          })}
-        </div>
-      </aside>
 
-      <div className="pitch-panel" ref={captureRef}>
+
+      <div className="pitch-panel builder-card">
         <div className="pitch-toolbar">
           <div><span className="section-label">SISTEMA DE JUEGO</span><h2>{formation}</h2></div>
           <div className="formation-options share-skip">
             {(Object.keys(formations) as FormationKey[]).map((item) => <button key={item} className={formation === item ? "active" : ""} onClick={() => chooseFormation(item)}>{item}</button>)}
           </div>
         </div>
-        <div className="pitch-wrap">
-          <div className="pitch">
-            <PitchLines/>
-            {positions.map((position) => {
-              const names = lineup[position.id] ?? [];
-              return <button key={position.id} className={`position-slot ${names.length ? "filled" : ""}`} style={{ left: `${position.x}%`, top: `${position.y}%` }} onClick={() => openPicker(position.id)}>
-                <span className="position-label">{position.label}</span>
-                {names.length ? names.map((playerId, index) => {
-                  const player = getPlayer(playerId);
-                  return <span className={`slot-player player-${index}`} key={playerId}>
-                    {index === 0 ? <span className="starter-photo">{getPhoto(playerId) ? <img src={getPhoto(playerId)} alt="" /> : <svg viewBox="0 0 40 40" aria-label="Silueta sin foto"><circle cx="20" cy="12" r="7" /><path d="M7 37c1-9 6-14 13-14s12 5 13 14" /></svg>}</span> : null}
-                    <span className="slot-name-row"><b>{player?.number || "-"}</b><span>{player?.name}</span></span>
-                  </span>;
-                }) : <span className="empty-slot">+</span>}
-              </button>;
-            })}
+        <div className="xi-sheet builder-sheet" ref={captureRef}>
+          <header><div><h2>Mi alineación</h2><p>Aldapan Gora · {starters}/11 titulares</p></div><b>{formation}</b></header>
+          <div className="xi-pitch builder-field" data-personal={!admin}>
+            <Grass/>
+            {rows.map((row,i)=><div className="builder-line" key={i} style={{top:(4+i*78/(rows.length-1))+"%"}}>
+              {row.map((position,j)=>{
+                const [id,sub]=lineup[position.id] ?? [];
+                const player=getPlayer(id);
+                const labels:Record<string,string[]>={DEF:row.length===5?["LI","DFC","DFC","DFC","LD"]:row.length===3?["DFC","DFC","DFC"]:["LI","DFC","DFC","LD"],ATA:row.length===3?["EI","DC","ED"]:row.map(()=>"DC")};
+                const role=formation==="4-2-3-1"?[["DC"],["EI","MP","ED"],["MC","MCD"],["LI","DFC","DFC","LD"],["POR"]][i][j]:labels[position.label]?.[j] ?? position.id.replace(/[0-9]/g,"").toUpperCase();
+                return <button key={position.id} className="xi-spot" aria-label={role+" · "+(player?.name||"Seleccionar jugador")} onClick={()=>openPicker(position.id)}>
+                  <span className="xi-face">{id&&getPhoto(id)?<img src={getPhoto(id)} alt=""/>:player?.initials||"+"}</span>
+                  {player&&<strong>{player.name}</strong>}<small>{role}</small>{sub&&<small>Supl. {getPlayer(sub)?.name}</small>}
+                </button>;
+              })}
+            </div>)}
           </div>
         </div>
         <div className="pitch-hint">Pulsa cualquier posición para elegir titular, suplente o quitar jugadores</div>
@@ -366,8 +334,8 @@ export default function AlignmentBuilder({owner}:{owner:string}) {
     {slotPicker && <div className="picker-backdrop" role="presentation" onClick={() => setSlotPicker(null)}>
       <section className="player-picker" role="dialog" aria-modal="true" aria-label="Elegir jugador" onClick={(event) => event.stopPropagation()}>
         <div className="picker-header">
-          <div><span className="section-label">EDITAR POSICION</span><h2>{positions.find((position) => position.id === slotPicker)?.label}</h2></div>
-          <button className="picker-close" onClick={() => setSlotPicker(null)}>×</button>
+          <div><span className="section-label">EDITAR POSICIÓN</span><h2>{positions.find((position) => position.id === slotPicker)?.label}</h2></div>
+          <button className="picker-close" aria-label="Cerrar" onClick={() => setSlotPicker(null)}>×</button>
         </div>
         {(lineup[slotPicker] ?? []).length > 0 && <div className="picker-current">
           {(lineup[slotPicker] ?? []).map((playerId, index) => {
@@ -382,14 +350,15 @@ export default function AlignmentBuilder({owner}:{owner:string}) {
           <button className={pickerRole === "starter" ? "active" : ""} onClick={() => setPickerRole("starter")}>Titular</button>
           <button className={pickerRole === "substitute" ? "active" : ""} onClick={() => setPickerRole("substitute")}>Suplente</button>
         </div>
-        <p className="picker-help">Elige quien ocupara esta posicion. Para borrar a alguien, usa los botones de arriba.</p>
+        <p className="picker-help">Selecciona al jugador para esta posición.</p>
+        <input type="search" className="builder-search" aria-label="Buscar jugador" placeholder="Buscar jugador" value={query} onChange={e=>setQuery(e.target.value)}/>
         <div className="picker-grid">
           {pickerPlayers.map((player) => <button className="picker-player" key={player.id} onClick={() => choosePlayer(player.id)}>
             <span className="player-avatar">{getPhoto(player.id) ? <img className="builder-face" src={getPhoto(player.id)} alt="" /> : player.initials}</span>
             <span className="player-data"><strong>{player.name}</strong><small>{player.position} - #{player.number || "SD"}</small></span>
             <span>+</span>
           </button>)}
-          {pickerPlayers.length === 0 && <p className="picker-empty">Todos los jugadores estan colocados.</p>}
+          {pickerPlayers.length === 0 && <p className="picker-empty">Sin jugadores disponibles para esta selección.</p>}
         </div>
       </section>
     </div>}

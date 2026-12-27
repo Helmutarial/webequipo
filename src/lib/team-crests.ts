@@ -30,8 +30,13 @@ const displayNames: Record<string,string> = {
 };
 export const teamLabel = (name:string) => displayNames[normalize(name)] ?? name;
 
-export const teamKey=normalize;
+export function teamKey(name:string) {
+  const key=normalize(name);
+  if (key==="ALDAPANGORA") return "ALDAPANGORAFC";
+  if (key==="ATLETICOJABALIES") return "ATLETICOJABALIS";
+  return key;
+}
 export const clubDirectory=Object.entries(displayNames)
   .filter(([id])=>id!=="ALDAPANGORA")
   .map(([id,name])=>({id,name,crest:crests[id]}));
-export type ClubTeam=typeof clubDirectory[number];
+export type ClubTeam=typeof clubDirectory[number] & {short?:string;website?:string;description?:string;analysis?:string;aliases?:string[]};

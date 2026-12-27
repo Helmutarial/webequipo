@@ -11,7 +11,7 @@
 .setup-status>div:first-child svg{margin-top:3px}
 .setup-status>div+div,.setup-guides>div+div{border-top:1px solid var(--line)}
 .setup svg{flex:none;width:21px}
-.setup-status span,.setup-status a:last-child,.setup-guides button svg:last-child{margin-left:auto}
+.setup-status span,.setup-status a:last-child,.setup-guides button>svg:last-child{margin-left:auto}
 .setup-status span{display:flex;align-items:center;gap:4px;overflow-wrap:anywhere;font-size:14px}
 .setup .setup-action{background:var(--gold-light);color:var(--black);width:100%;margin-top:15px;justify-content:center;gap:7px;border-radius:5px;font-weight:700;cursor:pointer;padding:9px;min-height:44px}
 .setup-action svg{color:inherit;width:18px}
@@ -21,3 +21,17 @@
 .setup ol{margin:0;padding:0 0 14px 22px;font-size:14px;line-height:1.5;color:#d5d5da}
 .setup li+li{margin-top:6px}
 .setup :focus-visible{outline:2px solid var(--gold-light);outline-offset:3px}
+
+.setup .setup-check{width:38px;height:38px;padding:8px;color:#101910;background:#9bb693;border-radius:50%}
+.setup-avatar{width:32px;height:32px;object-fit:cover;border-radius:50%;border:1px solid var(--gold-light)}
+.setup .setup-guides{display:grid;gap:10px;border:0;padding:0;background:transparent}
+.setup-guides>div{border:1px solid var(--line);border-radius:9px;padding:0 15px;background:#101115}
+.setup-platform{display:grid;place-items:center;width:34px;height:34px;border-radius:7px;background:#25262b}
+.setup-platform svg{color:#fff}.setup-guides>div:nth-child(2) .setup-platform svg{color:#accc71}
+.setup ol.install-steps{counter-reset:step;list-style:none;padding:12px 0;border-block:1px solid var(--line)}
+.install-steps li{position:relative;display:grid;grid-template-columns:24px 28px minmax(0,1fr);align-items:start;gap:10px;padding:8px 0;counter-increment:step}
+.install-steps li::before{content:counter(step,decimal-leading-zero);background:var(--gold-light);color:#171717;border-radius:50%;font-weight:700;font-size:11px;width:23px;height:23px;display:grid;place-items:center}
+.install-steps li:not(:last-child)::after{content:"";position:absolute;left:11px;top:31px;bottom:-14px;border-left:1px solid #49484a}
+.install-steps li img{width:26px;height:26px}.install-steps b,.setup-notices b{color:#fafafa}
+.setup-notices{display:flex;align-items:center;gap:14px;padding:14px 0}.setup-notices span{border-left:1px solid var(--line);padding-left:12px}.setup-notices small{color:var(--gold-light)}
+.setup-guides .setup-platform svg{margin:0;transform:none}

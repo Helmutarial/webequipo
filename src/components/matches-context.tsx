@@ -5,7 +5,7 @@ import { Match } from "@/lib/matches";
 
 const sortMatches = (matches: Match[]) => [...matches].sort((a, b) => b.date.localeCompare(a.date));
 
-const MatchesContext = createContext<{ matches: Match[]; loading: boolean; refreshMatches: () => Promise<void>; saveMatch: (match: Match) => Promise<void>; createMatch: (match: Match) => Promise<void>; deleteMatch: (id: string) => Promise<void> } | null>(null);
+const MatchesContext = createContext<{ matches: Match[]; loading: boolean; refreshMatches: () => Promise<void>; saveMatch: (match: Match) => Promise<Match>; createMatch: (match: Match) => Promise<void>; deleteMatch: (id: string) => Promise<void> } | null>(null);
 export function MatchesProvider({ children }: { children: React.ReactNode }) {
   const [matches, setMatches] = useState<Match[]>([]);
   const [loading, setLoading] = useState(true);
@@ -20,17 +20,20 @@ export function MatchesProvider({ children }: { children: React.ReactNode }) {
     const saved = await response.json();
     if (!response.ok) throw Error(saved.error || "No se pudo guardar el partido");
     setMatches(current=>sortMatches(current.map(item=>item.id===match.id?saved:item)));
+    return saved as Match;
   };
   const createMatch = async (match: Match) => {
     const response = await fetch("/api/matches", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(match) });
-    if (response.ok) {
+    if (!response.ok) throw Error("No se pudo crear el partido");
+    {
       const created = await response.json();
       setMatches((current) => sortMatches([created, ...current]));
     }
   };
   const deleteMatch = async (id: string) => {
-    setMatches((current) => current.filter((item) => item.id !== id));
-    await fetch(`/api/matches/${id}`, { method: "DELETE" });
+    const response=await fetch(`/api/matches/${encodeURIComponent(id)}`, { method: "DELETE" });
+    if(!response.ok)throw Error("No se pudo eliminar el partido");
+    setMatches(current=>current.filter(item=>item.id!==id));
   };
   return <MatchesContext.Provider value={{ matches, loading, refreshMatches, saveMatch, createMatch, deleteMatch }}>{children}</MatchesContext.Provider>;
 }

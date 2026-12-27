@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/db";
-import { isAdminRequest } from "@/lib/auth";
+import { isStaffRequest,isAdminRequest } from "@/lib/auth";
 import { Match } from "@/lib/matches";
 import { calculatePlayerStats } from "@/lib/player-stats";
 import { Player } from "@/lib/team";
@@ -65,7 +65,7 @@ export async function GET() {
 }
 
 export async function PUT(request: NextRequest) {
-  if (!(await isAdminRequest())) return NextResponse.json({ error: "No autorizado" }, { status: 403 });
+  if (!(await isStaffRequest())) return NextResponse.json({ error: "No autorizado" }, { status: 403 });
   const body = await request.json();
   if (!body.id || !body.name) return NextResponse.json({ error: "Faltan datos" }, { status: 400 });
   const database = await getDatabase();

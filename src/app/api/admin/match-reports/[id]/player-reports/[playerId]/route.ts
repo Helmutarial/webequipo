@@ -1,10 +1,10 @@
 import { saveAnalysis } from "@/lib/report-store";
 import { NextRequest, NextResponse } from "next/server";
-import { isAdminRequest } from "@/lib/auth";
+import { isStaffRequest,isAdminRequest } from "@/lib/auth";
 import { getDatabase } from "@/lib/db";
 
 export async function GET(_: NextRequest, { params }: { params: Promise<{ id: string; playerId: string }> }) {
-  if (!(await isAdminRequest())) return NextResponse.json({ error: "No autorizado" }, { status: 403 });
+  if (!(await isStaffRequest())) return NextResponse.json({ error: "No autorizado" }, { status: 403 });
   const { id: matchId, playerId } = await params;
   const database = await getDatabase();
   const report = await database.get("SELECT match_id as matchId, player_id as playerId, evaluation, updated_at as updatedAt FROM match_player_reports WHERE match_id=? AND player_id=?", matchId, playerId);

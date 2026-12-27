@@ -1,4 +1,5 @@
 "use client";
+import { RivalLink } from "@/components/rival-link";
 import {ReturnLink} from "@/components/return-link";
 
 import { MatchAttendance } from "@/components/attendance-panel";
@@ -9,6 +10,7 @@ import { PlayerReportText } from "@/components/player-report-text";
 import { ReportEditor } from "@/components/report-editor";
 import { sections,type Version } from "@/lib/report-format";
 import { MatchSheet } from "@/components/match-sheet";
+import { PersonalAnalysis } from "@/components/personal-analysis";
 import { Poll } from "@/components/poll";
 import { Rival } from "@/components/rival";
 import Link from "next/link";
@@ -20,6 +22,7 @@ import { useAuth } from "@/components/auth-context";
 import { Check, ChevronDown, FileChartColumn, LockKeyhole } from "lucide-react";
 import { getTeamCrest } from "@/lib/team-crests";
 import { Laurel } from "@/components/laurel";
+import { historicalFormations } from "@/lib/recorded-formations";
 import { ShareResult, Timeline } from "@/components/match-extras";
 import { FixtureActions } from "@/components/fixture-actions";
 import { createPlayerResolver } from "@/lib/player-stats";
@@ -50,7 +53,8 @@ function MatchContent() {
   const { players } = useTeam();
   const { session } = useAuth();
   const isAdmin = session?.role === "ADMIN";
-  const canRead = isAdmin || Boolean(session?.playerId);
+  const staff=isAdmin || session?.role==="BOARD";
+  const canRead = staff || Boolean(session?.playerId);
   const [report, setReport] = useState<MatchReport>(emptyReport);
   const [comments, setComments] = useState<MatchReportComment[]>([]);
   const [playerReports, setPlayerReports] = useState<PlayerMatchReport[]>([]);
@@ -95,7 +99,7 @@ function MatchContent() {
       if(!controller.signal.aborted)setNotice("No se pudo cargar el informe.");
     });
     return ()=>controller.abort();
-  },[canRead,id]);
+  },[canRead,id,session?.email,session?.role]);
 
   useEffect(()=>{
     if(loaded===id && window.location.hash==="#analisis"){
@@ -106,7 +110,7 @@ function MatchContent() {
 
   const addComment = async () => {
     const body = commentDraft.trim();
-    if (!isAdmin || !body) return;
+    if (!staff || !body) return;
     const response = await fetch(`/api/admin/match-reports/${id}/comments`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ body }) });
     if (!response.ok) return;
     setCommentDraft("");
@@ -127,15 +131,15 @@ function MatchContent() {
     const controller=new AbortController();
     setPlayerReportComments([]);
     setSelectedPlayerReport(playerReports.find(r=>r.playerId===selectedPlayerId)||null);
-    if(isAdmin && selectedPlayerId && loaded===id)void loadPlayerReport(controller.signal).catch(()=>{
+    if(staff && selectedPlayerId && loaded===id)void loadPlayerReport(controller.signal).catch(()=>{
       if(!controller.signal.aborted)setNotice("No se pudieron cargar las notas del jugador.");
     });
     return ()=>controller.abort();
-  },[isAdmin,selectedPlayerId,id,loaded,playerReports,notesVersion]);
+  },[staff,selectedPlayerId,id,loaded,playerReports,notesVersion]);
 
   const addPlayerComment = async () => {
     const body = playerCommentDraft.trim();
-    if (!isAdmin || !body || !selectedPlayerId || selectedPlayerReport?.playerId!==selectedPlayerId) return;
+    if (!staff || !body || !selectedPlayerId || selectedPlayerReport?.playerId!==selectedPlayerId) return;
     setSavingNote(true);
     try {
       const response = await fetch(`/api/admin/match-reports/${id}/player-reports/${encodeURIComponent(selectedPlayerId)}/comments`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ body }) });
@@ -165,21 +169,7 @@ function MatchContent() {
     if (scorer) eventMarks.set(scorer, { ...(eventMarks.get(scorer) || { goals: 0, assists: 0 }), goals: (eventMarks.get(scorer)?.goals || 0) + 1 });
     if (assistant) eventMarks.set(assistant, { ...(eventMarks.get(assistant) || { goals: 0, assists: 0 }), assists: (eventMarks.get(assistant)?.assists || 0) + 1 });
   }
-  const preferredFormation = match.id === "liga-2026-27-atletico-jabalis"
-    ? [["juan-baroffi"], ["ortiz", "juanjo", "caspilla"], ["corisco", "molinpower"], ["dani", "mauro-m", "juanma", "dan"], ["javi"]]
-    : match.id === "liga-2026-27-estrella-coja"
-    ? [["ortiz"], ["ivan", "juanjo", "krepox"], ["molinpower", "corisco"], ["dani", "mauro-m", "rey", "dan"], ["juan-baroffi"]]
-    : match.id === "liga-2026-27-boston-turradores"
-    ? [["juan-baroffi"], ["moreno", "padri", "krepox"], ["juanma", "molinpower"], ["ivan", "mauro-m", "rey", "dan"], ["javi"]]
-    : match.id === "liga-2026-27-aula"
-    ? [["juanjo"], ["moreno", "juan-baroffi", "ortiz"], ["corisco", "molinpower"], ["dani", "mauro-m", "juanma", "krepox"], ["javi"]]
-    : match.id === "liga-2026-27-acdm-cam"
-    ? [["juan-baroffi"], ["ortiz", "moreno", "krepox"], ["corisco", "molinpower"], ["dani", "juanma", "rey", "dan"], ["eskuh"]]
-    : match.id === "liga-2026-27-ef-tejar"
-    ? [["ortiz"], ["moreno", "corisco", "caspilla"], ["juanma", "molinpower"], ["martin", "dan", "mauro-m", "dani"], ["padri"]]
-    : match.id === "liga-2026-27-alacran"
-    ? [["juan-baroffi"], ["ortiz", "moreno", "martin"], ["molinpower", "corisco"], ["dani", "plaza", "rey", "krepox"], ["javi"]]
-    : [["juanjo"], ["ortiz", "corisco", "caspilla"], ["izan", "molinpower"], ["dani", "mauro-m", "rey", "dan"], ["javi"]];
+  const preferredFormation = historicalFormations[match.id] ?? [["juanjo"], ["ortiz", "corisco", "caspilla"], ["izan", "molinpower"], ["dani", "mauro-m", "rey", "dan"], ["javi"]];
   // Las actas antiguas guardan referencias de plantilla, a veces con un alias anterior.
   const canonical = (ref:string) => resolvePlayer(ref) || normalize(ref);
   const remaining = new Set(match.starters);
@@ -213,7 +203,7 @@ function MatchContent() {
   const side = (club: boolean) => {
     const crest = club ? "/aldapan-256.png" : getTeamCrest(match.opponent);
     return <div className="fixture-team">
-      {crest ? <img src={crest} alt=""/> : <b>{match.opponentShort}</b>}
+      <RivalLink team={club?"Aldapan Gora":match.opponent}>{crest ? <img src={crest} alt=""/> : <b>{match.opponentShort}</b>}</RivalLink>
       <strong>{club ? "Aldapan Gora" : match.opponent}</strong>
     </div>;
   };
@@ -312,6 +302,7 @@ function MatchContent() {
       </div>
       <Laurel/>
     </section>}
+    <Poll key={match.id} game={match} admin={isAdmin}/>
     <Timeline match={match} playerName={playerName}/>
     </>}
     {tab==="Alineación" && <>
@@ -335,15 +326,15 @@ function MatchContent() {
       <div className="private-report-content private-player-view">{sections.filter(([field])=>report[field]).map(([field,label,tone])=>
         <article className={"private-section "+tone} key={field}><h3>{label}</h3>
           <PlayerReportText field={field==="strengths" ? "strengths" : field==="needs" || field==="conclusions" ? "keysToUse" : "analysis"} value={report[field]} /></article>)}</div>
-      {isAdmin && <>
-      <ReportEditor key={id+":"+ (versions[0]?.id??0)+(editingPlayerReport?":"+selectedPlayerId:"")} game={match} formation={formation}
+      {staff && <>
+      {isAdmin && <ReportEditor key={id+":"+ (versions[0]?.id??0)+(editingPlayerReport?":"+selectedPlayerId:"")} game={match} formation={formation}
         data={{report,playerReports,versions}} editPlayer={editingPlayerReport?selectedPlayerId:undefined}
         onClose={()=>setEditingPlayerReport(false)}
         onSaved={result=>{
           setReport(result.report);setPlayerReports(result.playerReports);setVersions(result.versions);
           setSelectedPlayerId(current=>result.playerReports.some(r=>r.playerId===current)?current:result.playerReports[0]?.playerId||"");
           setNotice("Informe guardado.");
-        }}/>
+        }}/>}
       <div className="private-comments">
         <div className="private-comments-head"><h3>Notas del partido</h3><span>{comments.length}</span></div>
         <small className="board-only"><LockKeyhole size={13}/> Solo visible para la junta</small>
@@ -352,13 +343,13 @@ function MatchContent() {
       </div>
       </>}
       {playerReports.length ? <div className="match-player-reports">
-        {isAdmin && <>
+        {staff && <>
         <div className="private-comments-head"><div><span className="section-label">RENDIMIENTO INDIVIDUAL</span><h3>Valoraciones por jugador</h3></div><span>{playerReports.length}</span></div>
         <div className="match-player-report-grid">{playerReports.map((item) => { const player = playerFor(item.playerId); return <button disabled={savingNote} className={selectedPlayerId === item.playerId ? "active" : ""} type="button" key={item.playerId} onClick={() => { setPlayerCommentDraft("");setSelectedPlayerId(item.playerId); setEditingPlayerReport(false); }}>{player?.photo ? <img src={player.photo} alt="" /> : <span>{playerName(item.playerId).slice(0, 1)}</span>}<b>{playerName(item.playerId)}</b></button>; })}</div>
         </>}
         {selectedPlayerReport && selectedPlayerReport.playerId===selectedPlayerId ? <div className="match-player-report-detail private-player-view"><header className="review-title"><span>Rendimiento · {match.opponent}</span><strong>{playerName(selectedPlayerReport.playerId)}</strong></header>
           <PlayerReportText field="analysis" value={selectedPlayerReport.evaluation || "Pendiente de valoración."}/>
-          {isAdmin && <><button className="admin-edit-button" type="button" onClick={()=>{setEditingPlayerReport(true);document.querySelector(".analysis-tools")?.scrollIntoView();}}>Editar valoración</button>
+          {staff && <>{isAdmin && <button className="admin-edit-button" type="button" onClick={()=>{setEditingPlayerReport(true);document.querySelector(".analysis-tools")?.scrollIntoView();}}>Editar valoración</button>}
           <div className="private-comments player-report-comments"><div className="private-comments-head"><h3>Notas sobre {playerName(selectedPlayerReport.playerId)}</h3><span>{playerReportComments.length}</span></div>
           <small className="board-only"><LockKeyhole size={13}/> Solo visible para la junta</small><div className="comment-compose"><textarea disabled={savingNote} value={playerCommentDraft} onChange={(event) => setPlayerCommentDraft(event.target.value)} placeholder={`Añade una nota sobre ${playerName(selectedPlayerReport.playerId)}...`} maxLength={3000} /><button className="admin-save-button" type="button" disabled={savingNote} onClick={() => void addPlayerComment()}>Guardar nota privada</button></div><div className="comment-list">{playerReportComments.map((comment) => <article className="comment-bubble" key={comment.id}>{comment.authorPhoto ? <img src={comment.authorPhoto} alt="" /> : <span>{comment.authorName.slice(0, 1)}</span>}<div><b>{comment.authorName}</b><small>{new Date(comment.createdAt).toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" })}</small><p>{comment.body}</p></div></article>)}</div></div>
           </>}
@@ -366,6 +357,6 @@ function MatchContent() {
       </div> : null}
     </>}
     </section></details> : null}
-    {finished && tab==="Resumen" && <Poll key={match.id} game={match} admin={isAdmin}/>}
+    {finished && tab==="Resumen" && session?.playerId && <PersonalAnalysis matchId={match.id}/>}
   </main>;
 }

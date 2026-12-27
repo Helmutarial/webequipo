@@ -6,6 +6,8 @@ import { Match, MatchEvent } from "@/lib/matches";
 import { calculateMatchMinutes } from "@/lib/player-stats";
 import { Player } from "@/lib/team";
 
+import { getTeamCrest, teamKey, type ClubTeam } from "@/lib/team-crests";
+
 const blankMatch = (): Match => ({
   id: "",
   season: "2026/27",
@@ -26,13 +28,21 @@ const blankMatch = (): Match => ({
 
 const eventLabels = { goal: "Gol", substitution: "Cambio", yellow: "Tarjeta amarilla", red: "Expulsión", mvp: "MVP" };
 
-export default function MatchAdminEditor({ players,rivals=[] }: { players: Player[]; rivals?:{id:string;name:string}[] }) {
+export default function MatchAdminEditor({ players,rivals=[],team }: { team:ClubTeam; players: Player[]; rivals?:{id:string;name:string}[] }) {
   const { matches, saveMatch, createMatch, deleteMatch } = useMatches();
+  const own=team.id==="ALDAPANGORAFC";
+  const fixtures=matches.filter(m=>own || [team.id,teamKey(team.name),...(team.aliases||[])].includes(teamKey(m.opponent)));
+  const seasons=[...new Set(matches.map(m=>m.season))].sort().reverse();
+  const [pickedSeason,setSeason]=useState("");
+  const season=pickedSeason||seasons[0]||"2026/27";
+  const [tab,setTab]=useState("Datos");
+  const shown=fixtures.filter(m=>m.season===season && m.status!=="bye").sort((a,b)=>a.date.localeCompare(b.date));
+  const results=shown.filter(m=>m.status==="finished" && m.homeScore!==null && m.awayScore!==null).map(m=>Math.sign((m.homeScore!-m.awayScore!)*(m.isHome===false?-1:1)));
   const [selected, setSelected] = useState<Match | null>(null);
   const [saved, setSaved] = useState(false);
   const [eventDraft, setEventDraft] = useState({ minute: "0", scorer: "", assist: "", subIn: "", subOut: "", mvp: "" });
   const editRef = useRef<HTMLElement | null>(null);
-  const playerIds = new Set(players.map((player) => player.id));
+  const rivalGoal=(event:MatchEvent)=>!!selected && [teamKey(selected.opponent),teamKey(selected.opponentShort),"RIVAL"].includes(teamKey(event.player));
   const activePlayers = players.filter((player) => player.active);
   const playerName = (id: string) => players.find((player) => player.id === id)?.name || id;
   const reveal = () => window.setTimeout(() => editRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 0);
@@ -95,49 +105,50 @@ export default function MatchAdminEditor({ players,rivals=[] }: { players: Playe
     if (!selected) return;
     const exists = Boolean(selected.id && matches.some((match) => match.id === selected.id));
     if (exists) {
-      try { await saveMatch(selected); } catch { setSaved(false); alert("No se pudo guardar el partido.");return; }
+      try { setSelected(await saveMatch(selected)); } catch { setSaved(false); alert("No se pudo guardar el partido.");return; }
     }
-    else await createMatch(selected);
+    else try {await createMatch(selected)} catch {alert("No se pudo crear el partido.");return}
     setSaved(true);
     if (!exists) setSelected(null);
   };
 
-  const liveHomeGoals = selected?.events.filter((event) => event.type === "goal" && playerIds.has(event.player)).length ?? 0;
-  const liveAwayGoals = selected?.events.filter((event) => event.type === "goal" && !playerIds.has(event.player)).length ?? 0;
+  const liveHomeGoals = selected?.events.filter((event) => event.type === "goal" && !rivalGoal(event)).length ?? 0;
+  const liveAwayGoals = selected?.events.filter((event) => event.type === "goal" && rivalGoal(event)).length ?? 0;
   const usedSubstitutes = selected?.events.filter((event) => event.type === "substitution").length ?? 0;
   const selectedMinutes = selected ? calculateMatchMinutes(selected, players) : [];
   const selectedPlayerOptions = selected ? [...new Set([...selected.starters, ...selected.substitutes])] : [];
   const syncScoreFromEvents = () => setSelected((current) => {
     if (!current) return current;
-    const homeGoals = current.events.filter((event) => event.type === "goal" && playerIds.has(event.player)).length;
-    const awayGoals = current.events.filter((event) => event.type === "goal" && !playerIds.has(event.player)).length;
+    const homeGoals = current.events.filter((event) => event.type === "goal" && !rivalGoal(event)).length;
+    const awayGoals = current.events.filter((event) => event.type === "goal" && rivalGoal(event)).length;
     return { ...current, homeScore: current.isHome===false ? awayGoals : homeGoals, awayScore: current.isHome===false ? homeGoals : awayGoals, status: "finished" };
   });
 
-  return <div className="admin-layout match-admin-layout">
-    <div className="admin-player-list news-list">
-      <button className="save-button news-new-button" onClick={() => { setSelected(blankMatch()); setSaved(false); reveal(); }}>+ Nuevo partido</button>
-      {matches.map((match) => <button className={selected?.id === match.id ? "admin-player active" : "admin-player"} onClick={() => { setSelected(match); setSaved(false); reveal(); }} key={match.id}>
-        <span className="player-avatar">{match.opponentShort.slice(0, 1) || "P"}</span>
-        <span><strong>{match.opponent}</strong><small>{match.competition} - {new Date(match.date).toLocaleDateString("es-ES")}</small></span>
-        <b>Editar</b>
-      </button>)}
-    </div>
-
-    {selected ? <section className="edit-card match-edit-card" ref={editRef}>
-      <span className="section-label">{selected.id ? "EDITANDO PARTIDO" : "NUEVO PARTIDO"}</span>
-      <h2>{selected.opponent || "Nuevo partido"}</h2>
+  function scoreboard(m:Match){
+    const side=(name:string,src:string|null)=><span>{src && <img alt="" src={src}/>}<strong>{name}</strong></span>;
+    const club=side("Aldapan Gora",getTeamCrest("Aldapan Gora FC")),opponent=side(m.opponent,(team.id!=="ALDAPANGORAFC" && team.crest)||getTeamCrest(m.opponent));
+    return <div className="admin-scoreboard">{m.isHome===false?opponent:club}<b>{m.homeScore??"–"} – {m.awayScore??"–"}</b>{m.isHome===false?club:opponent}</div>
+  }
+  function open(m:Match){setTab("Datos");setSelected(m);setSaved(false);setEventDraft({minute:"0",scorer:"",assist:"",subIn:"",subOut:"",mvp:""});reveal()}
+  return <div className="news-workspace">
+    {!selected && <><label className="edit-card">Temporada<select value={season} onChange={e=>setSeason(e.target.value)}>{(seasons.length?seasons:[season]).map(v=><option key={v}>{v}</option>)}</select></label>
+    <div className="dossier-totals">{["Victorias","Empates","Derrotas"].map((v,i)=><div key={v}><strong>{results.filter(r=>r===1-i).length}</strong>{v}</div>)}</div>
+    <section className="edit-card"><h2>Enfrentamientos</h2>{shown.map(m=><article className="fixture-dossier" key={m.id}><strong>{m.competition}</strong><small>{new Date(m.date).toLocaleString("es-ES")}</small>{scoreboard(m)}<small>{m.venue}</small><button onClick={()=>open(m)}>Editar partido →</button></article>)}{!shown.length && <p>Sin partidos en esta temporada.</p>}<button onClick={()=>open({...blankMatch(),season,opponent:own?"":team.name,opponentShort:team.short||""})}>+ Añadir partido</button></section></>}
+    {selected ? <section className="edit-card match-edit-card acta-detail" ref={editRef}>
+      <button className="text-link" onClick={()=>setSelected(null)}>← {team.name} / Partidos</button><h1>{selected.id?"Editar partido":"Nuevo partido"}</h1>{scoreboard(selected)}
+      <nav className="club-switch">{["Datos","Alineación","Eventos"].map(t=><button key={t} aria-pressed={tab===t} onClick={()=>setTab(t)}>{t}</button>)}</nav>
+      {tab==="Datos" && <><h2>Información del partido</h2>
       <div className="edit-grid">
         <datalist id="registered-rivals">{rivals.map(rival=><option key={rival.id} value={rival.name}/>)}</datalist>
         <label>Rival<input list="registered-rivals" value={selected.opponent} onChange={(event) => update("opponent", event.target.value)} /></label>
         <label>Temporada<input value={selected.season} onChange={(event) => update("season", event.target.value)} placeholder="2025/26" /></label>
         <label>Siglas rival<input maxLength={5} value={selected.opponentShort} onChange={(event) => update("opponentShort", event.target.value)} placeholder="RIV" /></label>
         <label>Fecha y hora<input type="datetime-local" value={selected.date.slice(0, 16)} onChange={(event) => update("date", event.target.value)} /></label>
-        <label>Competicion<input value={selected.competition} onChange={(event) => update("competition", event.target.value)} /></label>
+        <label>Competición<input value={selected.competition} onChange={(event) => update("competition", event.target.value)} /></label>
         <label className="full-field">Campo<input value={selected.venue} onChange={(event) => update("venue", event.target.value)} /></label>
         <label>Condición<select value={selected.isHome ? "home" : "away"} onChange={(event) => update("isHome", event.target.value === "home")}><option value="home">Local</option><option value="away">Visitante</option></select></label>
-        <label>Estado<select value={selected.status} onChange={(event) => update("status", event.target.value as Match["status"])}><option value="upcoming">Proximo</option><option value="finished">Finalizado</option></select></label>
-        <label>Duracion<input type="number" value={selected.duration || 90} onChange={(event) => update("duration", Math.max(1, Number(event.target.value) || 90))} /></label>
+        <label>Estado<select value={selected.status} onChange={(event) => update("status", event.target.value as Match["status"])}><option value="upcoming">Próximo</option><option value="finished">Finalizado</option></select></label>
+        <label>Duración<input type="number" value={selected.duration || 90} onChange={(event) => update("duration", Math.max(1, Number(event.target.value) || 90))} /></label>
         <label>Goles local · {selected.isHome===false ? selected.opponent : "Aldapan"}<input type="number" value={selected.homeScore ?? ""} onChange={(event) => update("homeScore", event.target.value === "" ? null : Number(event.target.value))} /></label>
         <label>Goles visitante · {selected.isHome===false ? "Aldapan" : selected.opponent}<input type="number" value={selected.awayScore ?? ""} onChange={(event) => update("awayScore", event.target.value === "" ? null : Number(event.target.value))} /></label>
       </div>
@@ -146,14 +157,14 @@ export default function MatchAdminEditor({ players,rivals=[] }: { players: Playe
         <div><strong>{selected.starters.length}</strong><span>Titulares</span></div>
         <div><strong>{selected.substitutes.length}</strong><span>Suplentes</span></div>
         <div><strong>{usedSubstitutes}</strong><span>Cambios</span></div>
-        <div><strong>{liveHomeGoals} - {liveAwayGoals}</strong><span>Goles en acta</span></div>
+        <div><strong>{selected.isHome===false?liveAwayGoals:liveHomeGoals} – {selected.isHome===false?liveHomeGoals:liveAwayGoals}</strong><span>Goles en acta</span></div>
       </div>
       <div className="acta-helper-bar">
         <button onClick={syncScoreFromEvents}>Actualizar resultado con el acta</button>
         <button onClick={() => update("status", "finished")}>Marcar finalizado</button>
       </div>
 
-      <div className="match-admin-section">
+      </>}{tab==="Alineación" && <><div className="match-admin-section">
         <div className="detail-card-heading"><h3>Titulares</h3><span>{selected.starters.length}/11</span></div>
         {selected.starters.length ? <div className="picked-player-list">{selected.starters.map((playerId, index) => <button onClick={() => removePickedPlayer("starters", playerId)} key={playerId}><b>{index + 1}</b>{playerName(playerId)}<span>×</span></button>)}</div> : null}
         <div className="player-pick-grid">
@@ -169,7 +180,7 @@ export default function MatchAdminEditor({ players,rivals=[] }: { players: Playe
         </div>
       </div>
 
-      <div className="match-admin-section">
+      </>}{tab==="Eventos" && <><div className="match-admin-section">
         <div className="detail-card-heading"><h3>Eventos</h3><button className="text-action" onClick={addEvent}>+ Evento manual</button></div>
         <div className="quick-event-actions">
           <button onClick={() => addQuickEvent("goal")}>+ Gol Aldapan</button>
@@ -231,9 +242,9 @@ export default function MatchAdminEditor({ players,rivals=[] }: { players: Playe
         </div>
       </div>
 
-      <button className="save-button" onClick={persist}>{selected.id ? "Guardar partido" : "Crear partido"}</button>
-      {selected.id && <button className="delete-button" onClick={async () => { await deleteMatch(selected.id); setSelected(null); }}>Eliminar</button>}
+      </>}<button className="save-button" onClick={persist}>{selected.id ? "Guardar partido" : "Crear partido"}</button>
+      {selected.id && <button className="delete-button" onClick={async () => { if(!confirm("¿Eliminar este partido y su acta?"))return;try{await deleteMatch(selected.id);setSelected(null)}catch{alert("No se pudo eliminar el partido.")} }}>Eliminar</button>}
       {saved && <span className="saved-notice">Partido guardado.</span>}
-    </section> : <section className="edit-empty"><span>←</span><p>Selecciona un partido o crea uno nuevo.</p></section>}
+    </section> : null}
   </div>;
 }

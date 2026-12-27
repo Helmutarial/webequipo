@@ -40,15 +40,20 @@ function PlayerContent() {
   const [commentDraft, setCommentDraft] = useState("");
   const isAdmin = session?.role === "ADMIN";
 
-  const canRead = isAdmin || session?.playerId === id;
+  const staff=isAdmin || session?.role==="BOARD";
+  const canRead = staff || session?.playerId === id;
   useEffect(() => {
     if (!canRead || !id) { setPrivateProfile(null); return; }
-    void fetch(`/api/admin/player-profiles/${id}`, { cache: "no-store" }).then(async (response) => {
+    const controller=new AbortController();
+    setPrivateProfile(null);setEditing(false);
+    void fetch(`/api/admin/player-profiles/${id}`, { cache: "no-store",signal:controller.signal }).then(async (response) => {
       if (!response.ok) return setPrivateProfile(null);
       const data = await response.json();
+      if(controller.signal.aborted)return;
       setPrivateProfile({ ...data.profile, ratings:data.ratings||[], comments: data.comments || [] });
-    }).catch(() => setPrivateProfile(null));
-  }, [id, canRead]);
+    }).catch(() => {if(!controller.signal.aborted)setPrivateProfile(null)});
+    return ()=>controller.abort();
+  }, [id, canRead, session?.email,session?.role]);
 
   const savePrivateProfile = async () => {
     if (!privateProfile) return;
@@ -74,6 +79,6 @@ function PlayerContent() {
           <div className="profile-competition">Competición<strong>Liga</strong></div>
         </div>
           {loading ? <p>Cargando estadísticas…</p> : <PlayerPerformance key={player.id} ratings={canRead ? privateProfile?.ratings : undefined} tab={tab} setTab={setTab} player={player} players={players} matches={scopedMatches} competition="Liga" />}
-        </div></section>{tab === "Resumen" && canRead && privateProfile && <details className="player-report"><summary><FileText size={19}/>Informe deportivo<ChevronDown size={18}/></summary><section className="private-player-view"><div className="private-player-head"><div><span className="section-label">{isAdmin ? "VESTUARIO · SOLO ADMINISTRADORES" : "MI INFORME · PRIVADO"}</span></div>{isAdmin && <button className="text-action" onClick={() => setEditing(!editing)}>{editing ? "Cancelar" : "Editar ficha"}</button>}</div>
-        <div className="private-player-facts"><span>{privateProfile.age ?? "—"} años</span><span>{privateProfile.heightCm ?? "—"} cm</span><span>{privateProfile.weightKg ?? "—"} kg</span><span>{footLabel(privateProfile.dominantFoot)}</span><span>{player.position?.replace(/\s*\/\s*/g, "/") || "—"}</span></div>{sections.map(([title, field, tone]) => <article className={`private-section ${tone}`} key={field}><h3>{title}</h3>{editing ? <RichTextEditor label={title} value={privateProfile[field]} onChange={(value) => setPrivateProfile({ ...privateProfile, [field]: value })} /> : <PlayerReportText field={field} value={privateProfile[field]} />}</article>)}{editing && <button className="primary-button" onClick={savePrivateProfile} disabled={saving}>{saving ? "Guardando…" : "Guardar cambios"}</button>}{isAdmin && <article className="private-comments"><h3>Comentarios de la junta</h3><div className="comment-compose"><textarea value={commentDraft} onChange={(event) => setCommentDraft(event.target.value)} placeholder="Añadir un comentario interno…" /><button className="text-action" onClick={addComment}>Enviar</button></div>{privateProfile.comments.map((comment) => <div className="comment-bubble" key={comment.id}>{comment.authorPhoto ? <img src={comment.authorPhoto} alt="" /> : <span>{comment.authorName.slice(0, 1)}</span>}<p><strong>{comment.authorName}</strong>{comment.body}</p></div>)}</article>}</section></details>}</main>;
+        </div></section>{tab === "Resumen" && canRead && privateProfile && <details className="player-report"><summary><FileText size={19}/>Informe deportivo<ChevronDown size={18}/></summary><section className="private-player-view"><div className="private-player-head"><div><span className="section-label">{staff ? "VESTUARIO · JUNTA" : "MI INFORME · PRIVADO"}</span></div>{isAdmin && <button className="text-action" onClick={() => setEditing(!editing)}>{editing ? "Cancelar" : "Editar ficha"}</button>}</div>
+        <div className="private-player-facts"><span>{privateProfile.age ?? "—"} años</span><span>{privateProfile.heightCm ?? "—"} cm</span><span>{privateProfile.weightKg ?? "—"} kg</span><span>{footLabel(privateProfile.dominantFoot)}</span><span>{player.position?.replace(/\s*\/\s*/g, "/") || "—"}</span></div>{sections.map(([title, field, tone]) => <article className={`private-section ${tone}`} key={field}><h3>{title}</h3>{editing ? <RichTextEditor label={title} value={privateProfile[field]} onChange={(value) => setPrivateProfile({ ...privateProfile, [field]: value })} /> : <PlayerReportText field={field} value={privateProfile[field]} />}</article>)}{editing && <button className="primary-button" onClick={savePrivateProfile} disabled={saving}>{saving ? "Guardando…" : "Guardar cambios"}</button>}{staff && <article className="private-comments"><h3>Comentarios de la junta</h3><div className="comment-compose"><textarea value={commentDraft} onChange={(event) => setCommentDraft(event.target.value)} placeholder="Añadir un comentario interno…" /><button className="text-action" onClick={addComment}>Enviar</button></div>{privateProfile.comments.map((comment) => <div className="comment-bubble" key={comment.id}>{comment.authorPhoto ? <img src={comment.authorPhoto} alt="" /> : <span>{comment.authorName.slice(0, 1)}</span>}<p><strong>{comment.authorName}</strong>{comment.body}</p></div>)}</article>}</section></details>}</main>;
 }

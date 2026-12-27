@@ -55,7 +55,9 @@ function Export({make,id}:{make:()=>Promise<HTMLCanvasElement>;id:string}){
     <button disabled={busy} onClick={()=>run(true)}>Compartir</button></div>{error&&<p role="status">{error}</p>}</>;
 }
 
-type Stats=Pick<Player,"minutes"|"appearances"|"goals"|"assists"|"mvpCount">;
+import { cleanSheetWeight } from "@/lib/player-stats";
+
+type Stats={cleanSheets?:number; cleanSheetBonus?:number} & Pick<Player,"minutes"|"appearances"|"goals"|"assists"|"mvpCount">;
 type CardProps={player:Player;stats:Stats;season:string;competition:string;christmas?:boolean};
 
 async function renderCard({player,stats,season,competition,christmas}:CardProps,value:string){
@@ -142,7 +144,7 @@ async function renderCard({player,stats,season,competition,christmas}:CardProps,
 
 export function TradingCard(props:CardProps){
   const {player,stats,season,competition,christmas}=props;
-  const score=Math.min(99,Math.round(50+stats.minutes/90+stats.goals*3+stats.assists*2+stats.mvpCount*4));
+  const score=Math.min(99,Math.round(50+stats.minutes/90+stats.goals*3+stats.assists*2+stats.mvpCount*4+(stats.cleanSheetBonus ?? (stats.cleanSheets ?? 0)*cleanSheetWeight(props.player.position))));
   const value=stats.minutes?String(score):"—";
   const [open,setOpen]=useState(false);
   const preview=useRef<HTMLCanvasElement>(null);
@@ -159,7 +161,7 @@ export function TradingCard(props:CardProps){
   return <details className="record player-card-export" data-christmas={christmas||undefined} onToggle={e=>setOpen(e.currentTarget.open)}>
     <summary>{christmas?<Snowflake size={20}/>:<Layers size={20}/>}{title}<Download size={18}/><span><small>Media</small><b>{value}</b> / 99</span></summary>
     {open&&<canvas ref={preview} width={1080} height={1350} role="img" aria-label={title+" · "+player.name+" · "+stats.appearances+" partidos, "+stats.minutes+" minutos, "+stats.goals+" goles, "+stats.assists+" asistencias, "+stats.mvpCount+" MVP"}/>}
-    <p>{christmas?"Liga 2026/27 · Estadísticas fijas de 2026.":"Valoración recreativa de "+competition+" · "+season+". Base 50, más 1 por 90 minutos, 3 por gol, 2 por asistencia y 4 por MVP. Máximo 99."}</p>
+    <p>{christmas?"Liga 2026/27 · Estadísticas fijas de 2026.":"Valoración recreativa de "+competition+" · "+season+". Base 50, más 1 por 90 minutos, 3 por gol, 2 por asistencia y 4 por MVP. Por portería a cero: 3 en defensa o portería, 2 en el medio y 1 en ataque. Máximo 99."}</p>
     <Export make={make} id={player.id+(christmas?"-navidad-2026":"")}/></details>;
 }
 

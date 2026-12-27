@@ -52,7 +52,7 @@ export function TacticalNotes({admin,linked}:{admin:boolean;linked:boolean}){
   const [target,setTarget]=useState("");
   const player=players.find(p=>p.id===target);
   return <section className="club-box tactical-notes">
-    {linked && <><h2>Mi nota táctica</h2><NoteCard/></>}
+    {linked && <><p>La junta compartirá aquí indicaciones para tus partidos, consejos para tu posición y detalles de tu juego que puedes potenciar o mejorar.</p><NoteCard/></>}
     {admin && <details open={!linked}>
       <summary>Junta · Publicar indicaciones</summary>
       <p>Solo la Junta y el jugador podrán leer la nota. Cada publicación sustituye la anterior y avisa al jugador si tiene activados los avisos de convocatorias. Para retirarla, borra el texto y pulsa Retirar nota.</p>

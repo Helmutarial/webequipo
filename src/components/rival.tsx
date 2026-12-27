@@ -1,3 +1,4 @@
+import { RivalLink } from "@/components/rival-link";
 import { ChartColumnIncreasing, ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { useMatches } from "./matches-context";
@@ -48,7 +49,7 @@ export function Rival({match}:{match:Match}) {
   return <details className="club-box scout">
     <summary><ChartColumnIncreasing/><span>Comparar con {match.opponent}<small>Estadísticas y rendimiento</small></span><ChevronDown/></summary>
     <div className="duel">
-      <div className="duel-teams">{teams.map(t=><strong key={t}>{getTeamCrest(t)&&<img src={getTeamCrest(t)!} alt=""/>}{names[key(t)]??t}</strong>)}</div>
+      <div className="duel-teams">{teams.map(t=><strong key={t}><RivalLink team={t}>{getTeamCrest(t)&&<img src={getTeamCrest(t)!} alt=""/>}{names[key(t)]??t}</RivalLink></strong>)}</div>
       {loading?<p>Cargando resultados…</p>:!table.length?<p>Sin datos de liga disponibles.</p>:<>
         {metrics.map((label,i)=><div className="duel-row" key={label}><strong>{values[0]?.[i]??"—"}</strong>{label}<strong>{values[1]?.[i]??"—"}</strong></div>)}
         <h3>Enfrentamientos en la primera vuelta</h3>

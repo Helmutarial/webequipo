@@ -3,7 +3,7 @@ import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/db";
-import { isAdminRequest } from "@/lib/auth";
+import { isStaffRequest } from "@/lib/auth";
 import { imageExtensions, uploadedImageBuffer } from "@/lib/upload-images";
 import { getDataDirectory } from "@/lib/data-directory";
 
@@ -19,7 +19,7 @@ async function removeOldUploadedPhoto(photo: string) {
 }
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  if (!(await isAdminRequest())) return NextResponse.json({ error: "No autorizado" }, { status: 403 });
+  if (!(await isStaffRequest())) return NextResponse.json({ error: "No autorizado" }, { status: 403 });
   const { id } = await params;
   const database = await getDatabase();
   const player = await database.get<{ photo: string }>("SELECT photo FROM players WHERE id = ?", id);

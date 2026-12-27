@@ -28,7 +28,7 @@ export function UsersProvider({ children }: { children: React.ReactNode }) {
     return ()=>{controller.abort();clearInterval(timer);document.removeEventListener("visibilitychange",check)};
   },[admin,session?.email]);
   const refreshUsers = async () => {
-    if(!admin)return;
+    if(!admin && session?.role!=="BOARD")return;
     const response = await fetch("/api/users", { cache: "no-store" });
     if (response.ok) {
       const list:TeamUser[]=await response.json();
