@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Calendar, CalendarCheck, ChevronRight, ClipboardList, Shield, Contact, LogIn, UserPlus, Smartphone, LogOut } from "lucide-react";
+import { Calendar, CalendarCheck, ChevronRight, ClipboardList, BriefcaseBusiness, Contact, LogIn, UserPlus, Smartphone, LogOut } from "lucide-react";
 import { ViewSwitch } from "@/components/view-switch";
 import { PendingBadge } from "@/components/users-context";
 import { Alerts } from "@/components/alerts";
@@ -29,9 +29,9 @@ export default function Personal() {
     </nav>
     {session && <><h2>Club</h2>
     <nav aria-label="Club">
-      {["ADMIN","BOARD","NEWS_EDITOR"].includes(session.role) && <Link href="/admin"><Shield aria-hidden />Administración <PendingBadge /></Link>}
+      {["ADMIN","BOARD","NEWS_EDITOR"].includes(session.role) && <Link href="/admin"><BriefcaseBusiness aria-hidden />Administración <PendingBadge /></Link>}
       {session.role==="FAN"?<Link href="/comunidad"><CalendarCheck aria-hidden/>Comunidad</Link>:<Link href="/vestuario"><CalendarCheck aria-hidden />Convocatorias</Link>}
-      <Link href="/calendario"><Calendar aria-hidden/>Agenda del club</Link>
+      <Link href="/personal/agenda"><Calendar aria-hidden/>Agenda del club</Link>
       <Link href="/personal/reclamaciones"><ClipboardList aria-hidden />Reclamaciones</Link>
     </nav></>}
     <h2 id="avisos">Notificaciones</h2>

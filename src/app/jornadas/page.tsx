@@ -1,6 +1,5 @@
 "use client";
 
-import { RivalLink } from "@/components/rival-link";
 import { Suspense, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
 import { CalendarDays, MapPin, ArrowLeft, ArrowRight } from "lucide-react";
@@ -10,7 +9,7 @@ import { useMatches } from "@/components/matches-context";
 import { getMatchSeason, getSeasons } from "@/lib/season-utils";
 import { formatOfficialSync, useOfficialCompetition } from "@/components/official-competition";
 import type { OfficialMatch } from "@/lib/madrid-competition";
-import { getTeamCrest, teamLabel } from "@/lib/team-crests";
+import { getTeamCrest, teamLabel, teamKey } from "@/lib/team-crests";
 
 const formatDate = (value: string, time: string) => new Date(`${value}T${time || "00:00"}:00`).toLocaleDateString("es-ES", { weekday: "long", day: "2-digit", month: "short" }).replace(/^./, c=>c.toUpperCase());
 const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/gi, "").toUpperCase();
@@ -19,7 +18,7 @@ function withRegisteredResult(fixture: OfficialMatch, matches: ReturnType<typeof
   const aldapanHome = normalize(fixture.homeTeam).includes("ALDAPAN");
   if (!aldapanHome && !normalize(fixture.awayTeam).includes("ALDAPAN")) return fixture;
   const opponent = aldapanHome ? fixture.awayTeam : fixture.homeTeam;
-  const registered = matches.find((match) => getMatchSeason(match) === season && match.competition.startsWith("Liga") && match.status === "finished" && match.date.slice(0, 10) === fixture.date && normalize(match.opponent) === normalize(opponent));
+  const registered = matches.find((match) => getMatchSeason(match) === season && match.competition.startsWith("Liga") && match.status === "finished" && match.date.slice(0, 10) === fixture.date && teamKey(match.opponent) === teamKey(opponent));
   // Los marcadores del Aldapan solo proceden de los partidos registrados por el club.
   if (!registered || registered.homeScore === null || registered.awayScore === null) return aldapanHome || normalize(fixture.awayTeam).includes("ALDAPAN") ? { ...fixture, homeScore: null, awayScore: null } : fixture;
   return { ...fixture, homeScore: registered.homeScore, awayScore: registered.awayScore, status: "F" };
@@ -29,7 +28,7 @@ function registeredAldapanMatch(fixture: OfficialMatch, matches: ReturnType<type
   const aldapanHome = normalize(fixture.homeTeam).includes("ALDAPAN");
   if (!aldapanHome && !normalize(fixture.awayTeam).includes("ALDAPAN")) return undefined;
   const opponent = aldapanHome ? fixture.awayTeam : fixture.homeTeam;
-  return matches.find((match) => getMatchSeason(match) === season && match.competition.startsWith("Liga") && match.date.slice(0, 10) === fixture.date && normalize(match.opponent) === normalize(opponent));
+  return matches.find((match) => getMatchSeason(match) === season && match.competition.startsWith("Liga") && match.date.slice(0, 10) === fixture.date && teamKey(match.opponent) === teamKey(opponent));
 }
 
 export default function MatchdaysPage() {
@@ -70,15 +69,15 @@ function Matchdays() {
     return {pitch:parts?.[1]??"", location:parts?.[2]?.replace(/^·\s*/,"")??venue};
   };
   const games = dayMatches.filter(m=>!restingTeam(m));
-  const dates = new Set(games.map(m=>m.date));
+  const referenceGame=games.find(isClubFixture) ?? games[0];
   const venues = new Set(games.map(m=>venueParts(m.venue).location));
-  const commonDate = dates.size===1 ? games[0].date : "";
+  const commonDate = referenceGame?.date ?? "";
   const commonVenue = venues.size===1 ? venueParts(games[0].venue).location : "";
   const start=Math.max(0,Math.min(index-2,days.length-5));
   const others=games.filter(m=>!isClubFixture(m));
   function team(name:string){
     const crest=normalize(name).includes("ALDAPAN")?"/aldapan-256.png":getTeamCrest(name);
-    return <strong><RivalLink team={name}>{crest && <img src={crest} alt=""/>}{teamLabel(name)}</RivalLink></strong>;
+    return <strong>{crest ? <img src={crest} alt=""/> : <i aria-hidden="true"/>}<span className="day-team-name">{teamLabel(name)}</span></strong>;
   }
   return <main className="content-page shell rounds-page league-page schedule">
     <CompetitionHeader title="Jornadas" season={visibleSeason} seasons={seasons} onChange={selectRound} />
@@ -107,20 +106,20 @@ function Matchdays() {
             const resting = normalize(match.homeTeam).startsWith("DESCANS") ? match.awayTeam : match.homeTeam;
             return <div key={resting} className="day-rest">
               <div><strong>Descansa:</strong> {teamLabel(resting)}</div>
-              {getTeamCrest(resting) && <RivalLink team={resting}><img src={getTeamCrest(resting)!} alt=""/></RivalLink>}
+              {getTeamCrest(resting) && <img src={getTeamCrest(resting)!} alt=""/>}
             </div>;
           }
           const margin = match.homeScore == null || match.awayScore == null ? null :
             (match.homeScore - match.awayScore) * (normalize(match.homeTeam).includes("ALDAPAN") ? 1 : -1);
           const result = margin === null ? null : margin > 0 ? "Victoria" : margin < 0 ? "Derrota" : "Empate";
           const {pitch,location}=venueParts(match.venue);
-          const info=[!commonDate && formatDate(match.date,""),match.time,pitch,!commonVenue && location].filter(Boolean).join(" · ");
+          const info=[match.date!==commonDate && new Date(match.date+"T12:00:00").toLocaleDateString("es-ES",{day:"numeric",month:"short"}),match.time,pitch,!commonVenue && location].filter(Boolean).join(" · ");
           return <div key={match.homeTeam + match.awayTeam}>
             {match===others[0]&&<h2>Resto de la jornada</h2>}
             <article className="day-game" data-club={isClubFixture(match)||undefined}>
             {team(match.homeTeam)}
             <div>
-              {detail && <em><Link href={"/partidos/"+encodeURIComponent(detail.id)}>Ver ficha</Link></em>}
+              {detail && <em><Link aria-label={"Ver ficha: "+teamLabel(match.homeTeam)+" – "+teamLabel(match.awayTeam)} href={"/partidos/"+encodeURIComponent(detail.id)}>Ver ficha</Link></em>}
               <b>{margin===null?"— —":match.homeScore+" – "+match.awayScore}</b>
               <small>{info}</small>
               {isClubFixture(match) && result && <span data-result={result}>{result}</span>}

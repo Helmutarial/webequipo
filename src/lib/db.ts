@@ -1129,7 +1129,6 @@ async function initializeDatabase() {
     await database.run("INSERT OR IGNORE INTO app_meta (key,value) VALUES (?, '1')",tejarKey);
   }
   const goalMinutes: Record<string,[Record<string,number[]>,number[]]> = {
-    tato: [{juanjo:[10],"Gol en propia puerta":[35],izan:[40]},[20,65,85]],
     aula: [{moreno:[10],ortiz:[40]},[35,65]],
     "atletico-jabalis": [{"mauro-m":[35],juanjo:[75]},[]],
     "boston-turradores": [{},[35,55,75]],
@@ -1283,6 +1282,25 @@ async function initializeDatabase() {
       if(role!==account.role)await database.run("UPDATE users SET role=?,session_epoch=? WHERE id=?",role,Date.now(),account.id);
     }
     await database.run("INSERT OR IGNORE INTO app_meta(key,value) VALUES('club_staff_assignment_v1','1')");
+  }
+  const tatoId="liga-2026-27-tato";
+  const timelineKey="tato_goal_minutes_15_25_35_40_75_85_v1";
+  if(!await database.get("SELECT 1 FROM app_meta WHERE key=?",timelineKey)){
+    const match=await database.get("SELECT events,opponent FROM matches WHERE id=?",tatoId);
+    if(match){
+      const events:MatchEvent[]=JSON.parse(match.events);
+      const assists=events.filter(e=>e.type==="goal" && e.player!==match.opponent);
+      const opener=assists.find(e=>e.player==="juanjo");
+      const ownGoal=assists.find(e=>/propia/i.test(e.player));
+      const third=assists.find(e=>e!==opener && e!==ownGoal);
+      if(opener && ownGoal && third && assists.length===3){
+        const goals:MatchEvent[]=[{...opener,minute:15},{...ownGoal,minute:35},{...third,minute:40}];
+        for(const minute of [25,75,85])goals.push({minute,type:"goal",player:match.opponent,detail:match.opponent});
+        const timeline=[...events.filter(e=>e.type!=="goal"),...goals].sort((a,b)=>a.minute-b.minute);
+        await database.run("UPDATE matches SET events=?,updated_at=datetime('now') WHERE id=?",JSON.stringify(timeline),tatoId);
+        await database.run("INSERT OR IGNORE INTO app_meta(key,value) VALUES(?,'1')",timelineKey);
+      }
+    }
   }
   return database;
 }

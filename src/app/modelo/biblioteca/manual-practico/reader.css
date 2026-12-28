@@ -1,0 +1,5 @@
+.manual-reader {position:fixed;inset:0;z-index:1000;overflow:auto;overscroll-behavior:contain;background:#202126}
+.manual-reader img {display:block;width:min(100%,900px);height:auto;margin:0 auto 6px}
+.manual-reader a {position:fixed;top:max(10px,env(safe-area-inset-top));z-index:1;display:grid;place-items:center;width:44px;height:44px;border:1px solid #ab946e;border-radius:50%;background:#15171cef;color:#ead2a3;box-shadow:0 2px 8px #0005}
+.manual-back {left:max(10px,env(safe-area-inset-left))}
+.manual-download {right:max(10px,env(safe-area-inset-right))}

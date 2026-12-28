@@ -19,7 +19,7 @@ import { useEffect, useState } from "react";
 import { useMatches } from "@/components/matches-context";
 import { useTeam } from "@/components/team-context";
 import { useAuth } from "@/components/auth-context";
-import { Check, ChevronDown, FileChartColumn, LockKeyhole } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarDays, Check, ChevronDown, FileChartColumn, LockKeyhole } from "lucide-react";
 import { getTeamCrest } from "@/lib/team-crests";
 import { Laurel } from "@/components/laurel";
 import { historicalFormations } from "@/lib/recorded-formations";
@@ -194,7 +194,7 @@ function MatchContent() {
     const label = offset < 0 ? "Anterior" : "Siguiente";
     return <Link href={`/partidos/${encodeURIComponent(game.id)}${query}`} title={game.opponent}
       aria-label={`Partido ${label.toLowerCase()} contra ${game.opponent}`}>
-      {offset < 0 ? "← Anterior" : "Siguiente →"}
+      {offset < 0 && <ArrowLeft aria-hidden/>}{label}{offset > 0 && <ArrowRight aria-hidden/>}
     </Link>;
   };
   const finished = match.status === "finished";
@@ -245,7 +245,7 @@ function MatchContent() {
     <ReturnLink optional fallback="/jornadas" caption="Volver a jornadas"/>
     <nav className="fixture-nav" aria-label="Partidos del Aldapan">
       {adjacent(-1)}
-      <Link href={league ? { pathname: "/jornadas", query: { temporada: match.season, jornada: match.competition.match(/jornada\s+(\d+)/i)?.[1] } } : "/jornadas"}>Jornadas</Link>
+      <Link href={league ? { pathname: "/jornadas", query: { temporada: match.season, jornada: match.competition.match(/jornada\s+(\d+)/i)?.[1] } } : "/jornadas"}><CalendarDays aria-hidden/>Jornadas</Link>
       {adjacent(1)}
     </nav>
     <header className="fixture-hero" data-finished={finished}>

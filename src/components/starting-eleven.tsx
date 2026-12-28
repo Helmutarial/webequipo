@@ -63,8 +63,8 @@ export function StartingEleven({rows,match,season}:{rows:(Starter|null)[][];matc
     </div>:<details className="xi-rules">
       <summary>Selección según rendimiento y posiciones registradas.<strong>Ver criterios <ArrowRight/></strong></summary>
       <dl>
-        <dt>Minutos · 25 %</dt><dd>Tiempo en el puesto registrado en el acta de Liga. Una sustitución por sí sola no acredita una posición.</dd>
         <dt>Rendimiento · 60 %</dt><dd>Un gol vale 3 puntos en defensa o portería, 2 en MC o MCD y 1 en ataque. Una asistencia vale 1. Defensas y porteros suman 1 por una portería a cero jugando el partido completo.</dd>
+        <dt>Minutos · 25 %</dt><dd>Tiempo en el puesto registrado en el acta de Liga. Una sustitución por sí sola no acredita una posición.</dd>
         <dt>MVP · 15 %</dt><dd>Cada premio cuenta en el puesto registrado en ese partido.</dd>
         <dt>Selección</dt><dd>Cada criterio se compara con el mejor registro del puesto. Se cubren los puestos acreditados y se elige la combinación con mayor puntuación total. Cada jugador aparece una vez.</dd>
       </dl>

@@ -88,7 +88,6 @@ export function Reminders({items,failed,open,setOpen}:ReturnType<typeof useHomeP
         items.map(item=><Link key={item.href} href={item.href} prefetch={false}>
           <div>{item.title}<small>{item.detail}</small></div><ChevronRight size={17}/>
         </Link>)}
-      <Link href="/personal#avisos" onClick={()=>setOpen(false)}>Preferencias de notificación<ChevronRight size={17}/></Link>
     </section>
   </div>;
 }

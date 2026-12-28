@@ -6,7 +6,7 @@ import { useAuth } from "@/components/auth-context";
 import { TacticalNotes } from "@/components/tactical-notes";
 import { useSearchParams } from "next/navigation";
 import AlignmentBuilder from "./alignment-builder";
-import { Download, FileText } from "lucide-react";
+import { ChevronRight, FileText } from "lucide-react";
 import { tacticalDocuments } from "@/lib/tactical-library";
 
 type Note = { title: string; text: string };
@@ -67,13 +67,13 @@ export default function Board({member,playerName,model,admin,linked}:{member:boo
         <button key={key} style={key==="biblioteca"?{gridColumn:"1 / -1"}:undefined} aria-pressed={tab===key} onClick={()=>select(key)}>{title}</button>)}
     </div>
     {!member && tab!=="alineaciones" && <section className="club-box"><p>Entra con tu cuenta aprobada para ver este apartado.</p><Link className="text-link" href="/iniciar-sesion">Iniciar sesión →</Link></section>}
-    {member && tab==="biblioteca" && <section className="tactical-library" aria-labelledby="library-title">
+    {member && tab==="biblioteca" && <section className="club-box tactical-library" aria-labelledby="library-title">
       <h2 id="library-title">Biblioteca</h2>
-      <p>Consulta los documentos tácticos del equipo. Descárgalos y léelos desde tu móvil.</p>
+      <p>Consulta el manual táctico del equipo. Descárgalo y léelo desde tu móvil.</p>
       <ul>{tacticalDocuments.map(({ slug, title }) => <li key={slug}>
-        <a href={"/api/biblioteca/" + slug} download={`4-2-3-1 - ${title}.pdf`} aria-label={`Descargar 4-2-3-1 / ${title} en PDF`}>
-          <FileText aria-hidden="true"/><strong>4-2-3-1 / {title}</strong><Download aria-hidden="true"/>
-        </a>
+        <Link href={"/modelo/biblioteca/"+slug} aria-label={`Leer 4-2-3-1 / ${title}`}>
+          <FileText aria-hidden="true"/><strong>4-2-3-1 / {title}</strong><ChevronRight aria-hidden="true"/>
+        </Link>
       </li>)}</ul>
     </section>}
     {member && <div hidden={tab!=="modelo"}><Model initial={model} admin={isAdmin}/></div>}

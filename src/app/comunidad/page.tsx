@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Camera, Check, ChevronRight, Flag, Goal, MessageCircle, Trophy } from "lucide-react";
+import { ProfilePicker } from "@/components/profile-picker";
 import { useMatches } from "@/components/matches-context";
 import { useTeam } from "@/components/team-context";
 import { createPlayerResolver } from "@/lib/player-stats";
@@ -26,6 +27,7 @@ export default function Community() {
   const [busy,setBusy] = useState(false);
   const [message,setMessage] = useState("");
   const [panel,setPanel] = useState("");
+  const [mvpDraft,setMvpDraft] = useState<{fixture:string;value:string}>();
   const [photo,setPhoto] = useState<File>();
   useEffect(()=>{
     let active=true;
@@ -50,15 +52,18 @@ export default function Community() {
   const attending = next && saved(next.id,"attendance")==="yes";
   const opponent = next && getTeamCrest(next.opponent);
   const resolve = createPlayerResolver(players);
-  const candidates = new Map<string,string>();
+  const candidates = new Map<string,{value:string;name:string;number:number}>();
   for (const raw of [...last?.starters ?? [], ...(last?.events ?? []).flatMap(e=>e.type==="substitution"?[e.player,e.relatedPlayer]:[e.player])]) {
     const player = raw && players.find(p=>p.id===resolve(raw));
-    if(player && raw) candidates.set(player.name,raw);
+    if(player && raw) candidates.set(player.id,{value:raw,name:player.name,number:player.number});
   }
+  const ballot = [...candidates.values()].sort((a,b)=>(a.number || Infinity)-(b.number || Infinity) || a.name.localeCompare(b.name,"es"));
+  const previous = last && saved(last.id,"mvp");
+  const choice = last && mvpDraft?.fixture===last.id ? mvpDraft.value : previous ? candidates.get(resolve(previous) || "")?.value || "" : "";
   const panelTitle=options.find(([key])=>key===panel)?.[1];
   return <main className="shell content-page squad-page fan-page">
     <header className="page-intro"><span className="section-label">COMUNIDAD ALDAPAN GORA</span><h1>Área del Aficionado<span>.</span></h1>
-      <p>El fútbol no termina en el césped. Vive cada jornada<br/>y forma parte de nuestra historia desde el otro lado de la línea.</p></header>
+      <p>El fútbol no termina en el césped. Vive cada jornada y forma parte de nuestra historia desde el otro lado de la línea.</p></header>
     <article className="fan-match"><header><h2>Próximo partido</h2>{next && <time dateTime={next.date}>{new Date(next.date).toLocaleDateString("es-ES",{day:"numeric",month:"short"})} · {new Date(next.date).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"})}</time>}</header>
       {next ? <><div className="fan-teams">{(next.isHome===false?[false,true]:[true,false]).map((club,i)=><div key={i}>
         {club || opponent ? <img alt="" src={club?"/aldapan-256.png":opponent!}/> : <span>{next.opponentShort}</span>}
@@ -68,8 +73,8 @@ export default function Community() {
       </>:<p>{loading?"Cargando calendario…":"Todavía no hay un próximo partido programado."}</p>}</article>
     <div className="fan-options">{options.map(([key,title,desc,Icon])=><button key={key} aria-expanded={panel===key} onClick={()=>{setPanel(key===panel?"":key);setMessage("");}}><Icon/><strong>{title}</strong><span>{desc}</span></button>)}</div>
     {panel && <section className="fan-panel" key={panel}><h2>{panelTitle}</h2>
-      {panel==="mvp" && (last && candidates.size ? <form onSubmit={e=>{e.preventDefault();void save(last.id,"mvp",String(new FormData(e.currentTarget).get("player")));}}>
-        <label>Partido contra {last.opponent}<select name="player" required defaultValue={saved(last.id,"mvp")}><option value="">Elige jugador</option>{[...candidates].sort(([a],[b])=>a.localeCompare(b,"es")).map(([name,value])=><option key={value} value={value}>{name}</option>)}</select></label><button disabled={!ready||busy}>Guardar voto</button></form>:<p>No hay participantes registrados para la votación.</p>)}
+      {panel==="mvp" && (last && candidates.size ? <form onSubmit={e=>{e.preventDefault();void save(last.id,"mvp",choice);}}>
+        <ProfilePicker label={"Partido contra "+last.opponent} value={choice} onChange={value=>setMvpDraft({fixture:last.id,value})} options={[{value:"",label:"Elige jugador"},...ballot.map(p=>({value:p.value,label:(p.number?"#"+p.number+" · ":"")+p.name}))]}/><button disabled={!ready||busy||!choice}>Guardar voto</button></form>:<p>No hay participantes registrados para la votación.</p>)}
       {panel==="prediction" && (next ? <form onSubmit={e=>{e.preventDefault();const data=new FormData(e.currentTarget);void save(next.id,panel,data.get("home")+"-"+data.get("away"));}}><div className="fan-scores">{(next.isHome===false?[next.opponent,"Aldapan Gora"]:["Aldapan Gora",next.opponent]).map((name,i)=><label key={name}>{name}<input required type="number" min="0" max="99" name={i?"away":"home"} defaultValue={saved(next.id,panel).split("-")[i]} /></label>)}</div><button disabled={!ready||busy}>Guardar pronóstico</button></form>:<p>La porra abrirá con el próximo partido.</p>)}
       {panel==="voice" && <form onSubmit={e=>{e.preventDefault();void save("club",panel,String(new FormData(e.currentTarget).get("opinion")));}}><label>Tu opinión<textarea required maxLength={500} defaultValue={saved("club",panel)} name="opinion"/></label><button disabled={!ready||busy}>Guardar opinión</button></form>}
       {panel==="photo" && <><label>Elige una foto de la grada<input type="file" accept="image/*" onChange={e=>setPhoto(e.target.files?.[0])}/></label>

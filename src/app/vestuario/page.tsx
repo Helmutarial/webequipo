@@ -11,7 +11,6 @@ import { getTeamCrest } from "@/lib/team-crests";
 import type { Match } from "@/lib/matches";
 import { PollLink } from "@/components/poll-link";
 import { CallPoster } from "@/components/club-posters";
-import { LegendEditor } from "@/components/legends";
 import "./calls.css";
 
 const states={idle:"Pendiente de apertura",open:"Abierta",closed:"Plazo cerrado",defined:"Definida"};
@@ -46,8 +45,6 @@ export default function Room(){
 }
 
 function Schedule(){
-  const {session}=useAuth();
-  const [legends,showLegends]=useState(false);
   const {matches,loading}=useMatches();
   const params=useSearchParams();
   const [picked,pick]=useState(params.get("partido")||"");
@@ -119,11 +116,11 @@ function Schedule(){
           <div>{crest(away)}{away}</div>
         </div>
         <div className="cv-venue">{game.venue.split(" · ").reverse().map((s,i)=><div key={i}>{s}</div>)}</div>
-        <h3>Mi disponibilidad</h3>
+        {playerId && <><h3>Mi disponibilidad</h3>
         <p aria-live="polite">{state==="idle"?"Cuando se abra la convocatoria podrás responder.":mine==="Confirmado"?"Has indicado que puedes ir.":mine==="No asiste"?"Has indicado que no puedes ir.":canVote?"Puedes cambiar tu respuesta mientras esté abierta.":state==="open"?"Necesitas una ficha vinculada para responder.":"El plazo para responder ha terminado."}</p>
         <div className="cv-buttons">{["Puedo ir","No puedo ir"].map((label,i)=>
           <button key={label} disabled={!canVote||busy} aria-pressed={mine===(i?"No asiste":"Confirmado")} onClick={()=>save("vote",!i)}>
-            {i?<CircleX/>:<CircleCheck/>}{label}</button>)}</div>
+            {i?<CircleX/>:<CircleCheck/>}{label}</button>)}</div></>}
         {admin&&state!=="defined"&&<div className="cv-tools">
           {state==="open"&&<PollLink game={game} kind="convocatoria"/>}
           <button disabled={busy} onClick={()=>save("poll",state!=="open")}>{state==="open"?"Cerrar plazo":state==="idle"?"Abrir convocatoria y avisar":"Reabrir y avisar a pendientes"}</button>
@@ -153,7 +150,6 @@ function Schedule(){
     </>}
     {tab==="Actual"&&upcoming.length>1&&<details className="cv-card"><summary>Otros partidos</summary>
       {upcoming.map(m=><button key={m.id} className="cv-option" onClick={()=>{pick(m.id);retry();window.scrollTo(0,0)}}>{shortDate(m)} · {m.opponent} {badge(stateOf(m))}</button>)}</details>}
-    {tab==="Actual" && session?.role==="ADMIN"&&<details className="cv-card" onToggle={e=>showLegends(e.currentTarget.open)}><summary>Leyendas del club · Solo junta</summary>{legends&&<LegendEditor/>}</details>}
   </>;
 }
 

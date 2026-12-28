@@ -20,7 +20,17 @@
 .fan-options button svg {box-sizing:content-box;padding:8px;border-radius:8px;background:#28241e;color:var(--gold-light);width:22px;height:22px}
 .fan-options button span {color:#bcbcc2;font-size:13px}
 .fan-options button[aria-expanded=true] {border-color:var(--gold)}
-.fan-panel {padding:16px;margin-block:12px}
-.fan-panel label,.fan-panel form {display:grid;gap:7px;min-width:0;margin-block:8px}
-.fan-panel :is(input,textarea,select) {width:100%;min-width:0;border:1px solid var(--line);border-radius:7px;padding:8px;background:#191a20;color:var(--cream);font:inherit}
-.fan-panel button {min-height:42px;border-radius:7px;padding:6px 12px;color:#141318;background:var(--gold);font-weight:700;cursor:pointer}
+.fan-page .page-intro p {text-align:justify}
+.fan-page .fan-panel {display:grid;gap:14px;padding:clamp(14px,3vw,22px);margin-block:12px;background:linear-gradient(150deg,#1d1e23,#111217 70%);border-top:2px solid var(--gold)}
+.fan-panel h2 {padding-bottom:10px;border-bottom:1px solid var(--line)}
+.fan-panel form,.fan-panel label {display:grid;min-width:0;gap:8px}
+.fan-panel form {gap:14px}
+.fan-panel label,.fan-panel .profile-picker {color:#c6c6ca;font-size:14px}
+.fan-panel :is(input,textarea) {width:100%;min-width:0;box-sizing:border-box;border:1px solid #44454a;border-radius:7px;padding:10px;background:#15161b;color:var(--cream);font:inherit}
+.fan-panel textarea {min-height:90px;resize:vertical}
+.fan-scores label {grid-template-rows:1fr auto;text-align:center;align-items:end}
+.fan-scores input {text-align:center;font-size:20px;font-variant-numeric:tabular-nums}
+.fan-panel input::file-selector-button {padding:6px 9px;margin-right:8px;border:1px solid #665b48;border-radius:5px;color:var(--gold-light);background:#292620}
+.fan-panel>button,.fan-panel form>button {min-height:44px;border-radius:7px;color:var(--black);background:var(--gold-light);font-weight:700;cursor:pointer}
+.fan-panel button:disabled {opacity:.65;cursor:default}
+.fan-panel .profile-options {position:static;width:100%;box-sizing:border-box;margin-top:6px}

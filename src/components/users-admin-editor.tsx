@@ -1,17 +1,24 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ProfilePicker } from "./profile-picker";
 import { FeedTools, fold } from "./admin-feed";
 import { ShieldCheck } from "lucide-react";
 import { useTeam } from "./team-context";
 import { useUsers } from "@/components/users-context";
 const entryDate=new Intl.DateTimeFormat("es-ES",{timeZone:"Europe/Madrid",dateStyle:"short",timeStyle:"short"});
+type Option = {value:string; label:string};
+function AccountPicker({name,label,initial,options}:{name:string;label:string;initial:string;options:Option[]}) {
+  const [value,setValue] = useState(initial);
+  return <><input type="hidden" name={name} value={value}/><ProfilePicker label={label} value={value} onChange={setValue} options={options}/></>;
+}
+
 export default function UsersAdminEditor({readOnly=false}:{readOnly?:boolean}={}) {
   const { users, refreshUsers } = useUsers();
-  const [legends,setLegends]=useState<{id:string;name:string}[]>([]);
+  const [legends,setLegends]=useState<{id:string;name:string;number:string}[]>([]);
   const {players}=useTeam();
   const [query,search]=useState("");
-  const [filter,select]=useState("Todos");
+  const [filter,select]=useState("");
   const [focus,setFocus]=useState("");
   useEffect(() => {
     fetch("/api/legends").then(r=>r.ok?r.json():[]).then(setLegends).catch(()=>{});
@@ -36,8 +43,15 @@ export default function UsersAdminEditor({readOnly=false}:{readOnly?:boolean}={}
     }catch{setMessage("Comprueba tu conexión e inténtalo otra vez.");}
     finally{setBusy(false);}
   }
-  const groups=["Pendientes","Junta","Jugadores","Aficionados","Suspendidas"];
+  const groups=["Pendientes","Administración","Junta","Jugadores","Aficionados","Suspendidas"];
   const roles={ADMIN:"Administrador",BOARD:"Junta directiva",NEWS_EDITOR:"Editor de noticias",USER:"Jugador",FAN:"Aficionado"};
+  const byNumber = (a:{number:string|number;name:string}, b:{number:string|number;name:string}) =>
+    (Number(a.number)||Infinity)-(Number(b.number)||Infinity) || a.name.localeCompare(b.name,"es");
+  const playerOptions = [
+    {value:"",label:"Sin vincular"},
+    ...[...players].sort(byNumber).map(p=>({value:p.id,label:(p.number ? "#"+p.number+" · " : "")+p.name})),
+    ...[...legends].sort(byNumber).map(p=>({value:"legend:"+p.id,label:p.name+" · Leyenda"}))
+  ];
   const stale=(u:typeof users[number])=>!u.lastEntry || Date.now()-Date.parse(u.lastEntry)>90*86400000;
   const duplicate=(u:typeof users[number])=>users.some(v=>v.id!==u.id && ((u.playerId && v.playerId===u.playerId) || fold(v.name)===fold(u.name)));
   const missing=players.filter(p=>p.active && !users.some(u=>u.playerId===p.id) && fold(p.name).includes(fold(query)));
@@ -52,14 +66,15 @@ export default function UsersAdminEditor({readOnly=false}:{readOnly?:boolean}={}
       await refreshUsers();setMessage("Cuenta actualizada.");
     }catch(error){setMessage(error instanceof Error?error.message:"Error de conexión.");}finally{setBusy(false);}
   }
-  const rows=users.filter(u=>fold(u.name+" "+u.email+" "+(u.playerName||"")).includes(fold(query)));
+  const roleGroup = (role:typeof users[number]["role"]) => role==="ADMIN"?"Administración":role==="USER"?"Jugadores":role==="FAN"?"Aficionados":"Junta";
+  const rows=users.filter(u=>!filter || roleGroup(u.role)===filter).filter(u=>fold(u.name+" "+u.email+" "+(u.playerName||"")).includes(fold(query)));
   return <section className="admin-feed">
-    <FeedTools subject="usuario" filters={["Todos","Jugadores","Junta","Aficionados","Pendientes","Suspendidas","Sin ficha","Sin acceso reciente","Posibles duplicadas","Sin cuenta"]} {...{query,search,filter,select}}/>
+    <FeedTools subject="usuario" filters={["Jugadores","Junta","Administración"]} {...{query,search,filter}} select={role=>select(current=>current===role?"":role)}/>
     <p className="feed-tip"><ShieldCheck size={17}/>Verifica el correo antes de aprobar una cuenta.</p>
     {message && <p role="status">{message}</p>}
     <div className="feed-list accounts-feed">
       {groups.map(group=>{
-        const members=rows.filter(u=>(u.status==="PENDING"?"Pendientes":u.status==="SUSPENDED"?"Suspendidas":u.role==="FAN"?"Aficionados":u.role!=="USER"?"Junta":"Jugadores")===group && (filter==="Todos" || filter===group || (filter==="Sin ficha" && !u.playerId && u.role!=="FAN") || (filter==="Sin acceso reciente" && stale(u)) || (filter==="Posibles duplicadas" && duplicate(u))));
+        const members=rows.filter(u=>(u.status==="PENDING"?"Pendientes":u.status==="SUSPENDED"?"Suspendidas":roleGroup(u.role))===group);
         if (!members.length) return null;
         return <section key={group}><h2 className="feed-tag">{group}</h2>
           {members.map(u=>{
@@ -82,9 +97,9 @@ export default function UsersAdminEditor({readOnly=false}:{readOnly?:boolean}={}
                   {duplicate(u) && <small>Posible duplicado por nombre o ficha.</small>}
                   {stale(u) && <small>Sin acceso registrado en los últimos 90 días.</small>}
                   <fieldset disabled={readOnly} className="account-fields"><label><input type="checkbox" name="verified" defaultChecked={!!u.emailVerified}/> Correo comprobado por administración</label>
-                  {!u.playerId && u.role!=="FAN" && <small>Sin vincular a un jugador</small>}<label>Ficha vinculada<select name="playerId" defaultValue={u.playerId}><option value="">Sin vincular</option>{players.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}<optgroup label="Leyendas">{legends.map(p=><option key={p.id} value={"legend:"+p.id}>{p.name}</option>)}</optgroup></select></label>
-                  <label>Rol<select name="role" defaultValue={u.role}>{Object.entries(roles).filter(([key])=>key!=="NEWS_EDITOR" || u.role===key).map(([key,title])=><option key={key} value={key}>{title}</option>)}</select></label>
-                  <label>Estado<select name="status" defaultValue={u.status}><option value="PENDING">Pendiente de aprobación</option><option value="APPROVED">Activa</option><option value="SUSPENDED">Suspendida</option></select></label>
+                  {!u.playerId && u.role!=="FAN" && <small>Sin vincular a un jugador</small>}<AccountPicker label="Ficha vinculada" name="playerId" initial={u.playerId || ""} options={playerOptions}/>
+                  <AccountPicker label="Rol" name="role" initial={u.role} options={Object.entries(roles).filter(([key])=>key!=="NEWS_EDITOR" || u.role===key).map(([value,label])=>({value,label})).sort((a,b)=>a.label.length-b.label.length)}/>
+                  <AccountPicker label="Estado" name="status" initial={u.status} options={[{value:"APPROVED",label:"Activa"},{value:"SUSPENDED",label:"Suspendida"},{value:"PENDING",label:"Pendiente de aprobación"}]}/>
                   </fieldset>{!readOnly && <button disabled={busy} className="save-button">Guardar permisos y acceso</button>}</form>
                 {!readOnly && u.status==="PENDING" && <div className="user-request-actions">
                   <button disabled={busy} onClick={()=>review(u.id,"reject")}>Rechazar</button>
@@ -95,6 +110,6 @@ export default function UsersAdminEditor({readOnly=false}:{readOnly?:boolean}={}
         </section>;
       })}
     </div>
-    {filter==="Sin cuenta" && <div className="feed-list"><h2>Jugadores sin cuenta</h2>{missing.map(p=><button className="feed-row" key={p.id} disabled={readOnly} onClick={async()=>{const url=new URL("/crear-cuenta",location.origin);url.searchParams.set("jugador",p.id);setInvite(url.href);try{await navigator.clipboard.writeText(url.href);setMessage("Enlace de invitación copiado.")}catch{setMessage("Copia el enlace para invitar al jugador.")}}}>{p.name}<b>{readOnly?"Sin cuenta":"Invitar →"}</b></button>)}{!missing.length && <p>Sin jugadores pendientes.</p>}{invite && <input aria-label="Enlace de invitación" readOnly value={invite} onFocus={e=>e.target.select()}/>}</div>}
+    {filter==="Jugadores" && <div className="feed-list"><h2>Jugadores sin cuenta</h2>{missing.map(p=><button className="feed-row" key={p.id} disabled={readOnly} onClick={async()=>{const url=new URL("/crear-cuenta",location.origin);url.searchParams.set("jugador",p.id);setInvite(url.href);try{await navigator.clipboard.writeText(url.href);setMessage("Enlace de invitación copiado.")}catch{setMessage("Copia el enlace para invitar al jugador.")}}}>{p.name}<b>{readOnly?"Sin cuenta":"Invitar →"}</b></button>)}{!missing.length && <p>Sin jugadores pendientes.</p>}{invite && <input aria-label="Enlace de invitación" readOnly value={invite} onFocus={e=>e.target.select()}/>}</div>}
   </section>;
 }

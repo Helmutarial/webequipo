@@ -59,7 +59,7 @@
   .account-menu svg { width:20px; height:20px; flex:none }
   #account-links { position:absolute; right:0; top:calc(100% - 3px); width:min(260px,100%); background:#24252a; border:1px solid #ffffff40; border-radius:18px; padding:6px 12px; box-shadow:0 12px 30px #0007 }
   #account-links a { display:flex; gap:12px; align-items:center; min-height:46px; font-size:15px; padding-inline:6px }
-  #account-links a svg:last-child { margin-left:auto; width:16px }
+  #account-links a svg:not(:first-child):last-child { margin-left:auto; width:16px }
   #account-links .board-link { border-top:1px solid #ffffff35; color:var(--gold-light) }
   .account-menu .pending-count { margin:0 }
 }

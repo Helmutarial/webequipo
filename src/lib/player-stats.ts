@@ -1,3 +1,4 @@
+export const MIN_PER_90_MATCHES = 3;
 import { Match } from "@/lib/matches";
 import { Player } from "@/lib/team";
 
@@ -115,6 +116,7 @@ export function calculatePlayerStats(matches: Match[], players: PlayerReference[
       if(minutes>=60 && against===0) add(id,"cleanSheets");
     }
     for (const row of rows) {
+      if (row.minutes <= 0) continue;
       add(row.playerId, "appearances");
       add(row.playerId, row.role === "Titular" ? "starterAppearances" : "substituteAppearances");
       add(row.playerId, "minutes", row.minutes);

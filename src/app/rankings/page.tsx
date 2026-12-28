@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import { useMatches } from "@/components/matches-context";
 import { useTeam } from "@/components/team-context";
 import Link from "next/link";
+import { MIN_PER_90_MATCHES } from "@/lib/player-stats";
 import { squadStats } from "@/lib/squad-stats";
 import { Records } from "@/components/records";
 import { SeasonVotes } from "@/components/poll";
@@ -42,7 +43,7 @@ export default function RankingsPage() {
   const { individuals, pairs, lineup } = useMemo(() => squadStats(matches.filter(m=>getMatchSeason(m)===visibleSeason), players), [matches,players,visibleSeason]);
   const [key,,heading,singular,plural,Icon,per90] = rankingConfig[metric];
   const defensive = key==="cleanSheets" || key==="conceded";
-  const rows = individuals.filter(r=>defensive ? r.defensiveMinutes>0 : r[key]>0 && (!per90 || r.minutes>0))
+  const rows = individuals.filter(r=>(!per90 || r.appearances >= MIN_PER_90_MATCHES) && (defensive ? r.defensiveMinutes>0 : r[key]>0 && (!per90 || r.minutes>0)))
     .map(r=>({...r, value:per90 ? Number((90*r[key]/(defensive?r.defensiveMinutes:r.minutes)).toFixed(2)) : r[key]}))
     .sort((a,b)=>(key==="conceded"?a.value-b.value:b.value-a.value) || (defensive?b.defensiveMinutes-a.defensiveMinutes:b.minutes-a.minutes) || a.player.name.localeCompare(b.player.name,"es"));
   const rank = (value:number) => rows.findIndex(r=>r.value===value)+1;
@@ -65,7 +66,7 @@ export default function RankingsPage() {
       {view==="Líderes" && <>
         <ProfilePicker label="Clasificación individual" icon={<Icon size={18}/>} value={String(metric)}
           options={rankingConfig.map(([,label],i)=>({label,value:String(i)}))} onChange={v=>setMetric(Number(v))}/>
-        {defensive && <p>{key==="cleanSheets"?"Al menos 60 minutos en el campo sin recibir goles.":"Goles recibidos durante los minutos en el campo. Solo cuentan los tramos verificables."}</p>}
+        {key==="cleanSheets" && <p>Al menos 60 minutos en el campo sin recibir goles.</p>}
         {!rows.length ? <p>Sin registros para esta categoría.</p> : <>
           <div className="leaders">{rows.filter(r=>key!=="cleanSheets" || r.value>0).slice(0,3).map(({player,value})=>
             <Link data-rank={rank(value)} key={player.id} href={"/equipo/"+player.id}>

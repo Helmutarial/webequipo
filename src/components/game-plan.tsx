@@ -2,7 +2,7 @@ function PhaseDiagram({ phase }: { phase: "attack" | "defense" }) {
   const attacking = phase === "attack";
   const players = [
     ["POR", 310, 252], ["LI", 78, 205], ["DFC", 216, 205], ["DFC", 404, 205], ["LD", 542, 205],
-    ["MCD", attacking ? 300 : 246, attacking ? 168 : 153], ["MC", attacking ? 400 : 374, attacking ? 132 : 153],
+    ["MC", attacking ? 300 : 246, attacking ? 132 : 153], ["MCD", attacking ? 400 : 374, attacking ? 168 : 153],
     ["EI", 105, attacking ? 88 : 118], ["MCO", attacking ? 205 : 310, attacking ? 128 : 100], ["ED", 515, attacking ? 88 : 118], ["DC", 310, 34],
   ] as const;
   return <div className="formation-reference"><svg className="phase-diagram" viewBox="0 0 620 300" role="img" aria-label={phase === "attack" ? "Estructura FIFA del Aldapan Gora en fase ofensiva" : "Estructura FIFA del Aldapan Gora en fase defensiva de bloque medio"}>

@@ -5,7 +5,7 @@ import { TradingCard } from "./club-posters";
 import {useEntryState} from "./return-link";
 import type { Player } from "@/lib/team";
 import type { Match } from "@/lib/matches";
-import { calculateMatchMinutes, calculatePlayerStats } from "@/lib/player-stats";
+import { MIN_PER_90_MATCHES, calculatePlayerStats } from "@/lib/player-stats";
 
 const tabs = ["Resumen", "Partidos", "Comparar"] as const;
 export type PlayerTab = typeof tabs[number];
@@ -17,8 +17,8 @@ const counts = {
 } as const;
 
 function rates(stats: Totals) {
-  const rate = (n: number) => stats.minutes > 0 ? decimal.format(n * 90 / stats.minutes) : "—";
-  return { Goles: rate(stats.goals), Asistencias: rate(stats.assists), "Goles + asistencias": rate(stats.goals + stats.assists), "Goles en contra":stats.defensiveMinutes ? decimal.format(90*stats.conceded/stats.defensiveMinutes) : "—" };
+  const rate = (n: number, minutes = stats.minutes) => stats.appearances >= MIN_PER_90_MATCHES && minutes > 0 ? decimal.format(n * 90 / minutes) : "—";
+  return { Goles: rate(stats.goals), Asistencias: rate(stats.assists), "Goles + asistencias": rate(stats.goals + stats.assists), "Goles en contra":rate(stats.conceded, stats.defensiveMinutes) };
 }
 
 type Props = { player: Player; players: Player[]; matches: Match[]; competition:string; ratings?: {matchId:string; evaluation:string}[]; tab: PlayerTab; setTab: (tab:PlayerTab)=>void };
@@ -43,8 +43,6 @@ export function PlayerPerformance({ player, players, matches, competition, ratin
       <h2>Por 90 minutos</h2>
       <div className="player-totals per-game">{Object.entries(averages).map(([label, value]) =>
         <div key={label}>{label}<b>{value}</b></div>)}</div>
-      {stats.defensiveMinutes<stats.minutes && <p>Goles en contra calculados sobre {stats.defensiveMinutes} minutos con datos verificables.</p>}
-      {!stats.minutes && <p>Sin minutos registrados para calcular las medias.</p>}
       <TradingCard player={player} stats={stats} season={games[0].season} competition={competition}/>
       {games[0].season==="2026/27" && player.christmas2026 && <TradingCard christmas player={player} stats={player.christmas2026} season="2026/27" competition="Liga"/>}
     </> : tab === "Partidos" ? <Evolution ratings={ratings} player={player} players={players} matches={games} /> : <>

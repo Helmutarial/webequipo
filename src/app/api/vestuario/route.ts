@@ -13,7 +13,7 @@ async function access() {
   const user = await db.get<{role:string; playerId:string}>("SELECT role,playerId FROM users WHERE email=? AND status='APPROVED'", session.email);
   if (!user) return;
   const admin = ["BOARD","ADMIN"].includes(user.role) && session.role===user.role;
-  if (admin || user.playerId) return { db, admin, playerId:user.playerId };
+  if (admin || user.playerId) return { db, admin, playerId:user.playerId?.startsWith("legend:") ? null : user.playerId };
 }
 
 function madridNow() {

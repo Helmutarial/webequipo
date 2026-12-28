@@ -197,13 +197,12 @@ export default function AdminPage() {
           onSelect={()=>{setSelected(player);setSaved(false);setPhotoStatus("");revealEditPanel();}}/>)}
       </div>
       </div>
-      {selected ? <section className="admin-dossier news-workspace" ref={editPanelRef}><button className="text-link" onClick={()=>setSelected(null)}>← Jugadores</button><h1>{selected.id?"Editar jugador":"Nuevo jugador"}</h1><header className="dossier-portrait"><div><h2>{selected.name}</h2><small>{selected.position} · #{selected.number}</small></div><div className="photo-upload-field">
-
-            <div className="photo-upload-preview">{selected.photo ? <img src={selected.photo} alt={selected.name} /> : <span>{selected.name.slice(0, 1)}</span>}</div>
+      {selected ? <section className="admin-dossier news-workspace" ref={editPanelRef}><button className="text-link" onClick={()=>setSelected(null)}>← Jugadores</button><h1>{selected.id?"Editar jugador":"Nuevo jugador"}</h1><header className="player-edit-identity"><div className="photo-upload-preview">{selected.photo ? <img src={selected.photo} alt={selected.name} /> : <span>{selected.name.slice(0, 1)}</span>}</div>
+            <div className="player-edit-name"><h2>{selected.name}</h2><small>{selected.position} · #{selected.number}</small></div><div className="player-photo-actions">
             <label className="file-upload-button">Cambiar foto<input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml,.svg" onChange={(e) => { const file = e.target.files?.[0]; if (file) void uploadPlayerPhoto(file); e.currentTarget.value = ""; }} /></label>
             {selected.photo && <button className="reset-button" type="button" onClick={() => updateSelected("photo", "")}>Quitar foto</button>}
-            {photoStatus && <small>{photoStatus}</small>}
           </div>
+            {photoStatus && <small role="status">{photoStatus}</small>}
           </header><nav className="club-switch">{["Datos","Perfil deportivo","Comentarios"].map(t=><button key={t} aria-pressed={t===playerTab} onClick={()=>setPlayerTab(t)}>{t}</button>)}</nav>{playerTab==="Datos" && <><section className="edit-card"><h2>Datos del jugador</h2><div className="edit-grid"><label>Nombre<input value={selected.name} onChange={(e) => updateSelected("name", e.target.value)} /></label>
           <label>Alias<input value={selected.alias} onChange={(e) => updateSelected("alias", e.target.value)} /></label>
           <label>Dorsal<input type="number" value={selected.number} onChange={(e) => updateSelected("number", Number(e.target.value))} /></label>

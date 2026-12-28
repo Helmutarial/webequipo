@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, RotateCcw, Share } from "lucide-react";
+import { formationRowTop } from "@/lib/formation-spacing";
 import { Grass } from "@/components/starting-eleven";
 import "./builder.css";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -243,14 +244,8 @@ export default function AlignmentBuilder({owner,admin}:{owner:string;admin:boole
     setShareMessage("");
     try {
       if (!captureRef.current) throw new Error("No se encontró la alineación");
-      const { toBlob } = await import("html-to-image");
-      const pngBlob = await toBlob(captureRef.current, {
-        cacheBust: true,
-        pixelRatio: 2,
-        backgroundColor: "#15171c",
-        filter: (node) => !(node instanceof HTMLElement && node.classList.contains("share-skip")),
-      });
-      if (!pngBlob) throw new Error("No se pudo exportar la imagen");
+      const { lineupImage } = await import("@/lib/lineup-image");
+      const pngBlob = await lineupImage(captureRef.current, formation);
       const file = new File([pngBlob], `alineacion-${formation}.png`, { type: "image/png" });
       if (navigator.share && navigator.canShare?.({ files: [file] })) {
         await navigator.share({ title: `Alineacion Aldapan Gora - ${formation}`, text: "Nuestra alineacion del Aldapan Gora", files: [file] });
@@ -261,9 +256,8 @@ export default function AlignmentBuilder({owner,admin}:{owner:string;admin:boole
         link.href = downloadUrl;
         link.download = file.name;
         link.click();
-        URL.revokeObjectURL(downloadUrl);
-        window.open("https://wa.me/?text=" + encodeURIComponent(`Alineacion Aldapan Gora - ${formation}`), "_blank", "noopener,noreferrer");
-        setShareMessage("Imagen descargada. Adjunta el PNG en WhatsApp.");
+        setTimeout(() => URL.revokeObjectURL(downloadUrl), 30000);
+        setShareMessage("Alineación descargada.");
       }
     } catch (error) {
       if ((error as Error).name !== "AbortError") setShareMessage("No se pudo preparar la imagen. Intentalo de nuevo.");
@@ -287,7 +281,7 @@ export default function AlignmentBuilder({owner,admin}:{owner:string;admin:boole
           <header><div><h2>Mi alineación</h2><p>Aldapan Gora · {starters}/11 titulares</p></div><b>{formation}</b></header>
           <div className="xi-pitch builder-field" data-personal={!admin}>
             <Grass/>
-            {rows.map((row,i)=><div className="builder-line" key={i} style={{top:(4+i*78/(rows.length-1))+"%"}}>
+            {rows.map((row,i)=><div className="builder-line" key={i} style={{top:formationRowTop(i,rows.length)+"%"}}>
               {row.map((position,j)=>{
                 const [id,sub]=lineup[position.id] ?? [];
                 const player=getPlayer(id);
