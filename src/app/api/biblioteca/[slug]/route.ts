@@ -10,15 +10,15 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
   if (!document) return new Response(null, { status: 404 });
   const page = new URL(request.url).searchParams.get("pagina");
   if (page !== null) {
-    if (slug !== "manual-practico" || !/^(?:0[1-9]|1[0-9])$/.test(page)) return new Response(null, {status:404});
+    if (!/^\d{2}$/.test(page) || Number(page) < 1 || Number(page) > document.pages) return new Response(null, {status:404});
     const bytes = await readFile(path.join(process.cwd(),"resources","biblioteca",slug,"pagina-"+page+".jpg"));
     return new Response(new Uint8Array(bytes), {headers:{"Content-Type":"image/jpeg","Cache-Control":"private, no-store"}});
   }
-  const filename = `4-2-3-1 - ${document.title}.pdf`;
+  const filename = document.filename;
   const bytes = await readFile(path.join(process.cwd(), "resources", "biblioteca", filename));
   return new Response(new Uint8Array(bytes), { headers: {
     "Content-Type": "application/pdf",
-    "Content-Disposition": `attachment; filename="4-2-3-1-${slug}.pdf"; filename*=UTF-8''${encodeURIComponent(filename)}`,
+    "Content-Disposition": `attachment; filename="${slug}-manual.pdf"; filename*=UTF-8''${encodeURIComponent(filename)}`,
     "Cache-Control": "private, no-store",
   } });
 }

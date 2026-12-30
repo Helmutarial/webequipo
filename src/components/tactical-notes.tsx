@@ -3,6 +3,9 @@
 import { useEffect, useState } from "react";
 import { useTeam } from "./team-context";
 
+import { NotebookPen } from "lucide-react";
+import { TacticAction } from "./tactic-action";
+
 type Note={body:string; updated:string; version:number; seen:number};
 
 function NoteCard({player,name}:{player?:string;name?:string}){
@@ -38,7 +41,7 @@ function NoteCard({player,name}:{player?:string;name?:string}){
       <button className="club-action" disabled={busy || body.trim()===(note?.body||"")} onClick={save}>
         {body.trim()?"Publicar para "+name:"Retirar nota"}
       </button>
-    </> : !note?.body ? <p>Aún no tienes indicaciones personales.</p> : <>
+    </> : !note?.body ? <div className="tactic-status"><NotebookPen aria-hidden/>Aún no tienes indicaciones personales.</div> : <>
       <small>{new Date(note.updated).toLocaleDateString("es-ES")} · {note.seen?"Leída":"Nueva"}</small>
       <p>{note.body}</p>
       {!note.seen && <button className="club-action" disabled={busy} onClick={save}>Marcar como leída</button>}
@@ -51,16 +54,15 @@ export function TacticalNotes({admin,linked}:{admin:boolean;linked:boolean}){
   const {players}=useTeam();
   const [target,setTarget]=useState("");
   const player=players.find(p=>p.id===target);
-  return <section className="club-box tactical-notes">
-    {linked && <><p>La junta compartirá aquí indicaciones para tus partidos, consejos para tu posición y detalles de tu juego que puedes potenciar o mejorar.</p><NoteCard/></>}
-    {admin && <details open={!linked}>
-      <summary>Junta · Publicar indicaciones</summary>
+  return <section className="tactic-stack tactical-notes">
+    {linked && <section className="club-box tactic-card"><p>La junta compartirá aquí consejos para tu posición y detalles de tu juego que puedes potenciar o mejorar.</p><NoteCard/></section>}
+    {admin && <TacticAction title="Publicar indicaciones">
       <p>Solo la Junta y el jugador podrán leer la nota. Cada publicación sustituye la anterior y avisa al jugador si tiene activados los avisos de convocatorias. Para retirarla, borra el texto y pulsa Retirar nota.</p>
       <select aria-label="Destinatario" value={target} onChange={e=>setTarget(e.target.value)}>
         <option value="">Elige jugador</option>
         {players.filter(p=>p.active).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}
       </select>
       {player && <NoteCard key={target} player={target} name={player.name}/>}
-    </details>}
+    </TacticAction>}
   </section>;
 }

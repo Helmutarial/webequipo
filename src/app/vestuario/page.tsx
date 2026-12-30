@@ -1,4 +1,6 @@
 "use client";
+import {ProfilePicker} from "@/components/profile-picker";
+import {ParticipationPanel} from "@/components/participation-panel";
 import {ReturnLink} from "@/components/return-link";
 
 import { Suspense, useState, useEffect } from "react";
@@ -33,13 +35,16 @@ function split(votes:Vote[]){
 export default function Room(){
   const {session}=useAuth();
 
-  return <main className="shell content-page mailbox calls">
+  const staff=session?.role==="ADMIN"||session?.role==="BOARD";
+  const [section,choose]=useState("Convocatorias");
+  return <main className="shell content-page mailbox calls management">
     <ReturnLink fallback="/personal" caption="Mi perfil"/>
     <div className="page-intro"><span className="section-label">Área privada</span>
-      <h1>Convocatorias<span>.</span></h1>
-      <p>Consulta las convocatorias y gestiona tu disponibilidad.</p>
+      <h1>{staff?"Participación":"Convocatorias"}<span>.</span></h1>
+      <p>{staff?"Consulta y gestiona las convocatorias, votaciones y actividad de nuestra comunidad":"Consulta las convocatorias y gestiona tu disponibilidad."}</p>
     </div>
-    {session?<Suspense fallback={<p>Cargando…</p>}><Schedule key={session.email+":"+session.role}/></Suspense>:<Link className="text-link" href="/iniciar-sesion?next=/vestuario">Inicia sesión para ver las convocatorias →</Link>}
+    {staff&&<nav className="admin-tabs" aria-label="Participación">{["Convocatorias","Votaciones","Comunidad","Encuestas"].map(t=><button key={t} className={section===t?"active":""} aria-pressed={section===t} onClick={()=>choose(t)}>{t}</button>)}</nav>}
+    {staff&&section!=="Convocatorias"?<ParticipationPanel key={section} tab={section==="Votaciones"?"ballots":section==="Comunidad"?"community":"surveys"}/>:session?<Suspense fallback={<p>Cargando…</p>}><Schedule key={session.email+":"+session.role}/></Suspense>:<Link className="text-link" href="/iniciar-sesion?next=/vestuario">Inicia sesión para ver las convocatorias →</Link>}
 
   </main>;
 }
@@ -104,8 +109,7 @@ function Schedule(){
   const home=game?.isHome===false?game.opponent:"Aldapan Gora";
   const away=game?.isHome===false?"Aldapan Gora":game?.opponent||"";
   return <>
-    <nav aria-label="Convocatorias" className="cv-tabs">{["Actual","Historial","Bajas"].map(t=>
-      <button key={t} aria-pressed={tab===t} onClick={()=>{select(t);retry()}}>{t}</button>)}</nav>
+    <ProfilePicker filter label="Convocatorias" value={tab} onChange={value=>{select(value);retry();}} options={["Actual","Historial","Bajas"].map(value=>({value,label:value}))}/>
     {warning}
     {tab==="Actual" && (game?<>
       <section className="cv-card">
@@ -123,7 +127,6 @@ function Schedule(){
             {i?<CircleX/>:<CircleCheck/>}{label}</button>)}</div></>}
         {admin&&state!=="defined"&&<div className="cv-tools">
           {state==="open"&&<PollLink game={game} kind="convocatoria"/>}
-          <button disabled={busy} onClick={()=>save("poll",state!=="open")}>{state==="open"?"Cerrar plazo":state==="idle"?"Abrir convocatoria y avisar":"Reabrir y avisar a pendientes"}</button>
           {state==="closed"&&lists[0].length>0&&<button disabled={busy} className="club-action" onClick={()=>save("define")}>Confirmar a todos los disponibles ({lists[0].length})</button>}
         </div>}
       </section>

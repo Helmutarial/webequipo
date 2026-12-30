@@ -1,3 +1,4 @@
+import { matchMidfield } from "@/lib/recorded-formations";
 import type { Match } from "./matches";
 import type { Player } from "./team";
 import { calculateMatchMinutes, createPlayerResolver } from "./player-stats";
@@ -19,12 +20,12 @@ export type Snapshot = {report:Report;playerReports:Rating[]};
 export type Entry = Rating & {source:string};
 export type Version = {id:number;createdAt:string;author:string};
 const individual = "Valoraciones individuales";
-const positions = [["DC"],["EI","MP","ED"],["MC izq.","MC der."],["LI","DFC izq.","DFC der.","LD"],["POR"]];
+const positions = [["DC"],["EI","MP","ED"],["MCD","MC"],["LI","DFC izq.","DFC der.","LD"],["POR"]];
 
 export function instructions(game:Match,formation:string[][],players:Player[]){
   const resolve=createPlayerResolver(players);
   const name=(ref?:string)=>players.find(p=>p.id===resolve(ref))?.name||ref||"sin registrar";
-  const rows=game.lineup??formation;
+  const rows=matchMidfield(game.lineup??formation,resolve);
   const positioned=rows.length===5&&rows.every((row,i)=>row.length===positions[i].length);
   const starters=positioned?rows.map((row,i)=>row.map((id,j)=>id?positions[i][j]+" "+name(id):"").filter(Boolean).join(", ")).reverse().join("\n"):game.starters.map(name).join(", ");
   const minutes=calculateMatchMinutes(game,players).map(r=>name(r.playerId)+" "+r.minutes+" min").join(", ");

@@ -2,7 +2,7 @@
 
 import {ProfilePicker} from "./profile-picker";
 import {useState} from "react";
-import {ArrowLeft,ArrowRight,ChevronDown} from "lucide-react";
+import {ArrowLeft,ArrowRight} from "lucide-react";
 import {useAuth} from "./auth-context";
 import {useEntryState} from "./return-link";
 import type {Player} from "@/lib/team";
@@ -35,7 +35,10 @@ function Connections({center,rows,choose}:{center:Player;rows:Partner[];choose:(
     <div className="pair-center"><Portrait player={center}/><strong>{shortName(center)}</strong></div>
     {rows.map(({player,minutes,games},i)=><button key={player.id} style={{left:points[i][0]+"%",top:points[i][1]+"%"}}
       onClick={()=>choose(player.id)} aria-label={"Ver conexiones de "+player.name+", "+minutes+" minutos en "+games+" partidos"}>
-      <Portrait player={player}/><strong>{shortName(player)}</strong><b>{minutes}′</b><small>{games} PJ</small>
+      <Portrait player={player}/>
+      <span className="pair-caption" data-above={points[i][1]<49.9}>
+        <strong>{shortName(player)}</strong><small><b>{minutes}′</b> · {games} PJ</small>
+      </span>
     </button>)}
   </div>;
 }
@@ -66,11 +69,11 @@ export function Partnerships({players,pairs,season}:{players:Player[];pairs:Retu
       <ProfilePicker label="Seleccionar jugador" value={center.id} icon={<Portrait player={center}/>} onChange={choose}
         options={options.map(p=>({value:p.id,label:(p.number ? "#"+p.number+" · " : "")+p.name}))}/>
       <header><h3>Conexiones de {shortName(center)}</h3>
-        <label className="pair-limit">{limit?"Top "+limit:"Todos"}<ChevronDown/>
-          <select aria-label="Número de compañeros" value={limit} onChange={e=>{setLimit(Number(e.target.value));setPage(0)}}>
-            <option value="6">Top 6</option><option value="8">Top 8</option><option value="0">Todos</option>
-          </select>
-        </label>
+        <div className="pair-limit">
+          <ProfilePicker hideLabel label="Número de compañeros" value={String(limit)}
+            options={[{value:"6",label:"Top 6"},{value:"8",label:"Top 8"},{value:"0",label:"Todos"}]}
+            onChange={value=>{setLimit(Number(value));setPage(0)}}/>
+        </div>
       </header>
       <Connections center={center} rows={connections.slice(current*size,(current+1)*size)} choose={choose}/>
       {pages>1&&<nav aria-label="Grupos de compañeros">

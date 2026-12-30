@@ -1,10 +1,10 @@
 import { after, NextResponse } from "next/server";
 import { notifyApproval } from "@/lib/push";
 import { getDatabase } from "@/lib/db";
-import { getRequestSession,isAdminRequest,isStaffRequest } from "@/lib/auth";
+import { getRequestSession,isAdminRequest } from "@/lib/auth";
 
 export async function GET(request:Request) {
-  if (!(await isStaffRequest())) return NextResponse.json({ error: "No autorizado" }, { status: 403 });
+  if (!(await isAdminRequest())) return NextResponse.json({ error: "No autorizado" }, { status: 403 });
   const database = await getDatabase();
   if(new URL(request.url).searchParams.has("pending")){
     return NextResponse.json(await database.get("SELECT count(*) AS pending FROM users WHERE status='PENDING'"),{headers:{"Cache-Control":"no-store"}});

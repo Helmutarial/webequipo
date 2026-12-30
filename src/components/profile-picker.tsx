@@ -6,13 +6,14 @@ import { useEffect, useRef, useState } from "react";
 type Props = {
   icon?: React.ReactNode;
   filter?: boolean;
+  hideLabel?: boolean;
   label: string;
   options: { value: string; label: string }[];
   value: string;
   onChange: (value: string) => void;
 };
 
-export function ProfilePicker({ icon, label, options, value, onChange, filter = false }: Props) {
+export function ProfilePicker({ icon, label, options, value, onChange, filter = false, hideLabel = false }: Props) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -43,7 +44,7 @@ export function ProfilePicker({ icon, label, options, value, onChange, filter = 
       buttons[(index + (event.key === "ArrowUp" ? -1 : 1) + buttons.length) % buttons.length]?.focus();
     }
   }}>
-    {!filter && !icon && label}
+    {!filter && !icon && !hideLabel && label}
     <button ref={trigger} className={filter ? "news-filter" : undefined} type="button" aria-label={label + " · " + current.label}
       aria-expanded={open} onClick={() => setOpen(!open)}>
       {filter ? <><Funnel size={17} aria-hidden />{label}<strong>{current.label}</strong></> : <>{icon}{current.label}</>}

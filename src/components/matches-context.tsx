@@ -14,7 +14,13 @@ export function MatchesProvider({ children }: { children: React.ReactNode }) {
     if (response.ok) setMatches(await response.json());
     setLoading(false);
   };
-  useEffect(() => { void refreshMatches(); }, []);
+  useEffect(() => {
+    const refreshVisible=()=>{if(!document.hidden)void refreshMatches().catch(()=>{});};
+    refreshVisible();
+    const timer=setInterval(refreshVisible,60000);
+    document.addEventListener("visibilitychange",refreshVisible);
+    return ()=>{clearInterval(timer);document.removeEventListener("visibilitychange",refreshVisible);};
+  }, []);
   const saveMatch = async (match: Match) => {
     const response = await fetch(`/api/matches/${encodeURIComponent(match.id)}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(match) });
     const saved = await response.json();

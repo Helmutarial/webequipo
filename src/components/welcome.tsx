@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { useAuth } from "./auth-context";
 
 export function Welcome() {
-  const { session } = useAuth();
+  const { session, ready } = useAuth();
   const path = usePathname();
   const [visible,setVisible] = useState(path === "/");
   const [installed,setInstalled] = useState(false);
@@ -17,14 +17,10 @@ export function Welcome() {
       return;
     }
     setInstalled(true);
-    // Let the CSS fade finish even if the first paint was delayed.
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const timer = setTimeout(()=>setVisible(false), reduced ? 2000 : 4000);
-    return ()=>clearTimeout(timer);
   },[visible]);
   if (!visible || path !== "/") return null;
   const name = session?.name.trim() || "Aldapan Gora";
-  return <button className="club-welcome" data-installed={installed} aria-label="Continuar al inicio" onClick={()=>setVisible(false)}
+  return <button className="club-welcome" data-installed={installed} data-running={ready && installed} aria-label="Continuar al inicio" onClick={()=>setVisible(false)}
     onAnimationEnd={event => { if (event.animationName === "welcome-out") setVisible(false); }}>
     <span className="welcome-field" aria-hidden>
       {[0, 1].map(end => <svg key={end} viewBox="0 0 852 250" fill="none" stroke="currentColor" strokeWidth="2">
@@ -35,7 +31,7 @@ export function Welcome() {
     </span>
     <Image priority unoptimized src="/aldapan-256.png" width={150} height={150} alt="Aldapan Gora" />
     <span className="welcome-copy">
-      {session ? "Bienvenido de nuevo" : "Bienvenido a"}
+      <span className="welcome-greeting">{session ? "Bienvenido de nuevo" : "Bienvenido a"}</span>
       <strong className={name.length > 14 ? "long-name" : undefined}>{name}</strong>
     </span>
   </button>;

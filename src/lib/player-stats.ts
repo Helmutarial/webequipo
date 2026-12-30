@@ -55,6 +55,11 @@ export function createPlayerResolver(players: PlayerReference[]) {
   };
 }
 
+export function isOpponentGoal(match:Match,event:Match["events"][number]) {
+  const scorer = simplifyPlayerReference(event.player);
+  return event.type === "goal" && !!scorer && [match.opponent,match.opponentShort,"rival"].some(ref => simplifyPlayerReference(ref) === scorer);
+}
+
 export function calculatePlayerStats(matches: Match[], players: PlayerReference[], options: { season?: string; leagueOnly?: boolean } = {}) {
   const playerIds = players.map((player) => typeof player === "string" ? player : player.id);
   const resolvePlayer = createPlayerResolver(players);
@@ -70,10 +75,7 @@ export function calculatePlayerStats(matches: Match[], players: PlayerReference[
   for (const match of matches.filter((item) => item.status === "finished" && (!options.season || item.season === options.season) && (!options.leagueOnly || item.competition.startsWith("Liga")))) {
     const rows = matchMinutes(match, resolvePlayer);
     const score = match.isHome === false ? match.homeScore : match.awayScore;
-    const opponent = simplifyPlayerReference(match.opponent);
-    const isRivalGoal = (event:Match["events"][number]) => event.type === "goal" &&
-      [opponent,"rival",simplifyPlayerReference(match.opponentShort)].includes(simplifyPlayerReference(event.player));
-    const goals = match.events.filter(isRivalGoal);
+    const goals = match.events.filter(event => isOpponentGoal(match,event));
     const complete = goals.length === score && goals.every(g=>g.minute>0 && !/sin registrar/i.test(g.detail ?? ""));
     // Preserve acta order for a goal and substitution recorded in the same minute.
     const duration=match.duration || 90;
@@ -101,7 +103,7 @@ export function calculatePlayerStats(matches: Match[], players: PlayerReference[
           changed.add(id);
           onField.set(id,minute);
         }
-      } else if(isRivalGoal(event)) {
+      } else if(isOpponentGoal(match,event)) {
         for(const active of onField.keys()) conceded.set(active,(conceded.get(active) ?? 0)+1);
       }
     }

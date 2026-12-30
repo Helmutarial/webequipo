@@ -75,9 +75,6 @@ export default function Panel({match,history,setHistory,picker,onlyAbsences}:{on
       {game && <div className="attendance-vote">
         {data.state==="defined"?<p>Convocatoria definida. <a className="text-link" href={"/vestuario?partido="+encodeURIComponent(match)}>Ver lista →</a></p>:data.state==="expired"?<p>El plazo para responder ha terminado.</p>:<>
           {!open && <p>{data.state==="idle"?"La convocatoria aún no está abierta.":"Convocatoria cerrada."}</p>}
-          {data.admin && !open && <button className="club-action" disabled={busy} onClick={()=>save({action:"poll",value:true})}>
-            {data.state==="idle"?"Abrir convocatoria y avisar":"Reabrir y avisar a pendientes"}
-          </button>}
           {open && data.admin && <PollLink game={game} kind="convocatoria"/>}
           {open && roster.some(p=>p.id===data.playerId) && <>
             <h3>¿Vienes al partido?</h3>
@@ -92,7 +89,7 @@ export default function Panel({match,history,setHistory,picker,onlyAbsences}:{on
           {!open && !!groups[0].length && <CallPoster game={game} squad={groups[0]} expanded/>}
           <div className="club-switch"><button disabled={busy} onClick={()=>refresh(n=>n+1)}>Actualizar</button>
             {data.state==="closed" && !!groups[0].length && <button disabled={busy} onClick={()=>save({action:"define"})}>Confirmar a todos los disponibles</button>}
-            {open && <button disabled={busy} onClick={()=>save({action:"poll",value:false})}>Cerrar convocatoria</button>}</div>
+</div>
         </>}
       </div>}
     </>}

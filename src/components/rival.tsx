@@ -1,21 +1,13 @@
-import { RivalLink } from "@/components/rival-link";
 import { ChartColumnIncreasing, ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { useMatches } from "./matches-context";
 import { useOfficialCompetition } from "./official-competition";
 import { registeredFixtures, tableFromFixtures } from "@/lib/registered-standings";
-import { getTeamCrest } from "@/lib/team-crests";
-import type { Match } from "@/lib/matches";
+import { getTeamCrest, teamKey, teamLabel } from "@/lib/team-crests";
+
 import type { OfficialMatch } from "@/lib/madrid-competition";
 
-const key=(s:string)=>s.normalize("NFD").toLowerCase().replace(/[^a-z0-9]/g,"").replace(/^aldapangorafc$/,"aldapangora");
-const names:Record<string,string> = {
-  acdmcam:"A.C.D.M. C.A.M.", atleticojabalis:"Atlético Jabalís", aulacf:"Aula C.F.",
-  asociacionalacran1997:"Alacrán 1997", avilafc:"Ávila FC", bostonturradores:"Boston Turradores",
-  eftejar:"E. F. Tejar", escueladehortaleza:"Escuela de Hortaleza", estrellacojafc:"Estrella Coja FC",
-  makakosfc:"Makakos FC", tatofc:"Tato F.C."
-};
-
+const key=teamKey;
 function results(games:OfficialMatch[],team:string) {
   const scores=new Map<string,string>();
   for(const g of games){
@@ -28,12 +20,12 @@ function results(games:OfficialMatch[],team:string) {
   return scores;
 }
 
-export function Rival({match}:{match:Match}) {
+export function Rival({opponent,season,before}:{opponent:string;season:string;before?:string}) {
   const {matches}=useMatches();
-  const {data,loading}=useOfficialCompetition(match.season);
-  const games=data?registeredFixtures(data,matches,match.season).filter(g=>g.date<match.date.slice(0,10)&&g.homeScore!==null&&g.awayScore!==null):[];
+  const {data,loading}=useOfficialCompetition(season);
+  const games=data?registeredFixtures(data,matches,season).filter(g=>(!before || g.date<before.slice(0,10))&&g.homeScore!==null&&g.awayScore!==null):[];
   const table=data?tableFromFixtures(data,games):[];
-  const teams=["Aldapan Gora",match.opponent];
+  const teams=["Aldapan Gora",opponent];
   const rows=teams.map(team=>table.find(r=>key(r.team)===key(team)));
   const rounds=table.length%2 ? table.length : table.length-1;
   const firstLeg=games.filter(g=>g.jornada<=rounds).sort((a,b)=>a.jornada-b.jornada);
@@ -42,19 +34,19 @@ export function Rival({match}:{match:Match}) {
   const opponents=[...teamNames.keys()]
     .filter(id=>!teams.some(t=>key(t)===id))
     .sort((a,b)=>Number(ours.has(b))+Number(theirs.has(b))-Number(ours.has(a))-Number(theirs.has(a)));
-  const previous=matches.filter(g=>g.status==="finished"&&g.date<match.date&&key(g.opponent)===key(match.opponent)).sort((a,b)=>b.date.localeCompare(a.date));
+  const previous=matches.filter(g=>g.status==="finished"&&(!before || g.date<before)&&key(g.opponent)===key(opponent)).sort((a,b)=>b.date.localeCompare(a.date));
   const metrics=["Posición","Puntos","Goles a favor / partido","Goles en contra / partido"];
   const values=rows.map(r=>r && [r.played?r.position+".º":"—",r.points,...[r.goalsFor,r.goalsAgainst].map(n=>r.played?(n/r.played).toFixed(2).replace(".",","):"—")]);
   const badge=(score?:string)=><b data-score={score?.[0]}>{score??"—"}</b>;
-  return <details className="club-box scout">
-    <summary><ChartColumnIncreasing/><span>Comparar con {match.opponent}<small>Estadísticas y rendimiento</small></span><ChevronDown/></summary>
+  return <details className="club-box scout" open={before ? undefined : true}>
+    <summary><ChartColumnIncreasing/><span>{before ? "Comparar con "+teamLabel(opponent) : "Información del rival"}<small>Estadísticas y rendimiento</small></span><ChevronDown/></summary>
     <div className="duel">
-      <div className="duel-teams">{teams.map(t=><strong key={t}><RivalLink team={t}>{getTeamCrest(t)&&<img src={getTeamCrest(t)!} alt=""/>}{names[key(t)]??t}</RivalLink></strong>)}</div>
+      <div className="duel-teams">{teams.map(t=><strong key={t}>{getTeamCrest(t)&&<img src={getTeamCrest(t)!} alt=""/>}{teamLabel(t)}</strong>)}</div>
       {loading?<p>Cargando resultados…</p>:!table.length?<p>Sin datos de liga disponibles.</p>:<>
         {metrics.map((label,i)=><div className="duel-row" key={label}><strong>{values[0]?.[i]??"—"}</strong>{label}<strong>{values[1]?.[i]??"—"}</strong></div>)}
         <h3>Enfrentamientos en la primera vuelta</h3>
-        <div className="duel-row"><span>ALG</span>Rival<span>{key(match.opponent).slice(0,3).toUpperCase()}</span></div>
-        {opponents.map(id=><div className="duel-row" key={id}>{badge(ours.get(id))}<span>{names[id]??teamNames.get(id)}</span>{badge(theirs.get(id))}</div>)}
+        <div className="duel-row"><span>ALG</span>Rival<span>{key(opponent).slice(0,3).toUpperCase()}</span></div>
+        {opponents.map(id=><div className="duel-row" key={id}>{badge(ours.get(id))}<span>{teamLabel(teamNames.get(id)!)}</span>{badge(theirs.get(id))}</div>)}
         <small>V Victoria · E Empate · D Derrota</small>
       </>}
       <footer><strong>Enfrentamientos anteriores</strong>{!previous.length&&<span>Sin cruces registrados</span>}</footer>

@@ -2,7 +2,7 @@ function PhaseDiagram({ phase }: { phase: "attack" | "defense" }) {
   const attacking = phase === "attack";
   const players = [
     ["POR", 310, 252], ["LI", 78, 205], ["DFC", 216, 205], ["DFC", 404, 205], ["LD", 542, 205],
-    ["MC", attacking ? 300 : 246, attacking ? 132 : 153], ["MCD", attacking ? 400 : 374, attacking ? 168 : 153],
+    ["MCD", attacking ? 300 : 246, attacking ? 132 : 153], ["MC", attacking ? 400 : 374, attacking ? 168 : 153],
     ["EI", 105, attacking ? 88 : 118], ["MCO", attacking ? 205 : 310, attacking ? 128 : 100], ["ED", 515, attacking ? 88 : 118], ["DC", 310, 34],
   ] as const;
   return <div className="formation-reference"><svg className="phase-diagram" viewBox="0 0 620 300" role="img" aria-label={phase === "attack" ? "Estructura FIFA del Aldapan Gora en fase ofensiva" : "Estructura FIFA del Aldapan Gora en fase defensiva de bloque medio"}>
@@ -25,8 +25,8 @@ function BuildUpDiagram() {
       <path className="diagram-route" d="M241 129L180 85" markerEnd="url(#diagram-arrow)" />
       <g className="diagram-player"><circle cx="178" cy="224" r="24" /><text x="178" y="230">DFC</text></g>
       <g className="diagram-player"><circle cx="78" cy="168" r="24" /><text x="78" y="174">LI</text></g>
-      <g className="diagram-player diagram-pivot"><circle cx="262" cy="145" r="24" /><text x="262" y="151">MCD</text></g>
-      <g className="diagram-player"><circle cx="160" cy="68" r="24" /><text x="160" y="74">MC</text></g>
+      <g className="diagram-player diagram-pivot"><circle cx="262" cy="145" r="24" /><text x="262" y="151">MC</text></g>
+      <g className="diagram-player"><circle cx="160" cy="68" r="24" /><text x="160" y="74">MCD</text></g>
     </svg>
     <figcaption>Conexiones para dar salida al balón.</figcaption>
   </figure>;

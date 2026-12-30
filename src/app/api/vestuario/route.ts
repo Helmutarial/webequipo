@@ -1,5 +1,6 @@
+import { fixtureWindow,madridClock } from "@/lib/club-clock";
 import { after } from "next/server";
-import { clubAlert, memberDevices, sendAlerts } from "@/lib/push";
+import { clubAlert } from "@/lib/push";
 import { getRequestSession } from "@/lib/auth";
 import { getDatabase } from "@/lib/db";
 
@@ -62,29 +63,14 @@ export async function POST(request: Request) {
     after(()=>clubAlert("closed","La junta ha confirmado la lista definitiva.","/vestuario?partido="+encodeURIComponent(body.match),"defined-"+body.match));
     return Response.json({ok:true});
   }
-  if (body?.action==="poll" || body?.action==="vote") {
-    const {match,action,value}=body;
+  if (body?.action==="vote") {
+    const {match,value}=body;
     if(typeof match!=="string") return fail();
-    if(action==="poll"){
-      if(!admin || typeof value!=="boolean")return fail(403);
-      const result=await db.run(`INSERT INTO attendance_polls(match_id,opened)
-        SELECT id,? FROM matches WHERE id=? AND status='upcoming' AND date>?
-        AND NOT EXISTS (SELECT 1 FROM attendance_final WHERE match_id=matches.id)
-        ON CONFLICT(match_id) DO UPDATE SET opened=excluded.opened WHERE attendance_polls.opened<>excluded.opened`,Number(value),match,madridNow());
-      if(!result.changes)return fail(409);
-      if(value) after(async()=>{
-        const game=await db.get("SELECT opponent FROM matches JOIN attendance_polls ON match_id=matches.id WHERE matches.id=? AND opened=1",match);
-        if(!game)return;
-        const pending=await db.all<{id:string}[]>(`SELECT id FROM players WHERE active=1 AND NOT EXISTS
-          (SELECT 1 FROM match_responses WHERE player_id=players.id AND match_id=? AND confirmation<>'Pendiente')`,match);
-        await sendAlerts({
-          title:"Convocatoria · Aldapan Gora",
-          body:"¿Vienes contra "+game.opponent+"? Toca para responder.",
-          tag:"convocatoria-"+match,
-          path:"/partidos/"+encodeURIComponent(match)+"?vista=convocatoria"
-        },await memberDevices(pending.map(p=>p.id),"open"),14400);
-      });
-    }else{
+    const fixture=await db.get("SELECT date FROM matches WHERE id=?",match);
+    if(!fixture)return fail(404);
+    const window=fixtureWindow(fixture.date),now=madridClock().getTime();
+    if(now<window.attendanceStart||now>=window.attendanceEnd)return fail(409);
+    {
       if(!playerId || typeof value!=="boolean")return fail(403);
       const result=await db.run(`INSERT INTO match_responses(match_id,player_id,availability,called,confirmation)
         SELECT m.id,p.id,?,0,? FROM matches m JOIN attendance_polls a ON a.match_id=m.id

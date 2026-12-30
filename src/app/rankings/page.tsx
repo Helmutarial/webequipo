@@ -1,7 +1,7 @@
 "use client";
 import {useEntryState} from "@/components/return-link";
 
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import { useMatches } from "@/components/matches-context";
 import { useTeam } from "@/components/team-context";
 import Link from "next/link";
@@ -12,11 +12,10 @@ import { SeasonVotes } from "@/components/poll";
 import { getMatchSeason, getSeasons } from "@/lib/season-utils";
 
 import { SeasonIntro } from "@/components/season-nav";
-import { ProfilePicker } from "@/components/profile-picker";
 import { Partnerships } from "@/components/partnerships";
 import { StartingEleven } from "@/components/starting-eleven";
 import { Laurel } from "@/components/laurel";
-import { Volleyball, Footprints, Clock, Trophy, Users, Goal, ShieldCheck } from "lucide-react";
+import { Check, ChevronDown, ListFilter, Volleyball, Footprints, Clock, Trophy, Users, Goal, ShieldCheck } from "lucide-react";
 
 const rankingConfig = [
   ["goals","Máximo goleador","Goles","gol","goles",Volleyball],
@@ -32,16 +31,46 @@ const rankingConfig = [
   ["conceded","Goles en contra por cada 90 minutos","GC/90","/90","/90",ShieldCheck,true],
 ] as const;
 
+const metricGroups = [
+  {title:"Ataque", indices:[0,1,2]},
+  {title:"Participación", indices:[3,4,5]},
+  {title:"Rendimiento por cada 90 min", indices:[6,7,8,10]},
+  {title:"Portería", indices:[9]},
+];
+
+function MetricPicker({metric,select}:{metric:number;select:(index:number)=>void}) {
+  const panel = useRef<HTMLDetailsElement>(null);
+  const close = () => {
+    if (!panel.current) return;
+    panel.current.open = false;
+    panel.current.querySelector("summary")?.focus();
+  };
+  const choice = rankingConfig[metric];
+  const Icon = choice?.[5] ?? ListFilter;
+  return <details ref={panel} className="metric-picker" onKeyDown={e=>{if(e.key==="Escape") close()}}>
+    <summary><Icon/>{choice?.[1] ?? "Elegir estadística"}<ChevronDown/></summary>
+    <div className="metric-options">
+      {metricGroups.map(group=><fieldset key={group.title}><legend>{group.title}</legend>
+        <div>{group.indices.map(index=><button type="button" key={index} aria-pressed={metric===index}
+          onClick={()=>{select(index);close()}}>
+          {rankingConfig[index][1].replace(/ por (cada )?90 minutos$/,"")}{metric===index && <Check aria-hidden/>}
+        </button>)}</div>
+      </fieldset>)}
+    </div>
+  </details>;
+}
+
 export default function RankingsPage() {
   const { matches } = useMatches();
   const { players } = useTeam();
   const seasons = useMemo(() => getSeasons(matches.filter(m=>m.competition.startsWith("Liga"))), [matches]);
   const [selectedSeason, setSelectedSeason] = useEntryState("selectedSeason","2026/27");
   const visibleSeason = seasons.includes(selectedSeason) ? selectedSeason : seasons[0];
-  const [view,setView] = useEntryState("view","Líderes");
-  const [metric,setMetric] = useEntryState("metric",0);
+  const [savedView,setView] = useEntryState("view","Líderes");
+  const view = savedView==="Rachas" ? "Impacto" : savedView;
+  const [metric,setMetric] = useEntryState("leaderMetric",-1);
   const { individuals, pairs, lineup } = useMemo(() => squadStats(matches.filter(m=>getMatchSeason(m)===visibleSeason), players), [matches,players,visibleSeason]);
-  const [key,,heading,singular,plural,Icon,per90] = rankingConfig[metric];
+  const [key,,heading,singular,plural,,per90] = rankingConfig[metric] ?? rankingConfig[0];
   const defensive = key==="cleanSheets" || key==="conceded";
   const rows = individuals.filter(r=>(!per90 || r.appearances >= MIN_PER_90_MATCHES) && (defensive ? r.defensiveMinutes>0 : r[key]>0 && (!per90 || r.minutes>0)))
     .map(r=>({...r, value:per90 ? Number((90*r[key]/(defensive?r.defensiveMinutes:r.minutes)).toFixed(2)) : r[key]}))
@@ -57,15 +86,15 @@ export default function RankingsPage() {
   });
   return <main className="content-page shell rounds-page league-page rankings">
     <SeasonIntro title="Rankings" season={visibleSeason} seasons={seasons} onChange={setSelectedSeason}
-      description="Detrás de cada número hay esfuerzo, talento y compromiso. Descubre quiénes marcan la diferencia y las actuaciones que hacen crecer al equipo." />
-    <div className="club-switch rank-switch">{["Líderes","XI Ideal","MVP","Rachas","Sociedades","Récords"].map(label=>
+      description="Detrás de cada número hay esfuerzo, talento y compromiso. Descubre quiénes marcan la diferencia y las actuaciones destacadas." />
+    <div className="club-switch rank-switch">{["Líderes","XI Ideal","MVP","Impacto","Sociedades","Récords"].map(label=>
       <button key={label} aria-pressed={view===label} onClick={()=>setView(label)}>{label}</button>)}</div>
     <section className={view==="XI Ideal"?"club-box xi-card":view==="Récords"?"club-box records-card":"club-box"}>
       {view==="Récords" && <Records season={visibleSeason}/>}
-      {view==="MVP" && <SeasonVotes season={visibleSeason}/>}
+      {view==="MVP" && <SeasonVotes key={visibleSeason} season={visibleSeason}/>}
       {view==="Líderes" && <>
-        <ProfilePicker label="Clasificación individual" icon={<Icon size={18}/>} value={String(metric)}
-          options={rankingConfig.map(([,label],i)=>({label,value:String(i)}))} onChange={v=>setMetric(Number(v))}/>
+        <MetricPicker metric={metric} select={setMetric}/>
+        {rankingConfig[metric] && <>
         {key==="cleanSheets" && <p>Al menos 60 minutos en el campo sin recibir goles.</p>}
         {!rows.length ? <p>Sin registros para esta categoría.</p> : <>
           <div className="leaders">{rows.filter(r=>key!=="cleanSheets" || r.value>0).slice(0,3).map(({player,value})=>
@@ -84,22 +113,23 @@ export default function RankingsPage() {
             </Link>)}
           </div>
         </>}
+        </>}
       </>}
       {view==="XI Ideal" && (lineup.flat().some(Boolean)
         ? <StartingEleven rows={lineup.map(row=>row.map(r=>r?.player ?? null))} season={visibleSeason}/>
         : <p>Faltan jugadores con minutos en alguna posición para completar el once.</p>)}
       {view==="Sociedades" && <Partnerships players={players} pairs={pairs} season={visibleSeason}/> }
-      {view==="Rachas" && <>
+      {view==="Impacto" && <>
         <h2>Victorias y aportaciones</h2>
         <p>El porcentaje de victorias se muestra a quienes han disputado al menos el 50 % de los partidos de Liga jugados por el equipo esta temporada.</p>
-        <p>Goles y asistencias en victorias o empates / total de la temporada en Liga.</p>
+        <p>Goles que empatan o dan ventaja de 1 o 2, y sus asistencias. Clave / total de Liga.</p>
         <div className="run-line"><span>Jugador</span><span>Victorias</span><span>Goles</span><span>Asist.</span></div>
         {!participating.length && <p>Sin participaciones registradas.</p>}
         {participating.map(r=><Link className="run-line" href={"/equipo/"+r.player.id} key={r.player.id}>
           <strong className="run-player">{r.player.photo?<img alt="" src={r.player.photo}/>:<i aria-hidden>{r.player.name[0]}</i>}{r.player.name}</strong>
           <span>{r.played >= minimumGames ? `${Math.round(100*r.wins/r.played)}% · ${r.wins}/${r.played}` : `${r.played} PJ`}</span>
-          <span>{r.goals ? `${r.goalsWithPoints}/${r.goals}` : "—"}</span>
-          <span>{r.assists ? `${r.assistsWithPoints}/${r.assists}` : "—"}</span></Link>)}
+          <span>{r.goals ? `${r.keyGoals}/${r.goals}` : "—"}</span>
+          <span>{r.assists ? `${r.keyAssists}/${r.assists}` : "—"}</span></Link>)}
       </>}
     </section>
   </main>;

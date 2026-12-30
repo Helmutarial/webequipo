@@ -1,3 +1,4 @@
+import { matchMidfield } from "@/lib/recorded-formations";
 import { Pencil } from "lucide-react";
 import { useState } from "react";
 import { useMatches } from "./matches-context";
@@ -5,7 +6,7 @@ import { useTeam } from "./team-context";
 import type { Match, MatchEvent } from "@/lib/matches";
 import { createPlayerResolver } from "@/lib/player-stats";
 
-const positions=[["DC"],["EI / MI","MP / MCO","ED / MD"],["MC izq.","MC der."],["LI","DFC izq.","DFC der.","LD"],["POR"]];
+const positions=[["DC"],["EI / MI","MP / MCO","ED / MD"],["MCD","MC"],["LI","DFC izq.","DFC der.","LD"],["POR"]];
 const labels={goal:"Gol",substitution:"Cambio",red:"Expulsión",yellow:"Amarilla",mvp:"MVP"};
 
 export function MatchSheet({game,formation}:{game:Match;formation:string[][]}) {
@@ -24,7 +25,7 @@ function Editor({game,formation,close}:{game:Match;formation:string[][];close:(o
   const canonical=(s:string)=>resolve(s)||s;
   const [draft,setDraft]=useState(game);
   const [lineup,setLineup]=useState(()=>{
-    const source=game.lineup??formation;
+    const source=matchMidfield(game.lineup??formation,resolve);
     const rows=positions.map((line,i)=>line.map((_,j)=>canonical(source[i]?.[j]||"")));
     for(const id of game.starters.map(canonical)) {
       if(rows.flat().includes(id)) continue;

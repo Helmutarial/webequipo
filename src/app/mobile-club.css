@@ -48,77 +48,80 @@ main .fixture-date.section-label { font-size:clamp(10px,3vw,13px); letter-spacin
 .private-section h3 { margin-bottom:4px }
 .private-section .rich-text-display,.private-section .rich-text-display :is(p,li,div) { font-size:14px; line-height:1.42; overflow-wrap:anywhere; hyphens:none }
 .private-player-view .private-section .rich-text-display :is(p,ul,ol) { margin:6px 0 }
-@media (max-width:800px) {
-  .news-list.content-page { padding-top:26px }
-  .news-list h1 { margin:18px 0 0; font-size:clamp(40px,12vw,50px); line-height:1.04; letter-spacing:-.055em }
-  .news-list .news-intro { font-size:14px; line-height:1.45 }
-  .news-grid { grid-template-columns:minmax(0,1fr); gap:15px }
-  .news-grid .news-card {
-    display:grid; grid-template-columns:clamp(68px,21vw,100px) minmax(0,1fr) 28px;
-    min-height:100px; align-items:center; background:#121418;
-  }
-  .news-card .news-image span { font-size:32px }
-  .news-card .news-image { aspect-ratio:auto; width:100%; height:100%; position:relative }
-  .news-grid .news-card .news-image img {
-    position:absolute; inset:0; padding:0; object-fit:cover; object-position:50% 20%;
-  }
-  .news-grid .news-info { background:none; border:0; padding:12px 3px 12px 13px }
-  .news-grid .news-info .tag { display:block; font-size:10px; letter-spacing:1.6px; color:var(--gold-light) }
-  .news-grid .news-info h3 { font-size:clamp(15px,4.2vw,18px); line-height:1.18; margin:7px 0; overflow-wrap:break-word }
-  .news-grid .news-info p { display:none }
-  .news-grid .news-meta { margin-block:-4px -10px }
-  .news-grid .news-meta time { font-size:10px; letter-spacing:.6px }
-  .news-arrow { display:block; color:#bfc0c6 }
-  .news-detail.content-page { padding-top:18px }
-  .news-detail .news-detail-top { align-items:start; flex-direction:column; gap:16px }
-  .news-detail .news-detail-top .section-label { padding:0; border:0 }
-  .news-detail .news-lead { font-size:16px; line-height:1.45 }
-  .news-detail .news-content { font-size:15px; line-height:1.5 }
-  .section-tabs.league-tabs a { font-size:clamp(11px,3.2vw,14px); padding:12px 1px; letter-spacing:0; text-transform:none }
-  .rounds-page .official-match { grid-template-columns:minmax(0,1fr) 60px minmax(0,1fr); gap:7px 4px }
-  .rounds-page .official-match>strong.official-team { display:grid; grid-template-columns:1fr; grid-template-rows:30px auto; align-self:stretch; justify-items:center; text-align:center; white-space:normal; overflow:visible; overflow-wrap:anywhere; text-wrap:balance; font-size:clamp(11px,3vw,14px); line-height:1.25; gap:4px }
-  .official-team img { grid-row:1 }
-  .rounds-page .official-match>b { text-align:center }
-  .match-scoreboard { gap:3px 8px; margin-inline:auto }
-  .match-scoreboard strong { font-size:clamp(13px,3.6vw,17px); line-height:1.2 }
-  .match-scoreboard>b:not(.bye-score) { font-size:clamp(21px,6.6vw,30px) }
-  .player-page .private-player-view { margin-inline:-6px; padding:8px }
-  .private-player-head { gap:6px }
-  .private-player-head button { white-space:nowrap }
+.news-list.content-page { padding-top:26px }
+.news-list h1 { margin:18px 0 0; font-size:clamp(40px,12vw,50px); line-height:1.04; letter-spacing:-.055em }
+.news-list .news-intro { font-size:14px; line-height:1.45 }
+.news-grid { grid-template-columns:minmax(0,1fr); gap:15px }
+.news-grid .news-card {
+  display:grid; grid-template-columns:clamp(68px,21vw,100px) minmax(0,1fr) 28px;
+  min-height:100px; align-items:center; background:#121418;
 }
+.news-card .news-image span { font-size:32px }
+.news-card .news-image { aspect-ratio:auto; width:100%; height:100%; position:relative }
+.news-grid .news-card .news-image img {
+  position:absolute; inset:0; padding:0; object-fit:cover; object-position:50% 20%;
+}
+.news-grid .news-info { background:none; border:0; padding:12px 3px 12px 13px }
+.news-grid .news-info .tag { display:block; font-size:10px; letter-spacing:1.6px; color:var(--gold-light) }
+.news-grid .news-info h3 { font-size:clamp(15px,4.2vw,18px); line-height:1.18; margin:7px 0; overflow-wrap:break-word }
+.news-grid .news-info p { display:none }
+.news-grid .news-meta { margin-block:-4px -10px }
+.news-grid .news-meta time { font-size:10px; letter-spacing:.6px }
+.news-arrow { display:block; color:#bfc0c6 }
+.news-detail.content-page { padding-top:18px }
+.news-detail .news-detail-top { align-items:start; flex-direction:column; gap:16px }
+.news-detail .news-detail-top .section-label { padding:0; border:0 }
+.news-detail .news-lead { font-size:16px; line-height:1.45 }
+.news-detail .news-content { font-size:15px; line-height:1.5 }
+.section-tabs.league-tabs a { font-size:clamp(11px,3.2vw,14px); padding:12px 1px; letter-spacing:0; text-transform:none }
+.rounds-page .official-match { grid-template-columns:minmax(0,1fr) 60px minmax(0,1fr); gap:7px 4px }
+.rounds-page .official-match>strong.official-team { display:grid; grid-template-columns:1fr; grid-template-rows:30px auto; align-self:stretch; justify-items:center; text-align:center; white-space:normal; overflow:visible; overflow-wrap:anywhere; text-wrap:balance; font-size:clamp(11px,3vw,14px); line-height:1.25; gap:4px }
+.official-team img { grid-row:1 }
+.rounds-page .official-match>b { text-align:center }
+.match-scoreboard { gap:3px 8px; margin-inline:auto }
+.match-scoreboard strong { font-size:clamp(13px,3.6vw,17px); line-height:1.2 }
+.match-scoreboard>b:not(.bye-score) { font-size:clamp(21px,6.6vw,30px) }
+.player-page .private-player-view { margin-inline:-6px; padding:8px }
+.private-player-head { gap:6px }
+.private-player-head button { white-space:nowrap }
 .club-welcome {
-  position:fixed; inset:0; width:100%; height:100%; z-index:10000; overflow:hidden;
-  display:grid; place-content:center; justify-items:center; gap:min(6vw,3.8vh,30px);
-  background:#090c0f; color:#faf6ed; font:600 min(5.3vw,3.5vh,28px)/1.2 'DM Sans',sans-serif;
-  text-align:center; cursor:pointer; animation:welcome-out 300ms 3200ms ease-in-out forwards;
+  position:fixed;inset:0;z-index:10000;width:100%;height:100%;overflow:hidden;
+  border:0;padding:0;background:#070809;color:#faf8f4;cursor:pointer;
+  font:700 min(5.3vw,3.8vh,29px)/1.2 'DM Sans',sans-serif;text-align:center;
 }
-.welcome-field {
-  position:absolute; inset:max(3.5%,env(safe-area-inset-top)) 2% max(4%,env(safe-area-inset-bottom));
-  max-width:52vh; margin-inline:auto; color:#d5c9b544; border:1px solid #ffffff24;
-  background:linear-gradient(#ffffff25,#ffffff25) center/100% 1px no-repeat;
+.club-welcome::before,.club-welcome::after { content:"";position:absolute;inset:0;pointer-events:none }
+.club-welcome::before {
+  background:radial-gradient(ellipse at 50% 54%,transparent 8%,#050607 76%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='170' height='170'%3E%3Cfilter id='t'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.56 .29' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23fff' opacity='.07' filter='url(%23t)' d='M0 0h170v170H0z'/%3E%3C/svg%3E"),
+    repeating-linear-gradient(90deg,#0d0e0e 0 12.5%,#101110 12.5% 25%);
 }
-.welcome-field::after {
-  content:""; position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
-  width:83%; aspect-ratio:1; border-radius:50%; border:1px solid #ffffff19;
-}
-.welcome-field svg { position:absolute; inset:0 0 auto; width:100% }
-.welcome-field svg:last-child { top:auto; bottom:0; transform:rotate(180deg) }
-.club-welcome img { position:relative; width:min(34vw,19vh,180px); height:auto }
-.welcome-copy { position:relative; max-width:88vw }
-.welcome-copy strong { display:block; margin-top:.14em; color:var(--gold-light); font-size:2em; font-weight:800; line-height:1.04; overflow-wrap:anywhere; text-wrap:balance }
+.club-welcome::after { background:radial-gradient(ellipse min(43vw,250px) min(39vw,220px) at 50% 46%,#caa46a32,transparent 95%) }
+.welcome-field { position:absolute;inset:max(8%,env(safe-area-inset-top)) 2.4% max(4%,env(safe-area-inset-bottom));max-width:49vh;margin-inline:auto;border:1px solid #cfc5b524;color:#d5c9b536;background:linear-gradient(#c9bdab38,#c9bdab38) center/100% 1px no-repeat }
+.welcome-field::after { content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:83%;aspect-ratio:1;border-radius:50%;border:1px solid #d5c9b532 }
+.welcome-field svg { position:absolute;inset:0 0 auto;width:100%;max-height:24% }
+.welcome-field svg:last-child { top:auto;bottom:0;transform:rotate(180deg) }
+.club-welcome img { --size:min(33vw,22vh,180px);position:absolute;z-index:1;top:calc(46% - var(--size)/2);left:calc(50% - var(--size)/2);width:var(--size);height:var(--size);object-fit:contain }
+.welcome-copy { position:absolute;z-index:1;top:calc(46% + min(16.5vw,11vh,90px) + min(6vw,3vh));left:5%;width:90% }
+.welcome-greeting,.welcome-copy strong { display:block }
+.welcome-copy strong { margin-top:.15em;color:var(--gold-light);font-size:2em;font-weight:800;line-height:1.04;overflow-wrap:anywhere;text-wrap:balance }
 .welcome-copy .long-name { font-size:1.4em }
-.welcome-copy::after { content:""; display:block; margin:.8em auto 0; width:2em; height:1px; background:var(--gold-light) }
-@media not all and (display-mode:standalone) {
-  .club-welcome[data-installed=false] { display:none }
-}
+.welcome-copy::after { content:"";display:block;margin:.8em auto 0;width:2em;height:1px;background:var(--gold-light) }
+.club-welcome[data-running=false] :is(img,.welcome-field,.welcome-copy),.club-welcome[data-running=false]::before,.club-welcome[data-running=false]::after { opacity:0 }
+.club-welcome[data-running=true] { animation:welcome-out .3s 3.2s ease-in-out both }
+.club-welcome[data-running=true]::before,.club-welcome[data-running=true] .welcome-field { animation:welcome-in .5s ease-out both }
+.club-welcome[data-running=true]::after { animation:welcome-in .6s .3s ease-out both }
+.club-welcome[data-running=true] img { animation:welcome-crest .6s .3s ease-out both }
+.club-welcome[data-running=true] .welcome-greeting { animation:welcome-in .3s 1.2s ease-out both }
+.club-welcome[data-running=true] strong { animation:welcome-name .3s 1.5s ease-out both }
+.club-welcome[data-running=true] .welcome-copy::after { animation:welcome-line .3s 1.5s ease-out both }
+@media not all and (display-mode:standalone) { .club-welcome[data-installed=false] { display:none } }
 @keyframes welcome-in { from { opacity:0 } to { opacity:1 } }
-@keyframes welcome-out { to { opacity:0; visibility:hidden } }
-@media (prefers-reduced-motion:no-preference) {
-  .club-welcome img { animation:welcome-in 500ms ease-out both }
-  .welcome-copy { animation:welcome-in 500ms 1000ms ease-out both }
-}
+@keyframes welcome-out { from { opacity:1 } to { opacity:0 } }
+@keyframes welcome-crest { from { opacity:0; transform:scale(.97) } to { opacity:1;transform:scale(1) } }
+@keyframes welcome-name { from { opacity:0;transform:translateY(4px) } to { opacity:1;transform:translateY(0) } }
+@keyframes welcome-line { from { transform:scaleX(0) } to { transform:scaleX(1) } }
 @media (prefers-reduced-motion:reduce) {
-  .club-welcome { animation:none }
+  .club-welcome[data-running=true] :is(img,strong),.club-welcome[data-running=true] .welcome-copy::after { animation-name:welcome-in }
 }
 
 /* Inicio */
@@ -163,24 +166,22 @@ main .fixture-date.section-label { font-size:clamp(10px,3vw,13px); letter-spacin
 .club-home .section-heading { margin-bottom:8px }
 .match-attendance { max-width:860px; margin:10px auto }
 .match-attendance summary { cursor:pointer; padding:12px; text-align:center; color:var(--black); background:var(--gold-light); font-size:14px; font-weight:700; border-radius:6px }
-@media(max-width:800px) {
-  .club-home .club-heading { padding:8px 0 }
-  .club-home .club-fixtures,.recent-games { grid-template-columns:1fr; gap:8px }
-  .club-fixtures h2 { font-size:16px }
-  .club-fixtures time,.club-fixtures article>footer :is(span,a) { font-size:11px }
-  .club-score .crest,.club-score .opponent-mark { width:36px; height:36px }
-  .club-score>div { font-size:12px }
-  .club-score>b { font-size:22px }
-  .recent-games { margin-top:10px }
-  .match-star { padding:5px 10px }
-  .match-star :is(img,i) { width:58px; height:58px }
-  .match-star strong { font-size:20px }
-  .recent-scores { padding:7px 10px }
-  .recent-scores header { font-size:clamp(12px,3.55vw,14px) }
-  .recent-scores header span { font-size:clamp(10px,3vw,12px) }
-  .club-home .section { padding-top:12px }
-  .club-home .section-heading h2 { font-size:23px; letter-spacing:-.7px }
-}
+.club-home .club-heading { padding:8px 0 }
+.club-home .club-fixtures,.recent-games { grid-template-columns:1fr; gap:8px }
+.club-fixtures h2 { font-size:16px }
+.club-fixtures time,.club-fixtures article>footer :is(span,a) { font-size:11px }
+.club-score .crest,.club-score .opponent-mark { width:36px; height:36px }
+.club-score>div { font-size:12px }
+.club-score>b { font-size:22px }
+.recent-games { margin-top:10px }
+.match-star { padding:5px 10px }
+.match-star :is(img,i) { width:58px; height:58px }
+.match-star strong { font-size:20px }
+.recent-scores { padding:7px 10px }
+.recent-scores header { font-size:clamp(12px,3.55vw,14px) }
+.recent-scores header span { font-size:clamp(10px,3vw,12px) }
+.club-home .section { padding-top:12px }
+.club-home .section-heading h2 { font-size:23px; letter-spacing:-.7px }
 @media(max-width:800px) and (max-height:730px) {
   .club-home .club-heading { padding:4px 0 }
   .club-home .club-fixtures article { padding:5px 9px 0 }
@@ -239,6 +240,7 @@ main .fixture-date.section-label { font-size:clamp(10px,3vw,13px); letter-spacin
 .player-totals>:nth-child(n+3),.per-game>:nth-child(2) { border-top:1px solid var(--line) }
 .player-totals b { color:var(--cream); font:700 18px/1.1 'Space Grotesk',sans-serif; white-space:nowrap }
 .player-totals .minutes-total b,.per-game b { color:var(--gold-light) }
+.player-totals:not(.per-game) b {min-width:3ch;text-align:center;font-variant-numeric:tabular-nums}
 .player-totals small { font-size:12px }
 .player-totals.per-game { grid-template-columns:1fr; margin-top:0 }
 .player-page .player-card-export { padding:0 }
@@ -255,29 +257,27 @@ main .fixture-date.section-label { font-size:clamp(10px,3vw,13px); letter-spacin
 .player-card-export>:not(summary) { margin-inline:12px }
 .player-report>summary { border-left:3px solid var(--gold-light) }
 .player-report[open]>summary svg:last-child { transform:rotate(180deg) }
-@media(max-width:800px) {
-  .content-page:is(.squad-page,.rounds-page,.personal-page,.news-list,.pizarra-page) { padding-top:8px }
-  .content-page:is(.squad-page,.rounds-page,.personal-page,.pizarra-page)>.page-intro { align-items:flex-start; margin-top:0 }
-  .club-home .club-heading h1,
-  .content-page:is(.squad-page,.rounds-page,.personal-page,.pizarra-page)>.page-intro h1,
-  .personal-page>header h1,.content-page.news-list>h1,.player-page .profile-copy h1 {
-    font-size:24px; line-height:1.04; letter-spacing:-.05em; margin-block:2px;
-  }
-  .personal-page>header { align-items:flex-start }
-  .personal-page>header button { align-self:center }
-  .player-page .profile-copy h1 { margin-block:10px }
-  .player-page.content-page { padding-top:14px }
-  .player-page .player-profile { margin-top:14px }
-  .player-page .player-stats-filter { margin-top:10px; padding-top:10px }
-  .player-page .player-stats-filter label { gap:5px }
-  .player-page .player-stats-filter select { min-height:36px; padding:6px 8px }
-  .player-page .performance { margin-top:12px }
-  .player-page .performance nav button { min-height:40px }
-  .player-page .performance h2 { margin:12px 0 7px }
-  .player-page .profile-copy .profile-alias { min-height:35px; line-height:1.3; text-align:left }
-  .player-totals>* { min-height:27px }
-  .player-page .performance,.player-page .player-card-export,.player-report>summary { margin-top:10px }
+.content-page:is(.squad-page,.rounds-page,.personal-page,.news-list,.pizarra-page) { padding-top:8px }
+.content-page:is(.squad-page,.rounds-page,.personal-page,.pizarra-page)>.page-intro { align-items:flex-start; margin-top:0 }
+.club-home .club-heading h1,
+.content-page:is(.squad-page,.rounds-page,.personal-page,.pizarra-page)>.page-intro h1,
+.personal-page>header h1,.content-page.news-list>h1,.player-page .profile-copy h1 {
+  font-size:24px; line-height:1.04; letter-spacing:-.05em; margin-block:2px;
 }
+.personal-page>header { align-items:flex-start }
+.personal-page>header button { align-self:center }
+.player-page .profile-copy h1 { margin-block:10px }
+.player-page.content-page { padding-top:14px }
+.player-page .player-profile { margin-top:14px }
+.player-page .player-stats-filter { margin-top:10px; padding-top:10px }
+.player-page .player-stats-filter label { gap:5px }
+.player-page .player-stats-filter select { min-height:36px; padding:6px 8px }
+.player-page .performance { margin-top:12px }
+.player-page .performance nav button { min-height:40px }
+.player-page .performance h2 { margin:12px 0 7px }
+.player-page .profile-copy .profile-alias { min-height:35px; line-height:1.3; text-align:left }
+.player-totals>* { min-height:27px }
+.player-page .performance,.player-page .player-card-export,.player-report>summary { margin-top:10px }
 @media(max-width:800px) and (max-height:730px) {
   .content-page:is(.squad-page,.rounds-page,.personal-page,.news-list,.pizarra-page) { padding-top:4px }
   .club-home .club-heading { padding-top:4px }
@@ -306,10 +306,8 @@ main .fixture-date.section-label { font-size:clamp(10px,3vw,13px); letter-spacin
 .season-filter { max-width:320px }
 .season-filter .news-filter { width:100%; cursor:pointer }
 .season-filter .profile-options { right:0; left:auto }
-@media(max-width:800px) {
-  .rounds-page .page-intro:has(.season-filter) { display:grid; grid-template-columns:1fr; gap:12px; margin-bottom:14px }
-  .season-filter,.season-filter .news-filter { max-width:none }
-}
+.rounds-page .page-intro:has(.season-filter) { display:grid; grid-template-columns:1fr; gap:12px; margin-bottom:14px }
+.season-filter,.season-filter .news-filter { max-width:none }
 .profile-options {
   position:absolute; top:calc(100% + 6px); left:0; z-index:46; background:#24252a;
   border:1px solid #ffffff40; border-radius:18px; box-shadow:0 12px 30px #0007;
@@ -327,7 +325,7 @@ main .fixture-date.section-label { font-size:clamp(10px,3vw,13px); letter-spacin
 .evolution .round-bars button { min-width:0; height:118px; gap:6px; padding:6px 0; font-size:12px }
 .evolution>p { margin:5px 0 13px; font-size:13px; line-height:1.42; text-align:left }
 .evolution .round-insight {
-  grid-template-columns:1fr auto; gap:6px; padding:10px 14px; border:1px solid #393b41;
+  grid-template-columns:1fr auto; gap:6px; padding:10px 14px; border:1px solid rgb(209 183 131 / 42%);
   border-radius:8px; background:#111318; font-size:13px; line-height:1.35;
 }
 .evolution .round-insight :is(small,strong) { grid-column:1/-1 }
@@ -362,11 +360,9 @@ main .fixture-date.section-label { font-size:clamp(10px,3vw,13px); letter-spacin
 .news-grid .news-card .news-info :is(.tag,h3,p,.news-meta) { margin-inline:0; padding-inline:0; width:100%; box-sizing:border-box }
 .news-grid .news-card .news-info :is(h3,p) { text-align:justify; text-align-last:start; hyphens:none; text-wrap:wrap }
 .news-grid .news-card .news-meta button { padding-inline:0 }
-@media(max-width:800px) {
-  .news-grid .news-card .news-info h3 { font-size:clamp(14.5px,4.1vw,18px); letter-spacing:-.015em }
-  .news-grid .news-card .news-meta { flex-wrap:nowrap }
-  .news-grid .news-card .news-meta time { letter-spacing:.25px }
-}
+.news-grid .news-card .news-info h3 { font-size:clamp(14.5px,4.1vw,18px); letter-spacing:-.015em }
+.news-grid .news-card .news-meta { flex-wrap:nowrap }
+.news-grid .news-card .news-meta time { letter-spacing:.25px }
 @media(max-width:360px) {
   .news-grid .news-card .news-meta button { gap:3px; font-size:11px }
 }

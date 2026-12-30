@@ -1,3 +1,4 @@
+import { initializeBallots } from './mvp-history';
 import fs from "node:fs/promises";
 import path from "node:path";
 import sqlite3 from "sqlite3";
@@ -1216,7 +1217,13 @@ async function initializeDatabase() {
       throw new Error("Formato de birthdays.json incorrecto");
     }
     await database.run(`INSERT OR IGNORE INTO roster_birthdays(player_id,month_day)
-      SELECT p.id,j.value FROM json_each(?) j JOIN players p ON p.id=j.key`, source);
+      SELECT player_id, value FROM (
+        SELECT COALESCE(
+          (SELECT id FROM players WHERE active=1 AND id=j.key),
+          (SELECT MIN(id) FROM players WHERE active=1
+           AND lower(name)=lower(CASE j.key WHEN 'Jones' THEN 'Dan' ELSE j.key END) HAVING COUNT(*)=1)
+        ) AS player_id, j.value FROM json_each(?) j
+      ) WHERE player_id IS NOT NULL`, source);
   }
   if (!await database.get("SELECT 1 FROM app_meta WHERE key='dani_height_180_v1'")) {
     await database.run("UPDATE player_private_profiles SET height_cm=180, updated_at=datetime('now') WHERE player_id='dani'");
@@ -1229,6 +1236,8 @@ async function initializeDatabase() {
       player_id TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
       body TEXT NOT NULL, PRIMARY KEY(match_id,player_id)
     );
+    CREATE TABLE IF NOT EXISTS club_surveys(id TEXT PRIMARY KEY,title TEXT NOT NULL,options TEXT NOT NULL,closed INTEGER DEFAULT 0);
+    CREATE TABLE IF NOT EXISTS club_survey_votes(survey TEXT NOT NULL REFERENCES club_surveys(id),player TEXT NOT NULL,choice INTEGER NOT NULL,PRIMARY KEY(survey,player));
     CREATE TABLE IF NOT EXISTS fan_responses(fan TEXT NOT NULL, fixture TEXT NOT NULL, kind TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY(fan, fixture, kind));
     CREATE TABLE IF NOT EXISTS club_teams(id TEXT PRIMARY KEY, name TEXT NOT NULL, lookup TEXT NOT NULL UNIQUE, crest TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS club_claims(
@@ -1302,5 +1311,33 @@ async function initializeDatabase() {
       }
     }
   }
+  const estrellaId = "liga-2026-27-estrella-coja";
+  const estrellaKey = "estrella_nueve_goles_20261229_v1";
+  if (!await database.get("SELECT 1 FROM app_meta WHERE key=?", estrellaKey)) {
+    const match = await database.get("SELECT opponent, starters, events FROM matches WHERE id=?", estrellaId);
+    if (match) {
+      const recorded: MatchEvent[] = JSON.parse(match.events);
+      // The original seed used Martin's former name for Krepox (#17).
+      const oldName = recorded.some(e => e.type === "red" && e.minute === 30 && e.player === "martin");
+      const starters: string[] = JSON.parse(match.starters);
+      const events = recorded.filter(e => !(e.type === "goal" && [match.opponent, "ECF", "Rival"].includes(e.player)))
+        .map(e => oldName && e.type === "red" && e.minute === 30 && e.player === "martin" ? {...e, player:"krepox"} : e);
+      for (const minute of [5,15,25,40,45,65,80,85,90]) {
+        events.push({minute, type:"goal", player:match.opponent, detail:match.opponent});
+      }
+      events.sort((a,b) => a.minute - b.minute);
+      await database.run("UPDATE matches SET starters=?, events=?, updated_at=datetime('now') WHERE id=?",
+        JSON.stringify(starters.map(id => oldName && id === "martin" ? "krepox" : id)), JSON.stringify(events), estrellaId);
+      await database.run("INSERT OR IGNORE INTO app_meta(key,value) VALUES(?,'1')", estrellaKey);
+    }
+  }
+  if (!(await database.all("PRAGMA table_info(players)")).some(column => column.name === "availability")) {
+    await database.exec(`BEGIN IMMEDIATE;
+      ALTER TABLE players ADD COLUMN availability TEXT NOT NULL DEFAULT 'Disponible';
+      UPDATE players SET availability='Lesionado' WHERE lower(name) IN ('anglada','martin','martín','juanjo','padri','mario');
+      UPDATE players SET availability='Dudoso' WHERE lower(name)='izan';
+      COMMIT;`);
+  }
+  await initializeBallots(database);
   return database;
 }

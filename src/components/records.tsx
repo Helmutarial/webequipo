@@ -1,34 +1,28 @@
-import { useState } from "react";
-import Link from "next/link";
-import { useMatches } from "./matches-context";
-import { useTeam } from "./team-context";
-import { calculatePlayerStats } from "@/lib/player-stats";
+import {useEffect,useMemo,useState} from "react";
+import {useMatches} from "./matches-context";
+import {useTeam} from "./team-context";
+import {ProfilePicker} from "./profile-picker";
+import {leagueRecords} from "@/lib/league-records";
 
 export function Records({season}:{season:string}){
-  const [all,setAll]=useState(true);
-  const {matches}=useMatches();
-  const {players}=useTeam();
-  const games=matches.filter(m=>m.competition.startsWith("Liga")&&m.status==="finished"&&m.homeScore!==null&&m.awayScore!==null&&(all||m.season===season)).sort((a,b)=>a.date.localeCompare(b.date));
-  const stats=calculatePlayerStats(games,players);
-  let streak=0,best=0,margin=0,win:typeof games[number]|undefined;
-  for(const g of games){
-    const diff=(g.homeScore!-g.awayScore!)*(g.isHome===false?-1:1);
-    streak=diff>0?streak+1:0;
-    best=Math.max(streak,best);
-    if(diff>margin){win=g;margin=diff;}
-  }
-  return <>
-    <div className="club-switch"><button aria-pressed={all} onClick={()=>setAll(true)}>Histórico</button>
-      <button aria-pressed={!all} onClick={()=>setAll(false)}>{season}</button></div>
-    <h2>Récords de liga</h2>
-    <p>{games.length} partidos con resultado · {games.filter(g=>g.starters.length).length} con titulares registrados. Solo cuentan los datos disponibles.</p>
-    {win&&<Link className="club-row" href={"/partidos/"+win.id}><span>Mayor goleada<br/>{win.opponent} · {win.season}</span>
-      <b>{win.isHome===false?win.awayScore:win.homeScore}–{win.isHome===false?win.homeScore:win.awayScore}</b></Link>}
-    <div className="club-row">Victorias seguidas<b>{best}</b></div>
-    {([["goals","Goles"],["appearances","Partidos"],["assists","Asistencias"],["minutes","Minutos"],["mvpCount","MVP"]] as const).map(([field,label])=>{
-      const sorted=players.filter(p=>stats.get(p.id)![field]>0).sort((a,b)=>stats.get(b.id)![field]-stats.get(a.id)![field]);
-      return <details className="record" key={field}><summary>{label} · {sorted.length?sorted.filter(p=>stats.get(p.id)![field]===stats.get(sorted[0].id)![field]).map(p=>p.name).join(", ")+" ("+stats.get(sorted[0].id)![field]+")":"Sin datos"}</summary>
-        {sorted.map(p=><Link key={p.id} className="club-row" href={"/equipo/"+p.id}>{p.name}<b>{stats.get(p.id)![field]}</b></Link>)}</details>;
-    })}
-  </>;
+  const [kind,pick]=useState("personal");
+  const {matches}=useMatches(),{players}=useTeam();
+  const [votes,setVotes]=useState<{season:string;rows:{candidate:string;votes:number}[]}>();
+  useEffect(()=>{
+    const controller=new AbortController();
+    async function read(){try{const r=await fetch("/api/mvp?records=1&season="+encodeURIComponent(season),{signal:controller.signal,cache:"no-store"});
+      if(r.ok){const rows=await r.json();if(!controller.signal.aborted)setVotes({season,rows});}}catch{}}
+    void read();const t=setInterval(read,30000);return ()=>{clearInterval(t);controller.abort();};
+  },[season]);
+  const data=useMemo(()=>leagueRecords(matches,players,season,votes?.season===season?votes.rows:[]),[matches,players,season,votes]);
+  const personal=kind==="personal",byId=new Map(players.map(p=>[p.id,p]));
+  const name=(id:string)=>byId.get(id)?.name||id;
+  return <><ProfilePicker filter label="Tipo de récord" value={kind} onChange={pick} options={[{value:"personal",label:"Récords individuales"},{value:"team",label:"Récords colectivos"}]}/>
+    <div className="record-list">{(personal?data.personal:data.team).map(row=>{
+      const holders=[...row.holders];
+      const captions=holders.map(id=>id.startsWith("[")?(JSON.parse(id) as string[]).map(name).join(row.label.startsWith("Conexión")?" → ":" y "):name(id));
+      return <article key={row.label}><div className="record-faces" data-many={holders.length>4}>{personal?holders.map(id=>byId.get(id)?.photo?<img key={id} src={byId.get(id)!.photo} alt=""/>:<span key={id}>{name(id)[0]}</span>):<img src="/aldapan-256.png" alt=""/>}</div>
+        <div><strong>{row.label}</strong><small>{captions.join(" · ") || "Sin registro"}</small></div>
+        <b>{row.value??"—"}{row.value!==null&&(/Minutos|Gol más rápido/.test(row.label))?"′":""}</b></article>;
+    })}</div></>;
 }

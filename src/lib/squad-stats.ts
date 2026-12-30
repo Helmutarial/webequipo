@@ -1,7 +1,7 @@
-import { historicalFormations, positions } from "./recorded-formations";
+import { historicalFormations, matchMidfield, positions } from "./recorded-formations";
 import type { Match } from "./matches";
 import type { Player } from "./team";
-import { createPlayerResolver, calculateMatchMinutes, calculatePlayerStats } from "./player-stats";
+import { isOpponentGoal, createPlayerResolver, calculateMatchMinutes, calculatePlayerStats } from "./player-stats";
 
 export function squadStats(matches: Match[], players: Player[]) {
   const games = matches.filter(m => m.status === "finished" && m.competition.startsWith("Liga"))
@@ -11,7 +11,7 @@ export function squadStats(matches: Match[], players: Player[]) {
   const individuals = players.map(player => {
     const stats = totals.get(player.id)!;
     return { player, ...stats, contributions: stats.goals + stats.assists,
-      wins: 0, played: 0, goalsWithPoints: 0, assistsWithPoints: 0,
+      wins: 0, played: 0, keyGoals: 0, keyAssists: 0,
       score: stats.minutes / 90 + stats.goals + stats.assists + 2 * stats.mvpCount };
   });
   const byId = new Map(individuals.map(p => [p.player.id,p]));
@@ -21,17 +21,27 @@ export function squadStats(matches: Match[], players: Player[]) {
   for (const game of games) {
     const margin = game.homeScore == null || game.awayScore == null ? null :
       (game.homeScore - game.awayScore) * (game.isHome === false ? -1 : 1);
-    if (margin !== null && margin >= 0) {
-      for (const [id, stats] of calculatePlayerStats([game], players)) {
-        const row = byId.get(id)!;
-        row.goalsWithPoints += stats.goals;
-        row.assistsWithPoints += stats.assists;
+    const goals = game.events.filter(event => event.type === "goal").sort((a,b) => a.minute-b.minute);
+    const against = goals.filter(event => isOpponentGoal(game,event)).length;
+    const complete = against === (game.isHome === false ? game.homeScore : game.awayScore)
+      && goals.length - against === (game.isHome === false ? game.awayScore : game.homeScore)
+      && goals.every(event => event.minute > 0 && !/sin registrar/i.test(event.detail ?? ""));
+    if (complete) {
+      let lead = 0;
+      for (const goal of goals) {
+        if (isOpponentGoal(game,goal)) { lead--; continue; }
+        lead++; // Includes opponent own goals in favour of Aldapan.
+        if (lead < 0 || lead > 2) continue;
+        const scorer = byId.get(resolve(goal.player) ?? "");
+        const assistant = byId.get(resolve(goal.relatedPlayer) ?? "");
+        if (scorer) scorer.keyGoals++;
+        if (assistant) assistant.keyAssists++;
       }
     }
     const rows = calculateMatchMinutes(game, players).filter(row => row.minutes > 0);
     const conceded = game.isHome === false ? game.homeScore : game.awayScore;
     const duration = game.duration || 90;
-    const formation = game.lineup ?? historicalFormations[game.id] ?? [];
+    const formation = matchMidfield(game.lineup ?? historicalFormations[game.id] ?? [], resolve);
     const roleByPlayer = new Map<string,string>();
     formation.forEach((line,i) => line.forEach((ref,j) => {
       const id = resolve(ref);

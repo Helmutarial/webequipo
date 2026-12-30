@@ -50,19 +50,16 @@
 .news-meta button:is(:hover,:focus-visible) { background:#d1b78318 }
 .news-card .news-meta { margin-block:-5px -9px }
 .news-card .news-meta button { font-size:12px; padding-inline:2px }
-.club-dock,.account-menu { display:none; }
-@media(max-width:800px) {
-  .site-nav:has([aria-expanded=true]) { z-index:45 }
-  .account-menu { display:block; min-width:0; margin-left:12px }
-  .account-menu button { display:flex; background:transparent; color:var(--gold-light); min-height:44px; align-items:center; gap:8px; max-width:100%; font-size:12px; cursor:pointer }
-  .account-menu button span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
-  .account-menu svg { width:20px; height:20px; flex:none }
-  #account-links { position:absolute; right:0; top:calc(100% - 3px); width:min(260px,100%); background:#24252a; border:1px solid #ffffff40; border-radius:18px; padding:6px 12px; box-shadow:0 12px 30px #0007 }
-  #account-links a { display:flex; gap:12px; align-items:center; min-height:46px; font-size:15px; padding-inline:6px }
-  #account-links a svg:not(:first-child):last-child { margin-left:auto; width:16px }
-  #account-links .board-link { border-top:1px solid #ffffff35; color:var(--gold-light) }
-  .account-menu .pending-count { margin:0 }
-}
+.site-nav:has([aria-expanded=true]) { z-index:45 }
+.account-menu { display:block; min-width:0; margin-left:12px }
+.account-menu button { display:flex; background:transparent; color:var(--gold-light); min-height:44px; align-items:center; gap:8px; max-width:100%; font-size:12px; cursor:pointer }
+.account-menu button span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.account-menu svg { width:20px; height:20px; flex:none }
+#account-links { position:absolute; right:0; top:calc(100% - 3px); width:min(260px,100%); background:#24252a; border:1px solid #ffffff40; border-radius:18px; padding:6px 12px; box-shadow:0 12px 30px #0007 }
+#account-links a { display:flex; gap:12px; align-items:center; min-height:46px; font-size:15px; padding-inline:6px }
+#account-links a svg:not(:first-child):last-child { margin-left:auto; width:16px }
+#account-links .board-link { border-top:1px solid #ffffff35; color:var(--gold-light) }
+.account-menu .pending-count { margin:0 }
 .install-app { color:var(--gold-light); font-size:14px; cursor:pointer; max-width:330px; }
 button.install-app { display:flex; gap:6px; align-items:center; }
 .club-box,.league-tools { margin:12px auto; padding:16px; border:1px solid var(--line); background:var(--surface); border-radius:9px; }
@@ -133,30 +130,27 @@ button.install-app { display:flex; gap:6px; align-items:center; }
   .rankings .ideal-pitch strong { font-size:11px; }
   .rankings .ideal-pitch img,.rankings .ideal-pitch i { width:42px; }
 }
-@media(max-width:800px) {
-  .site-nav.topbar { height:64px; background:var(--black) }
-  html { background:var(--black) }
-  .site-nav .nav-session,.site-nav .menu-button { display:none }
-  html {
-    --dock-bottom:max(8px, calc(env(safe-area-inset-bottom, 0px) * .55));
-    scroll-padding-bottom:calc(72px + var(--dock-bottom));
-  }
-  body { padding-bottom:calc(72px + var(--dock-bottom)) }
-  .club-dock {
-    display:grid; grid-template-columns:1fr 1.08fr 1.35fr 1.05fr 1fr;
-    position:fixed; bottom:var(--dock-bottom); inset-inline:0; margin:auto;
-    width:min(560px,100% - 20px); z-index:40; padding:2px 6px;
-    background:#1b1c21; border-radius:36px; border:1px solid #ffffff38;
-    box-shadow:0 6px 24px #0007, inset 0 1px 5px #ffffff12;
-  }
-  .club-dock a {
-    display:grid; position:relative; justify-items:center; align-content:center; gap:3px;
-    min-height:50px; border-radius:25px; font-size:clamp(10px,2.85vw,12px); line-height:1.2; color:#e1e1e6;
-  }
-  .club-dock a[aria-current] { color:#efd293; background:radial-gradient(ellipse 52% 58% at 50% 40%,#deb45333,transparent) }
-  .club-dock a[aria-current]::before { content:""; position:absolute; top:0; width:23px; height:2px; background:#f3d288; border-radius:4px; box-shadow:0 1px 9px #f4c05499 }
-  .club-dock a[aria-current] svg { filter:drop-shadow(0 1px 5px #f0bf5666) }
+.site-nav.topbar { height:64px; background:var(--black) }
+html { background:var(--black) }
+html {
+  --dock-bottom:max(8px, calc(env(safe-area-inset-bottom, 0px) * .55));
+  scroll-padding-bottom:calc(72px + var(--dock-bottom));
 }
+body { padding-bottom:calc(72px + var(--dock-bottom)) }
+.club-dock {
+  display:grid; grid-template-columns:1fr 1.08fr 1.35fr 1.05fr 1fr;
+  position:fixed; bottom:var(--dock-bottom); inset-inline:0; margin:auto;
+  width:min(560px,100% - 20px); z-index:40; padding:2px 6px;
+  background:#1b1c21; border-radius:36px; border:1px solid #ffffff38;
+  box-shadow:0 6px 24px #0007, inset 0 1px 5px #ffffff12;
+}
+.club-dock a {
+  display:grid; position:relative; justify-items:center; align-content:center; gap:3px;
+  min-height:50px; border-radius:25px; font-size:clamp(10px,2.85vw,12px); line-height:1.2; color:#e1e1e6;
+}
+.club-dock a[aria-current] { color:#efd293; background:radial-gradient(ellipse 52% 58% at 50% 40%,#deb45333,transparent) }
+.club-dock a[aria-current]::before { content:""; position:absolute; top:0; width:23px; height:2px; background:#f3d288; border-radius:4px; box-shadow:0 1px 9px #f4c05499 }
+.club-dock a[aria-current] svg { filter:drop-shadow(0 1px 5px #f0bf5666) }
 /* Reserve a solid strip below the iOS status bar, including while scrolling. */
 @media (display-mode:standalone) {
   html {

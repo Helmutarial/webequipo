@@ -4,6 +4,8 @@ import {ReturnLink} from "@/components/return-link";
 import {RichTextDisplay,RichTextEditor} from "@/components/rich-text-editor";
 import {NewsCopy,NewsCopyEditor} from "@/components/news-copy";
 import { Eye, Info, Newspaper, Pencil, Search } from "lucide-react";
+import { ProfilePicker } from "@/components/profile-picker";
+import { playerStates } from "@/lib/team";
 import { birthdayKey } from "@/lib/club-date";
 import { RosterRow } from "@/components/roster-row";
 import { LegendEditor } from "@/components/legends";
@@ -50,12 +52,10 @@ export default function AdminPage() {
   const editPanelRef = useRef<HTMLElement | null>(null);
 
   const isAdmin = session?.role === "ADMIN";
-  const staff=isAdmin || session?.role==="BOARD";
-  const isNewsEditor = session?.role === "NEWS_EDITOR" || session?.role === "BOARD";
+  const staff=isAdmin;
 
   useEffect(() => {
-    if (session && !isAdmin && !isNewsEditor) router.replace("/");
-    if(isNewsEditor && !staff){setSection("news");void refresh(true);}
+    if (session && !isAdmin) router.replace("/");
     if (staff) {
       if(new URLSearchParams(window.location.search).has("usuarios"))setSection("users");
       void refresh(true);
@@ -83,7 +83,7 @@ export default function AdminPage() {
     return ()=>{active=false;};
   }, [selected?.id, staff]);
 
-  if ((!isAdmin && !isNewsEditor) || !session) return <main className="shell"><a className="text-link" href="/iniciar-sesion?usuarios">Iniciar sesión · Junta</a></main>;
+  if (!isAdmin || !session) return <main className="shell"><a className="text-link" href="/iniciar-sesion?usuarios">Iniciar sesión · Junta</a></main>;
 
   const save = async () => {
     if (staff && selected) {
@@ -215,6 +215,7 @@ export default function AdminPage() {
           <label>Titularidades<input type="number" value={selected.starterAppearances} onChange={(e) => updateSelected("starterAppearances", Number(e.target.value))} /></label>
           <label>Suplencias<input type="number" value={selected.substituteAppearances} onChange={(e) => updateSelected("substituteAppearances", Number(e.target.value))} /></label>
           <label>MVP conseguidos<input type="number" value={selected.mvpCount} onChange={(e) => updateSelected("mvpCount", Number(e.target.value))} /></label>
+          <ProfilePicker label="Estado del jugador" value={selected.availability ?? "Disponible"} options={playerStates.map(value=>({value,label:value}))} onChange={value=>updateSelected("availability",value)}/>
           </div></section><section className="edit-card"><label className="full-field">Descripción<textarea value={selected.bio} onChange={(e) => updateSelected("bio", e.target.value)} /></label></section></>}{playerTab==="Perfil deportivo" && <section className="private-profile-editor">
           <div className="private-profile-heading"><div><span className="section-label">FICHA INTERNA · SOLO JUNTA</span><h3>Perfil deportivo</h3><p>Estos datos no se muestran en la web pública.</p></div><span>Privado</span></div>
           {privateProfile ? <div className="edit-grid private-profile-grid">

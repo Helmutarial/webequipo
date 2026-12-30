@@ -1,6 +1,8 @@
 export type Role = "ADMIN" | "NEWS_EDITOR" | "BOARD" | "FAN" | "USER";
 
+export const playerStates = ["Disponible","Lesionado","Dudoso"] as const;
 export type Player = {
+  availability?: (typeof playerStates)[number];
   christmas2026?: {minutes:number; appearances:number; goals:number; assists:number; mvpCount:number};
   id: string;
   name: string;

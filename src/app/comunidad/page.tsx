@@ -28,6 +28,7 @@ export default function Community() {
   const [message,setMessage] = useState("");
   const [panel,setPanel] = useState("");
   const [mvpDraft,setMvpDraft] = useState<{fixture:string;value:string}>();
+  const [photoId,setPhotoId]=useState("");
   const [photo,setPhoto] = useState<File>();
   useEffect(()=>{
     let active=true;
@@ -44,10 +45,24 @@ export default function Community() {
     try {
       const r=await fetch("/api/comunidad",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({fixture,kind,value})});
       if(!r.ok) throw Error();
-      setResponses(rows=>[...rows.filter(row=>row.fixture!==fixture || row.kind!==kind),{fixture,kind,value}]);
+      const savedFixture=(await r.json()).fixture||fixture;
+      setResponses(rows=>[...rows.filter(row=>row.fixture!==savedFixture || row.kind!==kind),{fixture:savedFixture,kind,value}]);
+      if(kind==="photo")setPhoto(undefined);
       if(kind!=="attendance") setMessage("Respuesta guardada.");
     } catch {setMessage("No se pudo guardar. Vuelve a intentarlo.");}
     finally {setBusy(false);}
+  }
+  async function submitPhoto(){
+    if(!photo)return;
+    let url="";
+    try{
+      const img=new Image();url=URL.createObjectURL(photo);img.src=url;await img.decode();
+      const scale=Math.min(1,1000/Math.max(img.width,img.height)),canvas=document.createElement("canvas");
+      canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));
+      const context=canvas.getContext("2d");if(!context)throw Error();
+      context.drawImage(img,0,0,canvas.width,canvas.height);
+      await save(photoId,"photo",canvas.toDataURL("image/jpeg",.74));
+    }catch{setMessage("No se pudo leer la foto. Elige otra imagen.");}finally{if(url)URL.revokeObjectURL(url);}
   }
   const attending = next && saved(next.id,"attendance")==="yes";
   const opponent = next && getTeamCrest(next.opponent);
@@ -77,7 +92,9 @@ export default function Community() {
         <ProfilePicker label={"Partido contra "+last.opponent} value={choice} onChange={value=>setMvpDraft({fixture:last.id,value})} options={[{value:"",label:"Elige jugador"},...ballot.map(p=>({value:p.value,label:(p.number?"#"+p.number+" · ":"")+p.name}))]}/><button disabled={!ready||busy||!choice}>Guardar voto</button></form>:<p>No hay participantes registrados para la votación.</p>)}
       {panel==="prediction" && (next ? <form onSubmit={e=>{e.preventDefault();const data=new FormData(e.currentTarget);void save(next.id,panel,data.get("home")+"-"+data.get("away"));}}><div className="fan-scores">{(next.isHome===false?[next.opponent,"Aldapan Gora"]:["Aldapan Gora",next.opponent]).map((name,i)=><label key={name}>{name}<input required type="number" min="0" max="99" name={i?"away":"home"} defaultValue={saved(next.id,panel).split("-")[i]} /></label>)}</div><button disabled={!ready||busy}>Guardar pronóstico</button></form>:<p>La porra abrirá con el próximo partido.</p>)}
       {panel==="voice" && <form onSubmit={e=>{e.preventDefault();void save("club",panel,String(new FormData(e.currentTarget).get("opinion")));}}><label>Tu opinión<textarea required maxLength={500} defaultValue={saved("club",panel)} name="opinion"/></label><button disabled={!ready||busy}>Guardar opinión</button></form>}
-      {panel==="photo" && <><label>Elige una foto de la grada<input type="file" accept="image/*" onChange={e=>setPhoto(e.target.files?.[0])}/></label>
+      {panel==="photo" && <><label>Elige una foto de la grada<input type="file" accept="image/*" onChange={e=>{setPhoto(e.target.files?.[0]);setPhotoId("photo:"+crypto.randomUUID());}}/></label>
+        <button disabled={!photo||busy||!ready} onClick={submitPhoto}>Enviar foto al club</button>
+        {responses.filter(row=>row.kind==="photo").map(row=><img key={row.fixture} alt="Tu foto de la grada" src={row.value} style={{maxWidth:"100%"}}/>)}
         <button disabled={!photo} onClick={async()=>{if(!photo)return;try{if(!navigator.canShare?.({files:[photo]})){setMessage("Este navegador no permite compartir archivos. Usa la opción Compartir de tu galería.");return;}await navigator.share({files:[photo],title:"Desde la grada · Aldapan Gora"});}catch(err){if(!(err instanceof DOMException && err.name==="AbortError"))setMessage("No se pudo compartir la foto.");}}}>Compartir foto</button></>}
     </section>}
     <div role="status">{message}</div>

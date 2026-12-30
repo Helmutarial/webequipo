@@ -17,9 +17,11 @@ const counts = {
 } as const;
 
 function rates(stats: Totals) {
-  const rate = (n: number, minutes = stats.minutes) => stats.appearances >= MIN_PER_90_MATCHES && minutes > 0 ? decimal.format(n * 90 / minutes) : "—";
+  const rate = (n: number, minutes = stats.minutes) => stats.appearances >= MIN_PER_90_MATCHES && minutes > 0 ? n * 90 / minutes : null;
   return { Goles: rate(stats.goals), Asistencias: rate(stats.assists), "Goles + asistencias": rate(stats.goals + stats.assists), "Goles en contra":rate(stats.conceded, stats.defensiveMinutes) };
 }
+
+const formatRate = (rate:number|null) => rate === null ? "—" : decimal.format(rate);
 
 type Props = { player: Player; players: Player[]; matches: Match[]; competition:string; ratings?: {matchId:string; evaluation:string}[]; tab: PlayerTab; setTab: (tab:PlayerTab)=>void };
 
@@ -33,6 +35,7 @@ export function PlayerPerformance({ player, players, matches, competition, ratin
   const other = peer && totals.get(peer.id);
   const keys = Object.keys(counts) as (keyof typeof counts)[];
   const averages = rates(stats);
+  const visibleRates = Object.entries(averages).filter((entry): entry is [string,number] => entry[1] !== null && entry[1] > 0);
 
   return <section className="performance" aria-label="Rendimiento del jugador">
     <nav aria-label="Estadísticas del jugador">{tabs.map(label =>
@@ -40,9 +43,9 @@ export function PlayerPerformance({ player, players, matches, competition, ratin
     </nav>
     {!games.length ? <p>No hay partidos finalizados con estos filtros.</p> : tab === "Resumen" ? <>
       <div className="player-totals">{(["appearances","mvpCount","starterAppearances","goals","minutes","assists"] as const).map(key => <div key={key} className={key==="minutes"?"minutes-total":undefined}>{counts[key]}<b>{stats[key]}</b></div>)}</div>
-      <h2>Por 90 minutos</h2>
-      <div className="player-totals per-game">{Object.entries(averages).map(([label, value]) =>
-        <div key={label}>{label}<b>{value}</b></div>)}</div>
+      {visibleRates.length > 0 && <><h2>Por 90 minutos</h2>
+      <div className="player-totals per-game">{visibleRates.map(([label, value]) =>
+        <div key={label}>{label}<b>{decimal.format(value)}</b></div>)}</div></>}
       <TradingCard player={player} stats={stats} season={games[0].season} competition={competition}/>
       {games[0].season==="2026/27" && player.christmas2026 && <TradingCard christmas player={player} stats={player.christmas2026} season="2026/27" competition="Liga"/>}
     </> : tab === "Partidos" ? <Evolution ratings={ratings} player={player} players={players} matches={games} /> : <>
@@ -59,7 +62,7 @@ export function PlayerPerformance({ player, players, matches, competition, ratin
         </tr>)}
         <tr><th colSpan={3}>Por 90 minutos</th></tr>
         {(Object.keys(averages) as (keyof typeof averages)[]).map(label =>
-          <tr key={label}><td>{averages[label]}</td><th scope="row">{label}</th><td>{rates(other)[label]}</td></tr>)}
+          <tr key={label}><td>{formatRate(averages[label])}</td><th scope="row">{label}</th><td>{formatRate(rates(other)[label])}</td></tr>)}
         </tbody>
       </table>}
     </>}

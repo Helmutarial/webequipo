@@ -20,6 +20,7 @@ function OpponentCrest({ team, short }: { team: string; short: string }) {
 const matchDate = (date: string) => new Date(date).toLocaleDateString("es-ES", { weekday: "short", day: "2-digit", month: "short" }).toUpperCase();
 const matchTime = (date: string) => new Date(date).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
 
+import { PostmatchForm } from "@/components/postmatch-form";
 import { MvpCelebration } from "@/components/mvp-celebration";
 import { Laurel } from "@/components/laurel";
 
@@ -27,12 +28,12 @@ export default function Home() {
   const { matches, loading } = useMatches();
   const {data:official, loading:officialLoading} = useOfficialCompetition("2026/27");
   const standing = loading || officialLoading ? undefined : standingsWithRegisteredResults(official,matches,"2026/27").find(row=>row.team.toUpperCase().includes("ALDAPAN GORA"));
-  const nextMatch = [...matches].filter((match) => match.season === "2026/27" && match.competition.startsWith("Liga") && match.status === "upcoming" && new Date(match.date).getTime() >= Date.now()).sort((a, b) => a.date.localeCompare(b.date))[0];
+  const nextMatch = [...matches].filter((match) => match.season === "2026/27" && match.competition.startsWith("Liga") && match.status === "upcoming" && new Date(match.date).getTime()+2*3600000 >= Date.now()).sort((a, b) => a.date.localeCompare(b.date))[0];
 
   const { players } = useTeam();
   const recent = matches.filter(match => match.season === "2026/27" && match.competition.startsWith("Liga") && match.status === "finished" && match.homeScore !== null && match.awayScore !== null)
     .sort((a,b) => b.date.localeCompare(a.date)).slice(0, 3).reverse();
-  const latest = recent.at(-1);
+  const latest = matches.filter(m=>m.season==="2026/27" && m.competition.startsWith("Liga") && m.status==="finished").sort((a,b)=>b.date.localeCompare(a.date))[0];
   const award = latest?.events.find(event => event.type === "mvp");
   const reminders = useHomePolls(latest?.id);
   const {poll,items} = reminders;
@@ -63,11 +64,12 @@ export default function Home() {
           <p>Bienvenido a la aplicación oficial del club.</p>
         </div>
       </header>
+      <PostmatchForm/>
       <div id="partidos" className="club-fixtures">
         {[{ title: "Último resultado", match: latest }, { title: "Próximo partido", match: nextMatch }].map(({ title, match }) => {
           const home = match?.isHome !== false;
           const finished = match?.status === "finished";
-          const result = finished ? form.at(-1)?.result : undefined;
+          const result = finished ? form.find(row=>row.game.id===match?.id)?.result : undefined;
           const pending = finished && match ? items?.find(item=>item.href==="/partidos/"+encodeURIComponent(match.id)+"?vista=mvp") : undefined;
           return <div key={title} className="fixture-group">
           <article>

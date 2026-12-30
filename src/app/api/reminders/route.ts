@@ -1,6 +1,7 @@
 import { getRequestSession } from "@/lib/auth";
 import { getDatabase } from "@/lib/db";
-import { calculateMatchMinutes } from "@/lib/player-stats";
+import {ballotSquad} from "@/lib/mvp-squad";
+import {fixtureWindow,madridClock} from "@/lib/club-clock";
 
 export async function GET(request:Request){
   const session=await getRequestSession();
@@ -23,13 +24,12 @@ export async function GET(request:Request){
         href:"/partidos/"+encodeURIComponent(game.id)+"?vista=convocatoria"});
     }
     const polls=await db.all(`SELECT m.* FROM matches m JOIN mvp_polls p ON p.game=m.id
-      WHERE p.closed=0 AND m.status='finished' AND NOT EXISTS
+      WHERE p.closed=0 AND p.candidates<>'[]' AND NOT EXISTS(SELECT 1 FROM mvp_history h WHERE h.game=m.id) AND m.status='finished' AND NOT EXISTS
       (SELECT 1 FROM mvp_votes WHERE game=m.id AND voter=?) ORDER BY m.date DESC`,id);
     if(polls.length){
-      const players=await db.all("SELECT id,name,alias FROM players");
+      const now=madridClock().getTime();
       for(const m of polls){
-        const minutes=calculateMatchMinutes({...m,starters:JSON.parse(m.starters),substitutes:JSON.parse(m.substitutes),events:JSON.parse(m.events)},players);
-        if(minutes.some(r=>r.playerId===id && r.minutes>0)) items.push({title:"Vota al MVP",detail:m.opponent,href:"/partidos/"+encodeURIComponent(m.id)+"?vista=mvp"});
+        if(now<fixtureWindow(m.date).closes && (await ballotSquad(db,m)).includes(id)) items.push({title:"Vota al MVP",detail:m.opponent,href:"/partidos/"+encodeURIComponent(m.id)+"?vista=mvp"});
       }
     }
     if(await db.get("SELECT 1 FROM tactical_notes WHERE player_id=? AND seen=0 AND body<>''",id))

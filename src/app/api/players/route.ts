@@ -3,7 +3,7 @@ import { getDatabase } from "@/lib/db";
 import { isStaffRequest,isAdminRequest } from "@/lib/auth";
 import { Match } from "@/lib/matches";
 import { calculatePlayerStats } from "@/lib/player-stats";
-import { Player } from "@/lib/team";
+import { Player, playerStates } from "@/lib/team";
 
 const parseMatch = (row: Record<string, unknown>): Match => ({
   id: String(row.id),
@@ -37,12 +37,13 @@ const cleanPlayer = (body: Partial<Player>) => ({
   substituteAppearances: Number(body.substituteAppearances) || 0,
   mvpCount: Number(body.mvpCount) || 0,
   bio: body.bio?.trim() || "Jugador del Aldapan Gora.",
+  availability: body.availability ?? "Disponible",
   active: body.active !== false,
 });
 
 export async function GET() {
   const database = await getDatabase();
-  const players = await database.all("SELECT id,name,alias,number,position,photo,goals,assists,appearances,minutes,starterAppearances,substituteAppearances,mvpCount,bio,active FROM players ORDER BY active DESC, CASE WHEN number = 0 THEN 999 ELSE number END ASC");
+  const players = await database.all("SELECT id,name,alias,number,position,photo,goals,assists,appearances,minutes,starterAppearances,substituteAppearances,mvpCount,bio,active,availability FROM players ORDER BY active DESC, CASE WHEN number = 0 THEN 999 ELSE number END ASC");
   const matches = (await database.all("SELECT * FROM matches")).map(parseMatch);
   const snapshot = await database.get("SELECT value FROM app_meta WHERE key='cards_christmas_2026'");
   const christmas = JSON.parse(snapshot?.value ?? "{}");
@@ -68,17 +69,24 @@ export async function PUT(request: NextRequest) {
   if (!(await isStaffRequest())) return NextResponse.json({ error: "No autorizado" }, { status: 403 });
   const body = await request.json();
   if (!body.id || !body.name) return NextResponse.json({ error: "Faltan datos" }, { status: 400 });
+  if (body.availability !== undefined && !playerStates.includes(body.availability)) return NextResponse.json({error:"Estado no válido"},{status:400});
   const database = await getDatabase();
-  await database.run("UPDATE players SET name=?, alias=?, number=?, position=?, photo=?, goals=?, assists=?, appearances=?, minutes=?, starterAppearances=?, substituteAppearances=?, mvpCount=?, bio=?, active=?, updated_at=datetime('now') WHERE id=?", body.name, body.alias ?? "", Number(body.number) || 0, body.position ?? "Jugador", body.photo ?? "", Number(body.goals) || 0, Number(body.assists) || 0, Number(body.appearances) || 0, Number(body.minutes) || 0, Number(body.starterAppearances) || 0, Number(body.substituteAppearances) || 0, Number(body.mvpCount) || 0, body.bio ?? "", body.active === false ? 0 : 1, body.id);
+  // The editor displays season totals; only the manual adjustment belongs in the player row.
+  const roster = await database.all("SELECT id,name,alias FROM players");
+  const matches = (await database.all("SELECT * FROM matches")).map(parseMatch);
+  const computed = calculatePlayerStats(matches, roster, {season:"2026/27",leagueOnly:true}).get(body.id);
+  const base = (key:"goals"|"assists"|"appearances"|"minutes"|"starterAppearances"|"substituteAppearances"|"mvpCount") => (Number(body[key]) || 0) - (computed?.[key] ?? 0);
+  await database.run("UPDATE players SET name=?, alias=?, number=?, position=?, photo=?, goals=?, assists=?, appearances=?, minutes=?, starterAppearances=?, substituteAppearances=?, mvpCount=?, bio=?, active=?, availability=COALESCE(?,availability), updated_at=datetime('now') WHERE id=?", body.name, body.alias ?? "", Number(body.number) || 0, body.position ?? "Jugador", body.photo ?? "", base("goals"), base("assists"), base("appearances"), base("minutes"), base("starterAppearances"), base("substituteAppearances"), base("mvpCount"), body.bio ?? "", body.active === false ? 0 : 1, body.availability ?? null, body.id);
   return NextResponse.json({ ...body, active: body.active !== false });
 }
 
 export async function POST(request: NextRequest) {
   if (!(await isAdminRequest())) return NextResponse.json({ error: "No autorizado" }, { status: 403 });
   const player = cleanPlayer(await request.json());
+  if (!playerStates.includes(player.availability)) return NextResponse.json({error:"Estado no válido"},{status:400});
   if (!player.name) return NextResponse.json({ error: "El nombre es obligatorio" }, { status: 400 });
   const database = await getDatabase();
-  await database.run("INSERT INTO players (id,name,alias,number,position,photo,goals,assists,appearances,minutes,starterAppearances,substituteAppearances,mvpCount,bio,active,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,datetime('now'))", player.id, player.name, player.alias, player.number, player.position, player.photo, player.goals, player.assists, player.appearances, player.minutes, player.starterAppearances, player.substituteAppearances, player.mvpCount, player.bio, player.active ? 1 : 0);
+  await database.run("INSERT INTO players (id,name,alias,number,position,photo,goals,assists,appearances,minutes,starterAppearances,substituteAppearances,mvpCount,bio,active,availability,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,datetime('now'))", player.id, player.name, player.alias, player.number, player.position, player.photo, player.goals, player.assists, player.appearances, player.minutes, player.starterAppearances, player.substituteAppearances, player.mvpCount, player.bio, player.active ? 1 : 0, player.availability);
   return NextResponse.json(player, { status: 201 });
 }
 

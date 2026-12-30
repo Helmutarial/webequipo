@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, RotateCcw, Share } from "lucide-react";
+import { positions as recordedPositions } from "@/lib/recorded-formations";
 import { formationRowTop } from "@/lib/formation-spacing";
 import { Grass } from "@/components/starting-eleven";
 import "./builder.css";
@@ -286,7 +287,7 @@ export default function AlignmentBuilder({owner,admin}:{owner:string;admin:boole
                 const [id,sub]=lineup[position.id] ?? [];
                 const player=getPlayer(id);
                 const labels:Record<string,string[]>={DEF:row.length===5?["LI","DFC","DFC","DFC","LD"]:row.length===3?["DFC","DFC","DFC"]:["LI","DFC","DFC","LD"],ATA:row.length===3?["EI","DC","ED"]:row.map(()=>"DC")};
-                const role=formation==="4-2-3-1"?[["DC"],["EI","MP","ED"],["MC","MCD"],["LI","DFC","DFC","LD"],["POR"]][i][j]:labels[position.label]?.[j] ?? position.id.replace(/[0-9]/g,"").toUpperCase();
+                const role=formation==="4-2-3-1"?recordedPositions[i][j]:labels[position.label]?.[j] ?? position.id.replace(/[0-9]/g,"").toUpperCase();
                 return <button key={position.id} className="xi-spot" aria-label={role+" · "+(player?.name||"Seleccionar jugador")} onClick={()=>openPicker(position.id)}>
                   <span className="xi-face">{id&&getPhoto(id)?<img src={getPhoto(id)} alt=""/>:player?.initials||"+"}</span>
                   {player&&<strong>{player.name}</strong>}<small>{role}</small>{sub&&<small>Supl. {getPlayer(sub)?.name}</small>}

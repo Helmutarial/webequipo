@@ -68,7 +68,7 @@ export async function lineupImage(sheet: HTMLElement, formation: string) {
       ctx.drawImage(image, (image.naturalWidth - side) / 2, (image.naturalHeight - side) * .2, side, side, x - 55, y - 55, 110, 110);
     } else label(spot.name.slice(0, 2) || "+", x, y + 10, 33, 75);
     ctx.restore();
-    const max = width / row.length - 12;
+    const max = width / (spot.role === "POR" ? 4 : row.length) - 12;
     if (spot.name) {
       ctx.fillStyle = "#101114";
       ctx.beginPath();

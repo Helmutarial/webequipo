@@ -22,7 +22,7 @@ import { useAuth } from "@/components/auth-context";
 import { ArrowLeft, ArrowRight, CalendarDays, Check, ChevronDown, FileChartColumn, LockKeyhole } from "lucide-react";
 import { getTeamCrest } from "@/lib/team-crests";
 import { Laurel } from "@/components/laurel";
-import { historicalFormations } from "@/lib/recorded-formations";
+import { historicalFormations, matchMidfield } from "@/lib/recorded-formations";
 import { ShareResult, Timeline } from "@/components/match-extras";
 import { FixtureActions } from "@/components/fixture-actions";
 import { createPlayerResolver } from "@/lib/player-stats";
@@ -179,7 +179,7 @@ function MatchContent() {
     return ref;
   }));
   const unplaced = [...remaining];
-  const positions = match.lineup ?? template.map(row=>row.map(id=>id ?? unplaced.shift() ?? ""));
+  const positions = matchMidfield(match.lineup ?? template.map(row=>row.map(id=>id ?? unplaced.shift() ?? "")), canonical);
   const formation = positions.map(row=>row.filter(Boolean));
 
   const league = match.competition.startsWith("Liga");
@@ -237,7 +237,7 @@ function MatchContent() {
           <p>Si ya tienes sesión en la app, ábrela desde su icono y busca el partido en Inicio, en la campana de recordatorios.</p>
         </section> : attendance ?
           <MatchAttendance initialOpen key={match.id} match={match.id} day={match.date.slice(0,10)}/> :
-          <Poll key={match.id} game={match} admin={isAdmin}/>}
+          <Poll key={match.id} game={match} admin={staff}/>}
       <Link className="poll-return" href={"/partidos/"+encodeURIComponent(match.id)}>Ver ficha del partido →</Link>
     </main>;
   }
@@ -257,7 +257,7 @@ function MatchContent() {
             <b>{finished ? (match.homeScore ?? "—")+" – "+(match.awayScore ?? "—") : match.date.slice(11,16) || "Por confirmar"}</b>
             {finished ? <>
               {outcome && <span data-outcome={outcome}>{outcome==="Victoria" && <Check size={14}/>}{outcome}</span>}
-              <small>Finalizado · {match.duration || 90}′</small>
+              <small>{clubScore==null || against==null ? "Pendiente de acta" : "Finalizado · "+(match.duration || 90)+"′"}</small>
             </> : <span>Próximo partido</span>}
           </div>
           {side(!aldapanFirst)}
@@ -271,8 +271,8 @@ function MatchContent() {
         </div>}
       </>}
     </header>
-    {session && match.status === "upcoming" && <MatchAttendance initialOpen={false} key={"attendance-"+match.id+view+session.email} match={match.id} day={match.date.slice(0,10)} />}
-    {match.status === "upcoming" && league && <Rival match={match} />}
+    {session && match.status === "upcoming" && <MatchAttendance initialOpen key={"attendance-"+match.id+view+session.email} match={match.id} day={match.date.slice(0,10)} />}
+    {match.status === "upcoming" && league && <Rival opponent={match.opponent} season={match.season} before={match.date} />}
     {match.status === "upcoming" && <FixtureActions key={"actions-"+match.id} match={match} />}
     {match.status === "finished" && <>
     <nav className="match-view-switch" aria-label="Secciones del partido">
@@ -302,7 +302,7 @@ function MatchContent() {
       </div>
       <Laurel/>
     </section>}
-    <Poll key={match.id} game={match} admin={isAdmin}/>
+    <Poll key={match.id} game={match} admin={staff}/>
     <Timeline match={match} playerName={playerName}/>
     </>}
     {tab==="Alineación" && <>

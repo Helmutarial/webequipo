@@ -1,4 +1,10 @@
-export const positions = [["DC"],["EI","MP","ED"],["MC","MCD"],["LI","DFC","DFC","LD"],["POR"]];
+export const positions = [["DC"],["EI","MP","ED"],["MCD","MC"],["LI","DFC","DFC","LD"],["POR"]];
+
+export function matchMidfield(rows:string[][], resolve:(reference:string)=>string|null|undefined) {
+  const pair = rows[2];
+  if (pair?.length !== 2 || resolve(pair[0]) !== "molinpower" || resolve(pair[1]) !== "corisco") return rows;
+  return rows.map((row,index)=>index===2 ? [pair[1], pair[0]] : row);
+}
 
 export const historicalFormations: Record<string,string[][]> = {
   "liga-2026-27-atletico-jabalis": [["juan-baroffi"], ["ortiz", "juanjo", "caspilla"], ["corisco", "molinpower"], ["dani", "mauro-m", "juanma", "dan"], ["javi"]],
