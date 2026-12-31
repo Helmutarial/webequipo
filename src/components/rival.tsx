@@ -56,7 +56,7 @@ export function Rival({opponent,season,before}:{opponent:string;season:string;be
       <h3 className="duel-history-title">Enfrentamientos anteriores</h3>
       {!previous.length && <p className="duel-empty">Sin cruces registrados</p>}
       {previous.map(g=><Link className="duel-history-row" key={g.id} href={"/partidos/"+g.id}>
-        <span>{g.date.slice(2,10).split("-").reverse().join("/")} · {g.competition.replace(/^Liga · Jornada\s*0*(\d+)/i,"J$1")}{g.venue && " · "+compactVenue(g.venue)} · {g.isHome===false?"Visitante":"Local"}</span>
+        <span>{g.date.slice(2,10).split("-").reverse().join("/")} · {g.competition.replace(/^Liga · Jornada\s*0*(\d+)/i,"J$1")}{g.venue && g.venue!=="Campo por confirmar" && " · "+compactVenue(g.venue)} · {g.isHome===false?"Visitante":"Local"}</span>
         <b>{g.isHome===false?g.awayScore:g.homeScore}–{g.isHome===false?g.homeScore:g.awayScore}</b>
       </Link>)}
     </div>
