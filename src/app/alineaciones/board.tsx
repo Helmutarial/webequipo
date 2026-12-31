@@ -10,7 +10,6 @@ import { ChevronRight, ClipboardList, FileText } from "lucide-react";
 import { librarySections, tacticalDocuments } from "@/lib/tactical-library";
 
 import { SportsAnalysis } from "@/components/sports-analysis";
-import { TacticAction } from "@/components/tactic-action";
 
 export default function Board({member,playerName,model,admin,linked}:{member:boolean;playerName?:string;model:string;admin:boolean;linked:boolean}) {
   const { session } = useAuth();
@@ -43,7 +42,7 @@ export default function Board({member,playerName,model,admin,linked}:{member:boo
         </li>)}</ul>
       </section>)}
     </section>}
-    {member && <div hidden={tab!=="modelo"}><Model initial={model} admin={isAdmin}/></div>}
+    {member && <div hidden={tab!=="modelo"}><Model published={model}/></div>}
     {(tab==="alineaciones" || built) && <div hidden={tab!=="alineaciones"} className="pizarra-builder"><AlignmentBuilder admin={staff} owner={session?.email??"guest"} key={session?.email??"guest"} /></div>}
     {tab==="personal" && member && !personal && <p>Necesitas una ficha vinculada para recibir indicaciones.</p>}
     {tab==="personal" && personal && <TacticalNotes key={session?.email} admin={staff} linked={linked}/>}
@@ -51,22 +50,7 @@ export default function Board({member,playerName,model,admin,linked}:{member:boo
   </main>;
 }
 
-function Model({initial,admin}:{initial:string;admin:boolean}){
-  const [published,setPublished]=useState(initial);
-  const [body,setBody]=useState(initial);
-  const [busy,setBusy]=useState(false);
-  const [message,setMessage]=useState("");
-  async function publish(){
-    setBusy(true);
-    try{
-      const response=await fetch("/api/tactics",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"model",body,previous:published})});
-      if(response.status===409){setMessage("El modelo ha cambiado. Recarga antes de editar.");return}
-      if(!response.ok) throw Error();
-      const data=await response.json();
-      setPublished(data.body);setBody(data.body);setMessage(data.body?"Modelo publicado.":"Modelo retirado.");
-    }catch{setMessage("No se pudo guardar el modelo.")}
-    finally{setBusy(false)}
-  }
+function Model({published}:{published:string}){
   return <div className="tactic-stack collective">
     <section className="club-box tactic-card">
       {published ? <><h2>Plan de juego</h2><p>{published}</p></> : <>
@@ -74,10 +58,5 @@ function Model({initial,admin}:{initial:string;admin:boolean}){
         <div className="tactic-status"><ClipboardList aria-hidden/><strong>En desarrollo</strong></div>
       </>}
     </section>
-    {admin && <TacticAction title="Editar modelo">
-      <textarea aria-label="Modelo de juego" rows={8} value={body} maxLength={20000} disabled={busy} onChange={e=>setBody(e.target.value)}/>
-      <button className="club-action" disabled={busy||body.trim()===published} onClick={publish}>{body.trim()?"Publicar y avisar al equipo":"Retirar modelo"}</button>
-      <p role="status">{message}</p>
-    </TacticAction>}
   </div>;
 }

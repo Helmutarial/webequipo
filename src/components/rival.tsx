@@ -8,6 +8,10 @@ import { getTeamCrest, teamKey, teamLabel } from "@/lib/team-crests";
 import type { OfficialMatch } from "@/lib/madrid-competition";
 
 const key=teamKey;
+
+function compactVenue(venue:string) {
+  return venue.replace(/^Fútbol 11 (C-\d+)\s*·?\s*CDM Luis Aragonés$/i,"Luis Aragonés $1");
+}
 function results(games:OfficialMatch[],team:string) {
   const scores=new Map<string,string>();
   for(const g of games){
@@ -34,7 +38,7 @@ export function Rival({opponent,season,before}:{opponent:string;season:string;be
   const opponents=[...teamNames.keys()]
     .filter(id=>!teams.some(t=>key(t)===id))
     .sort((a,b)=>Number(ours.has(b))+Number(theirs.has(b))-Number(ours.has(a))-Number(theirs.has(a)));
-  const previous=matches.filter(g=>g.status==="finished"&&(!before || g.date<before)&&key(g.opponent)===key(opponent)).sort((a,b)=>b.date.localeCompare(a.date));
+  const previous=matches.filter(g=>g.season===season&&g.status==="finished"&&g.homeScore!=null&&g.awayScore!=null&&(!before || g.date<before)&&key(g.opponent)===key(opponent)).sort((a,b)=>b.date.localeCompare(a.date));
   const metrics=["Posición","Puntos","Goles a favor / partido","Goles en contra / partido"];
   const values=rows.map(r=>r && [r.played?r.position+".º":"—",r.points,...[r.goalsFor,r.goalsAgainst].map(n=>r.played?(n/r.played).toFixed(2).replace(".",","):"—")]);
   const badge=(score?:string)=><b data-score={score?.[0]}>{score??"—"}</b>;
@@ -49,8 +53,12 @@ export function Rival({opponent,season,before}:{opponent:string;season:string;be
         {opponents.map(id=><div className="duel-row" key={id}>{badge(ours.get(id))}<span>{teamLabel(teamNames.get(id)!)}</span>{badge(theirs.get(id))}</div>)}
         <small>V Victoria · E Empate · D Derrota</small>
       </>}
-      <footer><strong>Enfrentamientos anteriores</strong>{!previous.length&&<span>Sin cruces registrados</span>}</footer>
-      {previous.map(g=><Link className="club-row" key={g.id} href={"/partidos/"+g.id}>{g.season} · {g.competition} · {g.isHome===false?"Visitante":"Local"}<b>{g.isHome===false?g.awayScore:g.homeScore}–{g.isHome===false?g.homeScore:g.awayScore}</b></Link>)}
+      <h3 className="duel-history-title">Enfrentamientos anteriores</h3>
+      {!previous.length && <p className="duel-empty">Sin cruces registrados</p>}
+      {previous.map(g=><Link className="duel-history-row" key={g.id} href={"/partidos/"+g.id}>
+        <span>{g.date.slice(2,10).split("-").reverse().join("/")} · {g.competition.replace(/^Liga · Jornada\s*0*(\d+)/i,"J$1")}{g.venue && " · "+compactVenue(g.venue)} · {g.isHome===false?"Visitante":"Local"}</span>
+        <b>{g.isHome===false?g.awayScore:g.homeScore}–{g.isHome===false?g.homeScore:g.awayScore}</b>
+      </Link>)}
     </div>
   </details>;
 }

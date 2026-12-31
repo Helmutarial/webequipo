@@ -20,7 +20,6 @@ function OpponentCrest({ team, short }: { team: string; short: string }) {
 const matchDate = (date: string) => new Date(date).toLocaleDateString("es-ES", { weekday: "short", day: "2-digit", month: "short" }).toUpperCase();
 const matchTime = (date: string) => new Date(date).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
 
-import { PostmatchForm } from "@/components/postmatch-form";
 import { MvpCelebration } from "@/components/mvp-celebration";
 import { Laurel } from "@/components/laurel";
 
@@ -64,7 +63,6 @@ export default function Home() {
           <p>Bienvenido a la aplicación oficial del club.</p>
         </div>
       </header>
-      <PostmatchForm/>
       <div id="partidos" className="club-fixtures">
         {[{ title: "Último resultado", match: latest }, { title: "Próximo partido", match: nextMatch }].map(({ title, match }) => {
           const home = match?.isHome !== false;
