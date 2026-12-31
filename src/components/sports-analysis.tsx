@@ -53,10 +53,9 @@ const assessments = [
 
 function ClubAssessment() {
   return <>
-    <section className="club-box assessment-card"><h2>Radiografía táctica</h2><ul>
+    <section className="club-box assessment-card phase-list"><h2>Radiografía táctica</h2><ul>
       {phases.map(({icon:Icon,title,status,tone,detail})=><li key={title}>
-        <Icon aria-hidden/><div><header><h3>{title}</h3><span><i data-tone={tone}/>{status}</span></header>
-        <p>{detail[0]}<br/>{detail[1]}</p></div></li>)}
+        <Icon aria-hidden/><div><h3>{title}</h3><p>{detail.join(". ")}.</p></div><span className="phase-status"><i data-tone={tone}/>{status}</span></li>)}
     </ul></section>
     {assessments.map(({title,icon:Icon,tone,items})=><section className="club-box assessment-card" key={title}>
       <h2><Icon aria-hidden/>{title}</h2><ul>{items.map(([label,detail])=><li key={label}>

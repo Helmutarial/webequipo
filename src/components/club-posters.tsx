@@ -1,4 +1,4 @@
-import { Snowflake, Layers, Download, MapPin } from "lucide-react";
+import { ClipboardList, ChevronDown, Snowflake, Layers, Download, MapPin } from "lucide-react";
 import { useState, useCallback, useEffect, useRef } from "react";
 import type { Player } from "@/lib/team";
 import type { Match } from "@/lib/matches";
@@ -245,7 +245,7 @@ export function CallPoster({game,squad,expanded=false}:{game:Match;squad:Called[
     return ()=>{live=false};
   },[show,signature]);
   return <details className="call-letter" open={show} onToggle={e=>setShow(e.currentTarget.open)}>
-    <summary>Carta de convocatoria · {squad.length}</summary>
+    <summary className="cv-disclosure"><ClipboardList/>Carta de convocatoria <span>{squad.length}</span><ChevronDown/></summary>
     {show&&<>
       {preview&&preview!=="error"?<img src={preview} alt={"Convocatoria contra "+game.opponent+" · "+squad.map(p=>p.name).join(", ")}/>:<p>{preview?"No se pudo cargar la carta.":"Generando carta…"}</p>}
       <Export make={()=>renderCall(game,squad)} id={"convocatoria-"+game.id}/>

@@ -1,5 +1,7 @@
 "use client";
 import {useEffect,useState} from "react";
+import {ChevronDown,Trophy} from "lucide-react";
+import {getTeamCrest,teamLabel} from "@/lib/team-crests";
 import Link from "next/link";
 import {useTeam} from "./team-context";
 import {createPlayerResolver} from "@/lib/player-stats";
@@ -28,9 +30,7 @@ export function ParticipationPanel({tab,manage=true}:{tab:"ballots"|"community"|
       <h2>Nueva encuesta</h2><label>Pregunta<input required maxLength={200} name="title"/></label>
       <label>Opciones · una por línea<textarea required name="options" rows={3}/></label><button disabled={busy}>Crear encuesta</button></form>}
     {error&&<p role="alert">{error}</p>}
-    {!rows?<p>Cargando…</p>:!rows.length?<p>Todavía no hay registros.</p>:rows.map(row=>tab==="ballots"?<details key={row.id}><summary>{row.opponent} · {row.closed?"Finalizada":"Abierta"}</summary>
-      <small>{row.date.slice(0,10)} · {row.season}</small>{row.counts.map(c=><p key={c.candidate}>{name(c.candidate)} · {c.assigned?c.assigned+" puntos asignados":c.votes+" votos"}</p>)}
-      <Link href={"/partidos/"+row.id}>Ver partido →</Link></details>:tab==="community"?<article key={row.id}><strong>{labels[row.kind]} · {row.fixture}</strong>
+    {!rows?<p>Cargando…</p>:!rows.length?<p>Todavía no hay registros.</p>:rows.map((row,index)=>tab==="ballots"?<BallotCard key={row.id} row={row} initialOpen={index===0} name={name}/>:tab==="community"?<article key={row.id}><strong>{labels[row.kind]} · {row.fixture}</strong>
       {row.kind==="photo"?<img src={row.value} alt="Foto enviada desde la grada"/>:<p>{row.kind==="mvp"?name(row.value):row.value}</p>}
       <button disabled={busy} onClick={()=>{if(confirm("¿Retirar esta aportación?"))void save({action:"remove",id:row.id,kind:row.kind,value:row.value});}}>Retirar</button></article>:
       <article key={row.id}><h3>{row.title}</h3><small>{row.closed?"Finalizada":"Abierta"}</small>
@@ -38,4 +38,22 @@ export function ParticipationPanel({tab,manage=true}:{tab:"ballots"|"community"|
           <button disabled={busy} aria-pressed={row.choice===i} onClick={()=>save({action:"answer",id:row.id,choice:i})}>{row.choice===i?"✓ ":""}{o}</button>}</div>)}
         {manage&&!row.closed&&<button disabled={busy} onClick={()=>save({action:"close",id:row.id})}>Cerrar encuesta</button>}</article>)}
   </section>;
+}
+
+function BallotCard({row,initialOpen,name}:{row:Entry;initialOpen:boolean;name:(id:string)=>string}){
+  const [open,setOpen]=useState(initialOpen);
+  const crest=getTeamCrest(row.opponent);
+  const points=(c:Entry["counts"][number])=>c.assigned+c.votes;
+  const max=Math.max(0,...row.counts.map(points));
+  const total=row.counts.reduce((sum,c)=>sum+c.votes,0);
+  const assigned=row.counts.reduce((sum,c)=>sum+c.assigned,0);
+  return <details className="vote-result" open={open} onToggle={e=>setOpen(e.currentTarget.open)}>
+    <summary>{open && crest?<img src={crest} alt=""/>:<Trophy/>}
+      <span><strong>{teamLabel(row.opponent)}</strong>{open&&<small>{new Date(row.date.slice(0,10)+"T12:00:00").toLocaleDateString("es-ES",{day:"numeric",month:"short",year:"numeric"}).toUpperCase()} · {row.season}</small>}</span>
+      <small>{row.closed?"Finalizada":"Abierta"}</small><ChevronDown/></summary>
+    <ul>{row.counts.map(c=><li key={c.candidate}><div><strong>{row.closed && max>0 && points(c)===max && <Trophy/>}{name(c.candidate)}</strong>
+      <span>{c.votes} {c.votes===1?"voto":"votos"}{c.assigned>0 && " · "+c.assigned+" pts."}</span></div>
+      <div className="vote-track"><i style={{width:(max?100*points(c)/max:0)+"%"}}/></div></li>)}</ul>
+    <footer><small>{total} votos en total{assigned>0 && " · "+assigned+" puntos asignados"}</small><Link href={"/partidos/"+row.id}>Ver partido →</Link></footer>
+  </details>;
 }

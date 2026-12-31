@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/db";
-import { isAdminRequest } from "@/lib/auth";
+import { isAdminRequest,isStaffRequest } from "@/lib/auth";
 import { Match, MatchEvent } from "@/lib/matches";
 
 const cleanEvents = (events: MatchEvent[] = []) => events.map((event) => ({ minute: Number(event.minute) || 0, type: event.type, player: event.player || "", relatedPlayer: event.relatedPlayer || "", detail: event.detail || "" })).filter((event) => event.type && event.player).sort((a, b) => a.minute - b.minute);
@@ -26,13 +26,15 @@ const cleanMatch = (body: Partial<Match>, id: string): Match => ({
 export async function GET(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) { const { id } = await params; const database = await getDatabase(); const row = await database.get("SELECT * FROM matches WHERE id = ?", id); if (!row) return NextResponse.json({ error: "Partido no encontrado" }, { status: 404 }); return NextResponse.json({ ...row, lineup: row.lineup ? JSON.parse(row.lineup) : undefined, isHome: Number(row.isHome ?? 1) === 1, duration: Number(row.duration || 90), starters: JSON.parse(row.starters), substitutes: JSON.parse(row.substitutes), events: JSON.parse(row.events) }); }
 
 export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  if (!(await isAdminRequest())) return NextResponse.json({ error: "No autorizado" }, { status: 403 });
+  const admin=await isAdminRequest();
+  if (!admin && !(await isStaffRequest())) return NextResponse.json({ error: "No autorizado" }, { status: 403 });
   const { id } = await params;
   const input = await request.json();
   const database = await getDatabase();
-  const before = await database.get("SELECT date,venue,status,homeScore,awayScore,isHome,updated_at FROM matches WHERE id=?",id);
+  const before = await database.get("SELECT date,venue,status,homeScore,awayScore,isHome,updated_at,opponent,opponentShort,competition,season FROM matches WHERE id=?",id);
   if (!before) return NextResponse.json({error:"Partido no encontrado"},{status:404});
-  const match = cleanMatch({...input,isHome:input.isHome ?? Boolean(before.isHome)},id);
+  if(!admin && before.status!=="upcoming") return NextResponse.json({error:"No autorizado"},{status:403});
+  const match = cleanMatch({...input,...(!admin ? {date:before.date,venue:before.venue,opponent:before.opponent,opponentShort:before.opponentShort,competition:before.competition,season:before.season} : {}),isHome:admin ? input.isHome ?? Boolean(before.isHome) : Boolean(before.isHome)},id);
   if (match.lineup && (match.lineup.length!==5 || match.lineup.some((row,i)=>!Array.isArray(row)||row.length!==[1,3,2,4,1][i]) ||
     match.lineup.flat().filter(Boolean).join("|")!==match.starters.join("|"))) match.lineup=undefined;
   if (match.status==="finished" && [match.homeScore,match.awayScore].some(n=>n===null||!Number.isInteger(n)||n<0)) return NextResponse.json({error:"Revisa el marcador"},{status:400});

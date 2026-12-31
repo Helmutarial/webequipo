@@ -266,11 +266,12 @@ function MatchContent() {
           {!finished && <span>{aldapanFirst ? "Local" : "Visitante"}</span>}
         </div>
         {(!finished || tab==="Resumen") && <div className="fixture-tools">
-          {isAdmin && <MatchSheet key={match.id} game={match} formation={formation} />}
+          {finished && isAdmin && <MatchSheet key={match.id} game={match} formation={formation} />}
           {finished && <ShareResult match={match} formation={formation} playerName={playerName} portrait={mvpPlayer?.photo}/>}
         </div>}
       </>}
     </header>
+    {staff && match.status==="upcoming" && <MatchSheet key={match.id} game={match} formation={formation}/>}
     {session && match.status === "upcoming" && <MatchAttendance initialOpen key={"attendance-"+match.id+view+session.email} match={match.id} day={match.date.slice(0,10)} />}
     {match.status === "upcoming" && league && <Rival opponent={match.opponent} season={match.season} before={match.date} />}
     {match.status === "upcoming" && <FixtureActions key={"actions-"+match.id} match={match} />}

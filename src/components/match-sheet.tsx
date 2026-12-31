@@ -1,5 +1,5 @@
 import { matchMidfield } from "@/lib/recorded-formations";
-import { Pencil } from "lucide-react";
+import { Pencil, Volleyball, ArrowLeftRight, RectangleVertical, Trophy } from "lucide-react";
 import { useState } from "react";
 import { useMatches } from "./matches-context";
 import { useTeam } from "./team-context";
@@ -7,7 +7,8 @@ import type { Match, MatchEvent } from "@/lib/matches";
 import { createPlayerResolver } from "@/lib/player-stats";
 
 const positions=[["DC"],["EI / MI","MP / MCO","ED / MD"],["MCD","MC"],["LI","DFC izq.","DFC der.","LD"],["POR"]];
-const labels={goal:"Gol",substitution:"Cambio",red:"Expulsión",yellow:"Amarilla",mvp:"MVP"};
+const icons={goal:Volleyball,substitution:ArrowLeftRight,yellow:RectangleVertical,red:RectangleVertical,mvp:Trophy};
+const labels={goal:"Gol",substitution:"Cambio",yellow:"Amarilla",red:"Expulsión",mvp:"MVP"};
 
 export function MatchSheet({game,formation}:{game:Match;formation:string[][]}) {
   const [open,setOpen]=useState(false);
@@ -74,28 +75,27 @@ function Editor({game,formation,close}:{game:Match;formation:string[][];close:(o
     catch(err){setError(err instanceof Error?err.message:"No se pudo guardar");setBusy(false);}
   }
   return <fieldset className="club-box" disabled={busy}>
-    <legend>Acta · {game.opponent}</legend>
+    <h2 className="sheet-title">Acta del partido</h2>
     <div className="club-switch">{["Marcador","Once","Acciones"].map(name=><button key={name} onClick={()=>show(name)} aria-pressed={section===name}>{name}</button>)}</div>
     {section==="Marcador" && <>
       <div className="sheet-fields">{(["homeScore","awayScore"] as const).map((field,i)=><label key={field}>{(i===0)===home?"Aldapan Gora":game.opponent}
-        <input type="number" min="0" inputMode="numeric" value={draft[field]??""} onChange={e=>setDraft({...draft,[field]:e.target.value===""?null:Number(e.target.value)})}/></label>)}
+        <input type="number" min="0" placeholder="—" inputMode="numeric" value={draft[field]??""} onChange={e=>setDraft({...draft,[field]:e.target.value===""?null:Number(e.target.value)})}/></label>)}
         <label>Estado<select value={draft.status} onChange={e=>setDraft({...draft,status:e.target.value as Match["status"]})}>
           <option value="upcoming">Pendiente</option><option value="finished">Finalizado</option></select></label>
         <label>Duración (min)<input type="number" min="1" value={draft.duration||""} onChange={e=>setDraft({...draft,duration:Number(e.target.value)})}/></label>
       </div>
-      <p>Goles registrados · Aldapan {scored} · Rival {against}. Puedes guardar solo el resultado y completar los detalles después.</p>
+      <p className="sheet-note">Puedes completar los detalles después.</p>
     </>}
-    {section==="Once" && <><p>{starters.length}/11 · Elige un jugador para cada posición. Si ya está en el once, intercambia los puestos.</p>
-      <div className="ideal-pitch">{positions.map((line,i)=><div key={i}>{line.map((pos,j)=><label key={pos}>{pos}
+    {section==="Once" && <><div className="sheet-count"><strong>Once titular</strong><b>{starters.length}/11</b></div><p>Elige un jugador para cada posición.</p>
+      <div className="ideal-pitch">{positions.map((line,i)=><div key={i}>{line.map((pos,j)=><label key={pos}>
         <span className="pitch-choice">
-          <span aria-hidden="true">{roster.find(p=>p.id===lineup[i][j])?.name || lineup[i][j] || "Elegir"}</span>
+          <span aria-hidden="true">{roster.find(p=>p.id===lineup[i][j])?.name || lineup[i][j] || "+"}</span>
           <select aria-label={pos} value={lineup[i][j]} onChange={e=>pick(i,j,e.target.value)}><option value="">—</option>{options}</select>
-        </span>
+        </span>{pos.split(" / ")[0]}
       </label>)}</div>)}</div></>}
     {section==="Acciones" && <>
-      <div className="club-switch">{(Object.keys(labels) as MatchEvent["type"][]).map(type=>
-        <button key={type} disabled={type==="mvp"&&events.some(e=>e.type==="mvp")} onClick={()=>setEvents([{type,minute:0,player:"",relatedPlayer:""},...events])}>+ {labels[type]}</button>)}</div>
-      <p>Minuto en blanco si se desconoce. Ajusta el marcador en su pestaña.</p>
+      <div className="sheet-actions">{(Object.keys(labels) as MatchEvent["type"][]).map(type=>{const Icon=icons[type];return <button data-type={type} key={type} disabled={type==="mvp"&&events.some(e=>e.type==="mvp")} onClick={()=>setEvents([{type,minute:0,player:"",relatedPlayer:""},...events])}><Icon aria-hidden/>{labels[type]}</button>})}</div>
+      <div className="sheet-note">{!events.length&&<strong>Sin acciones registradas</strong>}<p>Deja el minuto vacío si no lo conoces.</p></div>
       {events.map((e,i)=><div className="sheet-event" key={i}>
         <b>{labels[e.type]}</b>
         {e.type!=="mvp" && <input aria-label="Minuto" type="number" placeholder="Min" value={e.minute||""} onChange={ev=>change(i,{minute:Number(ev.target.value)})}/>}

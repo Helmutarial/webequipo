@@ -521,7 +521,7 @@ main.personal-page nav svg:first-child,main.personal-page .notice-prefs>summary>
 .agenda-page {max-width:680px}
 .agenda-month,.agenda-day {border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:12px}
 .agenda-month header {display:flex;align-items:center;gap:4px;margin-bottom:12px}
-.agenda-page h2 {font-size:18px;margin:0;text-transform:capitalize}
+.agenda-page h2 {font-size:18px;margin:0;text-transform:none}
 .agenda-month header h2 {margin-right:auto}
 .agenda-month header button {min-width:36px;min-height:40px;color:var(--gold-light);cursor:pointer}
 .agenda-grid {display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
@@ -709,3 +709,43 @@ img[src*="club-crest.png"] { object-fit:contain;scale:.817;background:transparen
 .rankings .season-ballots .vote-caption {white-space:nowrap;text-align:justify;text-align-last:justify;font-size:clamp(.76rem,3.6vw,.95rem)}
 
 .collective .tactic-status strong { font-size:.92rem }
+
+.agenda-page h2::first-letter {text-transform:uppercase}
+.calls.management .admin-tabs {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.sports-analysis .phase-list li {display:grid;grid-template-columns:clamp(16px,5vw,22px) minmax(0,1fr) clamp(81px,25vw,140px);gap:clamp(5px,2vw,12px)}
+.phase-list .phase-status {display:flex;align-items:baseline;gap:5px;font-size:clamp(11px,3vw,14px);line-height:1.35;color:#ced0d4}
+.phase-status i {align-self:flex-start;margin-top:calc(.675em - 4px)}
+
+.participation-panel .vote-result {padding:0 12px;background:#121318}
+.vote-result summary,.vote-result footer,.vote-result li>div:first-child,.vote-result li strong {display:flex;align-items:center;gap:8px}
+.vote-result summary {list-style:none;padding:11px 0;cursor:pointer}
+.vote-result summary::-webkit-details-marker,.cv-disclosure::-webkit-details-marker {display:none}
+.vote-result summary>span {flex:1}
+.vote-result summary img {width:40px;height:40px}
+.vote-result svg {width:17px;color:var(--gold-light);flex:none}
+.vote-result[open] summary>svg:last-child {transform:rotate(180deg)}
+.vote-result small {color:#bfc0c6}
+.vote-result ul {list-style:none;border-block:1px solid var(--line);margin:0;padding:9px 0}
+.vote-result li {padding:4px 0;font-size:.88rem}
+.vote-result li>div:first-child,.vote-result footer {justify-content:space-between}
+.vote-track {height:4px;border-radius:4px;background:#34363c;margin-top:3px;overflow:hidden}
+.vote-track i {display:block;height:100%;background:var(--gold-light);border-radius:inherit}
+.vote-result footer {padding:10px 0}
+.vote-result footer a {font-weight:700;color:var(--gold-light)}
+.acta .sheet-title {color:var(--gold-light);text-align:center;margin:0 0 12px;font-size:1.2rem}
+.acta .sheet-fields {text-align:center;padding:12px 0}
+.acta .sheet-fields :is(input,select) {text-align:center;background:var(--black);border:1px solid var(--line);border-radius:6px;padding:9px 2px;color:var(--cream)}
+.acta .sheet-fields label:nth-child(-n+2) input {font-size:1.5rem;font-weight:bold}
+.acta .sheet-note {margin:14px 0;padding:14px 0;text-align:center;border-top:1px solid var(--line)}
+.sheet-note p {text-align:center}
+.sheet-count {display:flex;justify-content:space-between;align-items:center;color:var(--gold-light);margin-top:10px}
+.sheet-count b {font-size:.76rem;padding:2px 8px;border:1px solid currentColor;border-radius:20px}
+.acta .ideal-pitch {border-radius:8px;gap:6px;padding:8px 0;background-color:#254535}
+.acta .pitch-choice {min-height:32px;min-width:32px;justify-self:center;max-width:100%;padding:4px;border:1px solid var(--gold-light);border-radius:20px;color:var(--gold-light)}
+.acta .pitch-choice span {font-weight:700}
+.sheet-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:12px 0}
+.sheet-actions button {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px;border:1px solid var(--line);border-radius:6px;font-weight:650;background:var(--black)}
+.sheet-actions button:last-child {grid-column:1/-1;flex-direction:row}
+.sheet-actions svg {color:var(--gold-light);width:22px}
+.sheet-actions [data-type=yellow] svg {color:#f3cb4d}
+.sheet-actions [data-type=red] svg {color:#e36161}
