@@ -29,7 +29,7 @@ function Connections({center,rows,choose}:{center:Player;rows:Partner[];choose:(
       {[14,23,32,41].map(r=><circle key={r} cx="50" cy="50" r={r} stroke="#ffffff0b" fill="none" strokeWidth=".2"/>)}
       {points.map(([x,y],i)=>{
         const weight=range?(rows[i].minutes-rows[rows.length-1].minutes)/range:1;
-        return <line key={i} x1={50} y1={50} x2={x} y2={y} stroke="#f5d28a" strokeOpacity={.43+.57*weight} strokeWidth={.55+1.4*weight}/>;
+        return <line key={i} x1={50} y1={50} x2={x} y2={y} stroke="#f5d28a" strokeOpacity={.45+.50*weight} strokeWidth={1+1.25*weight} vectorEffect="non-scaling-stroke" strokeLinecap="round"/>;
       })}
     </svg>
     <div className="pair-center"><Portrait player={center}/><strong>{shortName(center)}</strong></div>

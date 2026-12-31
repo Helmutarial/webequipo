@@ -40,9 +40,9 @@
 .partners nav button:disabled{opacity:.35}
 .pair-key{justify-content:center;font-size:clamp(10px,2.8cqw,14px);gap:5cqw;margin:6px 0}
 .pair-key span{gap:2cqw}
-.pair-key span:before{content:"";width:7cqw;height:2px;background:#8e8063;border-radius:5px}
+.pair-key span:before{content:"";width:7cqw;height:1px;background:#8e8063;border-radius:5px}
 .pair-key span+span{border-left:1px solid #65666d;padding-left:5cqw}
-.pair-key span+span:before{height:5px;background:var(--accent)}
+.pair-key span+span:before{height:2.25px;background:var(--accent)}
 .partners .pair-note{text-align:center;font-size:clamp(11px,2.9cqw,15px)}
 .pair-best{padding:8px 4cqw;gap:5cqw;background:transparent;color:#cacbd2;font-size:clamp(12px,3.2cqw,16px)}
 .pair-best>div:first-child{display:flex}

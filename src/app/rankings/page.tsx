@@ -122,7 +122,7 @@ export default function RankingsPage() {
       {view==="Impacto" && <>
         <h2>Victorias y aportaciones</h2>
         <p>El porcentaje de victorias se muestra a quienes han disputado al menos el 50 % de los partidos de Liga jugados por el equipo esta temporada.</p>
-        <p>Goles que empatan o dan ventaja de 1 o 2, y sus asistencias. Clave / total de Liga.</p>
+        <p>Goles que empatan o dan ventaja de 1 o 2, y sus asistencias.</p>
         <div className="run-line"><span>Jugador</span><span>Victorias</span><span>Goles</span><span>Asist.</span></div>
         {!participating.length && <p>Sin participaciones registradas.</p>}
         {participating.map(r=><Link className="run-line" href={"/equipo/"+r.player.id} key={r.player.id}>

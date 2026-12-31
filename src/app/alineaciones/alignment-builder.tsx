@@ -246,7 +246,7 @@ export default function AlignmentBuilder({owner,admin}:{owner:string;admin:boole
     try {
       if (!captureRef.current) throw new Error("No se encontró la alineación");
       const { lineupImage } = await import("@/lib/lineup-image");
-      const pngBlob = await lineupImage(captureRef.current, formation);
+      const pngBlob = await lineupImage(captureRef.current, formation, !admin);
       const file = new File([pngBlob], `alineacion-${formation}.png`, { type: "image/png" });
       if (navigator.share && navigator.canShare?.({ files: [file] })) {
         await navigator.share({ title: `Alineacion Aldapan Gora - ${formation}`, text: "Nuestra alineacion del Aldapan Gora", files: [file] });

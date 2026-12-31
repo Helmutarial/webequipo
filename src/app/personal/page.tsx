@@ -4,7 +4,6 @@ import Link from "next/link";
 import { SlidersHorizontal, Calendar, CalendarCheck, ChevronRight, ClipboardList, BriefcaseBusiness, Contact, LogIn, UserPlus, Smartphone, LogOut } from "lucide-react";
 import { ViewSwitch } from "@/components/view-switch";
 import { PendingBadge } from "@/components/users-context";
-import {ParticipationPanel} from "@/components/participation-panel";
 import { Alerts } from "@/components/alerts";
 import { useAuth } from "@/components/auth-context";
 import { useTeam } from "@/components/team-context";
@@ -35,7 +34,6 @@ export default function Personal() {
       <Link href="/personal/agenda"><Calendar aria-hidden/>Agenda del club</Link>
       <Link href="/personal/reclamaciones"><ClipboardList aria-hidden />Reclamaciones</Link>
     </nav></>}
-    {session?.playerId && !session.playerId.startsWith("legend:") && <details><summary>Encuestas del club</summary><ParticipationPanel tab="surveys" manage={false}/></details>}
     <h2 id="avisos">Notificaciones</h2>
     <Alerts key={session?.email || "guest"} />
     <nav className="guide-nav" aria-label="Instalación">

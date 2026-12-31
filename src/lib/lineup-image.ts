@@ -1,6 +1,6 @@
 import { formationRowTop } from "./formation-spacing";
 
-export async function lineupImage(sheet: HTMLElement, formation: string) {
+export async function lineupImage(sheet: HTMLElement, formation: string, personal: boolean) {
   const rows = Array.from(sheet.querySelectorAll(".builder-line"), row =>
     Array.from(row.querySelectorAll("button"), button => ({
       name: button.querySelector("strong")?.textContent || "",
@@ -29,11 +29,12 @@ export async function lineupImage(sheet: HTMLElement, formation: string) {
   ctx.textAlign = "center";
   ctx.translate(30, 160);
   const width = 1020, height = 1240;
+  const stripes = personal ? ["#c7cacc", "#d1d3d5"] : ["#163627", "#193e2e"];
   for (let i = 0; i < 10; i++) {
-    ctx.fillStyle = i % 2 ? "#193e2e" : "#163627";
+    ctx.fillStyle = stripes[i % 2];
     ctx.fillRect(i * 102, 0, 102, height);
   }
-  ctx.strokeStyle = "#96b59f";
+  ctx.strokeStyle = personal ? "#717679" : "#96b59f";
   ctx.lineWidth = 3;
   ctx.strokeRect(0, 0, width, height);
   ctx.strokeRect(270, 0, 480, 150);
@@ -76,8 +77,8 @@ export async function lineupImage(sheet: HTMLElement, formation: string) {
       ctx.fill();
       label(spot.name, x, y + 80, 29, max * .86);
     }
-    label(spot.role, x, y + 119, 24, max);
-    if (spot.substitute) label(spot.substitute, x, y + 146, 20, max, gold);
+    label(spot.role, x, y + 119, 24, max, personal ? "#282a2d" : "#f7f7f5");
+    if (spot.substitute) label(spot.substitute, x, y + 146, 20, max, personal ? "#353229" : gold);
   })));
   return new Promise<Blob>((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(Error("PNG no disponible")), "image/png"));
 }
