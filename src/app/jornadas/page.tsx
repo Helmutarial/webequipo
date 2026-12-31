@@ -76,7 +76,7 @@ function Matchdays() {
   const start=Math.max(0,Math.min(index-2,days.length-5));
   const others=games.filter(m=>!isClubFixture(m));
   function team(name:string){
-    const crest=normalize(name).includes("ALDAPAN")?"/aldapan-256.png":getTeamCrest(name);
+    const crest=normalize(name).includes("ALDAPAN")?"/club-crest.png?v=3":getTeamCrest(name);
     return <strong>{crest ? <img src={crest} alt=""/> : <i aria-hidden="true"/>}<span className="day-team-name">{teamLabel(name)}</span></strong>;
   }
   return <main className="content-page shell rounds-page league-page schedule">

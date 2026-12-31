@@ -201,7 +201,7 @@ function MatchContent() {
   const against = aldapanFirst ? match.awayScore : match.homeScore;
   const outcome = clubScore == null || against == null ? "" : clubScore === against ? "Empate" : clubScore > against ? "Victoria" : "Derrota";
   const side = (club: boolean) => {
-    const crest = club ? "/aldapan-256.png" : getTeamCrest(match.opponent);
+    const crest = club ? "/club-crest.png?v=3" : getTeamCrest(match.opponent);
     return <div className="fixture-team">
       <RivalLink team={club?"Aldapan Gora":match.opponent}>{crest ? <img src={crest} alt=""/> : <b>{match.opponentShort}</b>}</RivalLink>
       <strong>{club ? "Aldapan Gora" : match.opponent}</strong>

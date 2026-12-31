@@ -62,7 +62,7 @@ type CardProps={player:Player;stats:Stats;season:string;competition:string;chris
 
 async function renderCard({player,stats,season,competition,christmas}:CardProps,value:string){
   const {canvas,c,text,draw}=poster();
-  const [badge,photo,hat]=await Promise.all([picture("/aldapan-256.png"),picture(player.photo),christmas?picture("/navidad-2026.webp"):undefined]);
+  const [badge,photo,hat]=await Promise.all([picture("/club-crest.png?v=3"),picture(player.photo),christmas?picture("/navidad-2026.webp"):undefined]);
   const gold="#f4cf8f";
   const bg=c.createRadialGradient(510,575,35,540,545,810);
   bg.addColorStop(0,"#101011");bg.addColorStop(.58,"#171719");bg.addColorStop(1,"#09090b");
@@ -123,7 +123,7 @@ async function renderCard({player,stats,season,competition,christmas}:CardProps,
   path("M92 72H203 M877 72H988",gold,2);
   text("ALDAPAN GORA     /     "+season+"     /     "+competition.toUpperCase(),540,82,30,635,gold);
   if(christmas)text("E D I C I Ó N     N A V I D E Ñ A",540,121,22,540,gold);
-  draw(badge,925,christmas?228:199,166);
+  draw(badge,925,christmas?228:199,136);
   text(value,155,christmas?268:252,154,186,gold);
   text(player.position.split("/")[0].trim(),155,christmas?326:310,47,194);
   const offset=christmas?-27:0;

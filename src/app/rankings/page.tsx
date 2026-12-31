@@ -48,7 +48,7 @@ function MetricPicker({metric,select}:{metric:number;select:(index:number)=>void
   const choice = rankingConfig[metric];
   const Icon = choice?.[5] ?? ListFilter;
   return <details ref={panel} className="metric-picker" onKeyDown={e=>{if(e.key==="Escape") close()}}>
-    <summary><Icon/>{choice?.[1] ?? "Elegir estadística"}<ChevronDown/></summary>
+    <summary><Icon/>{choice?.[1].replace(/ por (cada )?90 minutos$/, " / 90 min") ?? "Elegir estadística"}<ChevronDown/></summary>
     <div className="metric-options">
       {metricGroups.map(group=><fieldset key={group.title}><legend>{group.title}</legend>
         <div>{group.indices.map(index=><button type="button" key={index} aria-pressed={metric===index}

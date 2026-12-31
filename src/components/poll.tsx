@@ -41,11 +41,11 @@ export function SeasonVotes({season}:{season:string}){
       document.removeEventListener("visibilitychange",refresh);
     };
   },[season]);
-  const voteBarMaximum=results?.[0]?.votes || 1;
+  const voteBarMaximum=30;
   const roster=new Map(players.map(player=>[player.id,player]));
   return <section className="season-ballots">
     <h2>Votos de MVP · Liga</h2>
-    <p>Votos de Liga y puntos asignados en los partidos sin encuesta.</p>
+    <p className="vote-caption">Votos totales de MVP a cada jugador</p>
     {error && <p role="status">No se ha podido actualizar el recuento.</p>}
     {results?.length ? <ol>{results.map(({candidate,votes})=>{
       const player=roster.get(candidate);

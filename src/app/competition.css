@@ -683,3 +683,20 @@ main.personal-page nav svg:first-child,main.personal-page .notice-prefs>summary>
 .assessment-card li>i { margin-top:.45em }
 .assessment-card i[data-tone=green] { background:#7abf77 }
 .assessment-card i[data-tone=red] { background:#dc736a }
+
+/* El archivo ya está recortado al contorno. Conserva el diámetro anterior en su caja. */
+img[src*="club-crest.png"] { object-fit:contain;scale:.817;background:transparent!important;border:0!important;box-shadow:none!important;filter:none }
+:is(.photo-upload-preview,.roster-avatar):has(>img[src*="club-crest.png"]) {background:transparent;border:0;box-shadow:none}
+.metric-picker {width:calc(100% - 6px);max-width:38rem;margin-inline:auto;container-type:inline-size}
+.metric-picker summary {min-height:38px;gap:7px;padding:6px 9px;font-size:clamp(.78rem,4.1cqi,.95rem);white-space:nowrap}
+.metric-picker summary svg {flex:none;width:16px}
+.metric-options {padding:8px}
+.metric-options fieldset+fieldset {margin-top:8px}
+.metric-options fieldset>div {gap:4px}
+.metric-options button,.metric-options button[aria-pressed=true] {padding:4px 2px;min-height:32px;font-size:clamp(.68rem,3.8cqi,.85rem);white-space:nowrap}
+.metric-options button[aria-pressed=true] {padding-right:13px}
+.metric-options button svg {width:11px;right:2px}
+.season-ballots li {grid-template-columns:clamp(35px,8vw,46px) minmax(0,1fr) max-content;padding-inline-end:6px}
+.vote-total {display:flex;justify-content:flex-end;align-items:baseline;min-width:5.4em;font-size:.78rem;white-space:nowrap}
+.vote-total b {font-size:1rem}
+.rankings .season-ballots .vote-caption {white-space:nowrap;text-align:justify;text-align-last:justify;font-size:clamp(.76rem,3.6vw,.95rem)}

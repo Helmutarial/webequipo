@@ -1339,5 +1339,10 @@ async function initializeDatabase() {
       COMMIT;`);
   }
   await initializeBallots(database);
+  // El premio contra Estrella Coja corresponde al periodo del cromo navideño.
+  await database.run(`UPDATE app_meta SET value=json_set(value,'$."juan-baroffi".mvpCount',1)
+    WHERE key='cards_christmas_2026' AND json_extract(value,'$."juan-baroffi".mvpCount')=0
+    AND EXISTS (SELECT 1 FROM matches,json_each(matches.events) e WHERE matches.id='liga-2026-27-estrella-coja'
+      AND json_extract(e.value,'$.type')='mvp' AND json_extract(e.value,'$.player')='juan-baroffi')`);
   return database;
 }

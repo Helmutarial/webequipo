@@ -52,5 +52,5 @@ function AccountMenu({photo}:{photo?:string}) {
 export default function SiteNav() {
   const { session } = useAuth(); const { players } = useTeam();
   const accountPlayer = players.find((player) => player.id === session?.playerId);
-  return <nav className="topbar shell site-nav"><Link className="brand" href="/"><Image unoptimized src="/aldapan-256.png" alt="Escudo Aldapan Gora" width={42} height={42} className="crest small" priority /><span>ALDAPAN<br /><i>GORA</i></span></Link><AccountMenu photo={accountPlayer?.photo}/></nav>;
+  return <nav className="topbar shell site-nav"><Link className="brand" href="/"><Image unoptimized src="/club-crest.png?v=3" alt="Escudo Aldapan Gora" width={42} height={42} className="crest small" priority /><span>ALDAPAN<br /><i>GORA</i></span></Link><AccountMenu photo={accountPlayer?.photo}/></nav>;
 }

@@ -21,7 +21,7 @@ export function Records({season}:{season:string}){
     <div className="record-list">{(personal?data.personal:data.team).map(row=>{
       const holders=[...row.holders];
       const captions=holders.map(id=>id.startsWith("[")?(JSON.parse(id) as string[]).map(name).join(row.label.startsWith("Conexión")?" → ":" y "):name(id));
-      return <article key={row.label}><div className="record-faces" data-many={holders.length>4}>{personal?holders.map(id=>byId.get(id)?.photo?<img key={id} src={byId.get(id)!.photo} alt=""/>:<span key={id}>{name(id)[0]}</span>):<img src="/aldapan-256.png" alt=""/>}</div>
+      return <article key={row.label}><div className="record-faces" data-many={holders.length>4}>{personal?holders.map(id=>byId.get(id)?.photo?<img key={id} src={byId.get(id)!.photo} alt=""/>:<span key={id}>{name(id)[0]}</span>):<img src="/club-crest.png?v=3" alt=""/>}</div>
         <div><strong>{row.label}</strong><small>{captions.join(" · ") || "Sin registro"}</small></div>
         <b>{row.value??"—"}{row.value!==null&&(/Minutos|Gol más rápido/.test(row.label))?"′":""}</b></article>;
     })}</div></>;

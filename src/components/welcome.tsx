@@ -29,7 +29,7 @@ export function Welcome() {
         <circle cx="426" cy="123" r="4" fill="currentColor" />
       </svg>)}
     </span>
-    <Image priority unoptimized src="/aldapan-256.png" width={150} height={150} alt="Aldapan Gora" />
+    <Image priority unoptimized src="/club-crest.png?v=3" width={150} height={150} alt="Aldapan Gora" />
     <span className="welcome-copy">
       <span className="welcome-greeting">{session ? "Bienvenido de nuevo" : "Bienvenido a"}</span>
       <strong className={name.length > 14 ? "long-name" : undefined}>{name}</strong>

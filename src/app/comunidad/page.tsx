@@ -81,7 +81,7 @@ export default function Community() {
       <p>El fútbol no termina en el césped. Vive cada jornada y forma parte de nuestra historia desde el otro lado de la línea.</p></header>
     <article className="fan-match"><header><h2>Próximo partido</h2>{next && <time dateTime={next.date}>{new Date(next.date).toLocaleDateString("es-ES",{day:"numeric",month:"short"})} · {new Date(next.date).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"})}</time>}</header>
       {next ? <><div className="fan-teams">{(next.isHome===false?[false,true]:[true,false]).map((club,i)=><div key={i}>
-        {club || opponent ? <img alt="" src={club?"/aldapan-256.png":opponent!}/> : <span>{next.opponentShort}</span>}
+        {club || opponent ? <img alt="" src={club?"/club-crest.png?v=3":opponent!}/> : <span>{next.opponentShort}</span>}
         <strong>{club?"Aldapan Gora":next.opponent}</strong></div>)}<b>VS</b></div>
         <p>{next.venue.split(" · ").at(-1)}</p>
         <button className="fan-attend" aria-pressed={!!attending} disabled={!ready || busy} onClick={()=>save(next.id,"attendance",attending?"":"yes")}>{attending?<><Check/>Contamos contigo</>:<><Flag/>Voy a animar al equipo<ChevronRight/></>}</button>

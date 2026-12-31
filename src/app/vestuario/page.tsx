@@ -25,7 +25,7 @@ function badge(state:State){
   return <span className={"cv-state "+state}>{states[state]}</span>;
 }
 function crest(team:string){
-  const src=team==="Aldapan Gora"?"/aldapan-256.png":getTeamCrest(team);
+  const src=team==="Aldapan Gora"?"/club-crest.png?v=3":getTeamCrest(team);
   return src?<img alt="" src={src}/>:<strong>{team.slice(0,3)}</strong>;
 }
 function split(votes:Vote[]){

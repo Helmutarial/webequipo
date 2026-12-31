@@ -3,7 +3,7 @@ self.addEventListener("activate", event => event.waitUntil(self.clients.claim())
 self.addEventListener("push", event => {
   const {title,body,path,tag}=event.data.json();
   event.waitUntil(self.registration.showNotification(title,{
-    body,tag,icon:"/aldapan-192.png", data:{path}
+    body,tag,icon:"/club-crest.png?v=3", data:{path}
   }));
 });
 self.addEventListener("notificationclick", event => {

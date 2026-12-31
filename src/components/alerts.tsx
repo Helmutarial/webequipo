@@ -94,7 +94,7 @@ export function Alerts() {
         setMessage("Prueba enviada. Comprueba las notificaciones del móvil.");
         return;
       }
-      await reg.showNotification("Aldapan Gora",{body:"Prueba de avisos en este dispositivo",icon:"/aldapan-192.png"});
+      await reg.showNotification("Aldapan Gora",{body:"Prueba de avisos en este dispositivo",icon:"/club-crest.png?v=3"});
     } catch {setMessage(remote?"El servidor no pudo enviar la prueba. Vuelve a activar los avisos.":"Revisa el permiso de notificaciones del móvil.");}
     finally {setBusy(false);}
   }

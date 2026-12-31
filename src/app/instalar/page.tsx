@@ -70,7 +70,7 @@ export default function InstallPage(){
             <li>{i?<FaChrome/>:<Compass/>}<div><b>Abre {i?"Chrome":"Safari"}</b><small>Entra en aldapangora.es.</small></div></li>
             <li><Share/><div><b>Pulsa Compartir</b><small>Busca la caja con la flecha hacia arriba.</small></div></li>
             <li><SquarePlus/><div><b>Añadir a pantalla de inicio</b><small>{i?"Si no aparece en Compartir, abre el menú de Chrome y confirma con Instalar.":"Activa Abrir como app web si aparece y toca Añadir."}</small></div></li>
-            <li><img src="/aldapan-256.png" alt=""/><div><b>Inicia sesión</b><small>Abre Aldapan Gora desde tu pantalla de inicio.</small></div></li>
+            <li><img src="/club-crest.png?v=3" alt=""/><div><b>Inicia sesión</b><small>Abre Aldapan Gora desde tu pantalla de inicio.</small></div></li>
           </ol>
           <Link className="setup-notices" href="/personal#avisos"><Bell/><span><b>Configura tus avisos</b><small>Mi perfil → Notificaciones</small></span></Link>
         </>}

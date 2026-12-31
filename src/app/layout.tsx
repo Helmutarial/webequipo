@@ -23,8 +23,8 @@ export const metadata: Metadata = {
   title: "Aldapan Gora | Equipo de fútbol",
   description: "La casa digital del Aldapan Gora.",
   icons: {
-    icon: "/aldapan-256.png?v=2",
-    apple: "/aldapan-180.png?v=2",
+    icon: "/club-crest.png?v=3",
+    apple: "/club-crest.png?v=3",
   },
 };
 

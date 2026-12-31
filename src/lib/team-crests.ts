@@ -1,8 +1,8 @@
 const normalize = (name: string) => name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/gi, "").toUpperCase();
 
 const crests: Record<string, string> = {
-  "ALDAPANGORAFC": "/club-crest.png",
-  "ALDAPANGORA": "/club-crest.png",
+  "ALDAPANGORAFC": "/club-crest.png?v=3",
+  "ALDAPANGORA": "/club-crest.png?v=3",
   "AULACF": "/team-crests/aula-cf.png",
   "ASOCIACIONALACRAN1997": "/team-crests/asociacion-alacran-1997.png",
   "ESTRELLACOJAFC": "/team-crests/estrella-coja-fc.png",
