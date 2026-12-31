@@ -18,7 +18,7 @@ export default function Board({member,playerName,model,admin,linked}:{member:boo
   const isAdmin=admin && session?.role==="ADMIN";
   const staff=isAdmin || session?.role==="BOARD";
   const personal=!!session && (linked || staff);
-  const tab=view==="biblioteca" ? "biblioteca" : view==="alineaciones" ? "alineaciones" : view==="personal" ? "personal" : staff && view==="analisis" ? "analisis" : "modelo";
+  const tab=view==="biblioteca" ? "biblioteca" : view==="alineaciones" ? "alineaciones" : view==="personal" ? "personal" : member && view==="analisis" ? "analisis" : "modelo";
   const [built,setBuilt]=useState(view==="alineaciones");
   function select(key:string){
     if(key==="alineaciones") setBuilt(true);
@@ -27,7 +27,7 @@ export default function Board({member,playerName,model,admin,linked}:{member:boo
   return <main className="content-page shell pizarra-page">
     <div className="page-intro"><div><span className="section-label">ALDAPAN GORA</span><h1>Pizarra<em>.</em></h1><p>El fútbol también se juega con la cabeza. Descubre cómo jugamos y ponte en la piel del míster.</p></div></div>
     <div className="club-switch board-tabs">
-      {[["analisis","Análisis deportivo"],["modelo","Modelo de juego"],["alineaciones","Crea tu alineación"],["personal",playerName?"Mi táctica · "+playerName:"Mi táctica"],["biblioteca","Biblioteca"]].filter(([key])=>staff || key!=="analisis").map(([key,title])=>
+      {[["analisis","Análisis deportivo"],["modelo","Modelo de juego"],["alineaciones","Crea tu alineación"],["personal",playerName?"Mi táctica · "+playerName:"Mi táctica"],["biblioteca","Biblioteca"]].filter(([key])=>member || key!=="analisis").map(([key,title])=>
         <button key={key} style={key==="biblioteca"?{gridColumn:"1 / -1"}:undefined} aria-pressed={tab===key} onClick={()=>select(key)}>{title}</button>)}
     </div>
     {!member && tab!=="alineaciones" && <section className="club-box"><p>Entra con tu cuenta aprobada para ver este apartado.</p><Link className="text-link" href="/iniciar-sesion">Iniciar sesión →</Link></section>}
@@ -46,7 +46,7 @@ export default function Board({member,playerName,model,admin,linked}:{member:boo
     {(tab==="alineaciones" || built) && <div hidden={tab!=="alineaciones"} className="pizarra-builder"><AlignmentBuilder admin={staff} owner={session?.email??"guest"} key={session?.email??"guest"} /></div>}
     {tab==="personal" && member && !personal && <p>Necesitas una ficha vinculada para recibir indicaciones.</p>}
     {tab==="personal" && personal && <TacticalNotes key={session?.email} admin={staff} linked={linked}/>}
-    {tab==="analisis" && staff && <SportsAnalysis/>}
+    {tab==="analisis" && member && <SportsAnalysis/>}
   </main>;
 }
 
